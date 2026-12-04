@@ -18,7 +18,8 @@ import type { GeckoGuard, LookupResult } from "../service.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion, slotLooksLikeQuestion, toSpeech } from "./questions.js";
-import { numberSlot, rawSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type SpokenToken } from "./slots.js";
+import { numberSlot, rawSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type SpokenToken, type TokenLookups } from "./slots.js";
+import type { TrendingEntities } from "./trending.js";
 import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
 
 /**
@@ -75,6 +76,17 @@ export interface AlexaSkillDeps {
   /** `onLinked`, when present, lets a report asked for before linking go out the moment the link is made. */
   linker: Pick<AccountLinker, "chatFor" | "issueCode" | "liveCode" | "codeTtlMinutes"> & Partial<Pick<AccountLinker, "onLinked">>;
   phone: PhoneNotifier;
+  /**
+   * The ticker of a CoinGecko coin id. The TOKEN values in the interaction model
+   * carry coin ids (pnpm alexa:sync-tokens), and a match is looked up by its ticker.
+   */
+  tickerOf?: TokenLookups["tickerOf"];
+  /**
+   * Today's trending tokens. When present, the first response of each session
+   * carries them to Alexa as dynamic entities for the TOKEN slot, so a token
+   * that started trending after the model was built is still recognised.
+   */
+  trending?: Pick<TrendingEntities, "directive" | "token"> | null;
   logger?: Logger;
   /** When set, requests addressed to any other skill are rejected. */
   skillId?: string | undefined;
@@ -272,6 +284,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const agentLimit = new RateLimiter({ limit: deps.agentCallsPerHour ?? AGENT_CALLS_PER_HOUR, now: clock });
   const deadlineMs = deps.deadlineMs ?? VOICE_DEADLINE_MS;
   const graceMs = deps.deliveryGraceMs ?? DELIVERY_GRACE_MS;
+  const trending = deps.trending ?? null;
+  const lookups: TokenLookups = { tickerOf: deps.tickerOf, trendingToken: trending ? (mint) => trending.token(mint) : undefined };
 
   const chatFor = async (input: HandlerInput): Promise<number | null> => {
     const userId = userIdOf(input);
@@ -580,7 +594,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       }
       // A whole question in the slot ("trending on solana today") is the agent's to answer, not a token to look up.
       if (heard && unmatched && agent && slotLooksLikeQuestion(heard)) return askAgent(input, heard, deadline);
-      const token = tokenSlot(input);
+      const token = tokenSlot(input, lookups);
       if (!token) return ask(input, SAY.whichToken, SAY.whichTokenReprompt);
       return checkToken(input, token, deadline);
     },
@@ -588,7 +602,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
   /** Reads the trade slots. Returns the trade, or the question to ask when something is missing. */
   const readTrade = (input: HandlerInput, side: "buy" | "sell"): { trade: VoiceTrade } | { question: string } => {
-    const token = tokenSlot(input);
+    const token = tokenSlot(input, lookups);
     const example = side === "buy" ? "buy 500 rupees of BONK" : "sell 500 rupees of BONK";
     if (!token) return { question: `Which token do you want to ${side}? Say, for example: ${example}.` };
 
@@ -671,7 +685,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
   const SendReport: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.sendReport),
-    handle: (input) => sendReport(input, tokenSlot(input)),
+    handle: (input) => sendReport(input, tokenSlot(input, lookups)),
   };
 
   const linkAccount = async (input: HandlerInput): Promise<Response> => {
@@ -797,6 +811,20 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
         locale: getLocale(input.requestEnvelope),
         newSession: input.requestEnvelope.session?.new,
       });
+    })
+    .addResponseInterceptors((input, response) => {
+      // Trending tokens ride on the first response of a session ("open gecko guard" or a one-shot "ask gecko guard ...").
+      // Alexa keeps them for that user for 30 minutes. Nothing is fetched here: with no list cached, none is sent.
+      if (!trending || !response?.outputSpeech || input.requestEnvelope.session?.new !== true) return;
+      const type = getRequestType(input.requestEnvelope);
+      if (type !== "LaunchRequest" && type !== "IntentRequest") return;
+      let directive: ReturnType<typeof trending.directive> = null;
+      try {
+        directive = trending.directive();
+      } catch (err) {
+        logger.warn("alexa: trending entities failed", { error: describeError(err) });
+      }
+      if (directive) response.directives = [...(response.directives ?? []), directive];
     })
     .addErrorHandlers(Errors)
     .withCustomUserAgent("gecko-guard");

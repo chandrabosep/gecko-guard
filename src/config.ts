@@ -30,6 +30,7 @@ const EnvSchema = z.object({
   DATA_DIR: z.string().optional(),
   ALEXA_SKILL_ID: z.string().optional(),
   ALEXA_VERIFY_SIGNATURE: z.string().optional(),
+  ALEXA_DYNAMIC_ENTITIES: z.string().optional(),
   NODE_ENV: z.string().optional(),
 });
 
@@ -56,6 +57,8 @@ export interface AppConfig {
     skillId: string | undefined;
     /** Signature and timestamp checks on POST /alexa. Always true in production. */
     verifySignature: boolean;
+    /** Send today's trending tokens to Alexa as dynamic entities at the start of a session. */
+    dynamicEntities: boolean;
   };
   /** Folder for the small files the app keeps (Alexa-to-Telegram links). */
   dataDir: string;
@@ -118,6 +121,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     );
   }
 
+  const dynamicRaw = (clean(raw.ALEXA_DYNAMIC_ENTITIES) ?? "true").toLowerCase();
+  if (dynamicRaw !== "true" && dynamicRaw !== "false") {
+    throw new ConfigError(`ALEXA_DYNAMIC_ENTITIES must be "true" or "false" (got "${dynamicRaw}").`);
+  }
+
   const logLevelRaw = (clean(raw.LOG_LEVEL) ?? "info").toLowerCase();
   const logLevel = (["debug", "info", "warn", "error"] as const).find((l) => l === logLevelRaw) ?? "info";
 
@@ -132,7 +140,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       agentVoiceModel: clean(raw.AGENT_VOICE_MODEL) ?? DEFAULT_AGENT_VOICE_MODEL,
     },
     http: { port, publicBaseUrl },
-    alexa: { skillId, verifySignature },
+    alexa: { skillId, verifySignature, dynamicEntities: dynamicRaw === "true" },
     dataDir: clean(raw.DATA_DIR) ?? DEFAULT_DATA_DIR,
     heliusRpcUrl: clean(raw.HELIUS_RPC_URL),
     logLevel,
@@ -153,6 +161,7 @@ export function describeConfig(config: AppConfig): Record<string, unknown> {
     alexaEndpoint: config.http.publicBaseUrl ? `${config.http.publicBaseUrl}/alexa` : "PUBLIC_BASE_URL not set",
     alexaSkillId: config.alexa.skillId ? "set" : "not set (requests for any skill are accepted)",
     alexaVerifySignature: config.alexa.verifySignature,
+    alexaDynamicEntities: config.alexa.dynamicEntities,
     dataDir: config.dataDir,
   };
 }

@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "fixtures:record": "tsx scripts/record-fixtures.ts",
-    "fixtures:record:pro": "tsx scripts/record-fixtures.ts pro"
+    "fixtures:record:pro": "tsx scripts/record-fixtures.ts pro",
+    "alexa:sync-tokens": "tsx scripts/sync-alexa-tokens.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

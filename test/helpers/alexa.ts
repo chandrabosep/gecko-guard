@@ -14,8 +14,12 @@ export const TEST_USER_ID = "amzn1.ask.account.TESTUSER";
 export type SlotSpec =
   /** Words only, no entity resolution (built-in types such as AMAZON.NUMBER). */
   | string
-  /** Custom slot type: what was heard, and the value of ours it matched (or `match: null` for no match). */
-  | { heard: string; match: { id: string; name: string } | null };
+  /**
+   * Custom slot type: what was heard, and the value of ours it matched (or `match: null` for no match).
+   * `dynamic` adds the second authority Alexa sends once the skill has loaded dynamic entities:
+   * the entity that matched, or null when none did.
+   */
+  | { heard: string; match: { id: string; name: string } | null; dynamic?: { id: string; name: string } | null };
 
 export interface EnvelopeOptions {
   userId?: string;
@@ -28,19 +32,26 @@ export interface EnvelopeOptions {
   timestamp?: string;
 }
 
+function authorityJson(authority: string, match: { id: string; name: string } | null) {
+  return {
+    authority,
+    status: { code: match ? "ER_SUCCESS_MATCH" : "ER_SUCCESS_NO_MATCH" },
+    ...(match ? { values: [{ value: { name: match.name, id: match.id } }] } : {}),
+  };
+}
+
 function slotJson(name: string, spec: SlotSpec) {
   if (typeof spec === "string") return { name, value: spec, confirmationStatus: "NONE" };
+  const type = name.toUpperCase();
   return {
     name,
     value: spec.heard,
     confirmationStatus: "NONE",
     resolutions: {
+      // The interaction model's values first, then the dynamic entities, each under its own authority.
       resolutionsPerAuthority: [
-        {
-          authority: `amzn1.er-authority.echo-sdk.${TEST_SKILL_ID}.${name.toUpperCase()}`,
-          status: { code: spec.match ? "ER_SUCCESS_MATCH" : "ER_SUCCESS_NO_MATCH" },
-          ...(spec.match ? { values: [{ value: { name: spec.match.name, id: spec.match.id } }] } : {}),
-        },
+        authorityJson(`amzn1.er-authority.echo-sdk.${TEST_SKILL_ID}.${type}`, spec.match),
+        ...(spec.dynamic !== undefined ? [authorityJson(`amzn1.er-authority.echo-sdk.dynamic.${TEST_SKILL_ID}.${type}`, spec.dynamic)] : []),
       ],
     },
   };
@@ -95,6 +106,12 @@ export function sessionEndedRequest(reason = "USER_INITIATED", options: Envelope
 
 /** A slot value our TOKEN / CURRENCY / PORTION type matched. */
 export const matched = (heard: string, id: string, name = heard): SlotSpec => ({ heard, match: { id, name } });
+/** A dynamic entity matched. `inModel` is what the interaction model's own values matched for the same words, if anything. */
+export const dynamicMatch = (heard: string, id: string, name = heard, inModel: { id: string; name: string } | null = null): SlotSpec => ({
+  heard,
+  match: inModel,
+  dynamic: { id, name },
+});
 /** Words Alexa heard for a custom slot that matched none of our values. */
 export const unmatched = (heard: string): SlotSpec => ({ heard, match: null });
 

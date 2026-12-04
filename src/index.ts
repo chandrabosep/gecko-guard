@@ -4,10 +4,12 @@ import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
 import { createAgent, createAgentTools } from "./agent/index.js";
 import { createAlexaSkill } from "./alexa/skill.js";
+import { TrendingEntities } from "./alexa/trending.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
 import { createTelegramNotifier } from "./bot/notifier.js";
 import { CoinGeckoClient } from "./coingecko/client.js";
 import { CoinIndex } from "./coingecko/coinIndex.js";
+import { baseTokensOfPools } from "./coingecko/normalize.js";
 import { ConfigError, describeConfig, loadConfig } from "./config.js";
 import { AccountLinker, JsonFileLinkStore } from "./linking/index.js";
 import { createLlm } from "./llm/client.js";
@@ -80,12 +82,21 @@ async function main(): Promise<void> {
     logger.warn("could not set bot commands", { error: err instanceof Error ? err.message : String(err) });
   });
 
+  // Tokens trending on Solana today, handed to Alexa as dynamic entities so their names are recognised without a
+  // model rebuild. Warmed now and refreshed in the background; a voice response never waits for it.
+  const trending = config.alexa.dynamicEntities
+    ? new TrendingEntities({ fetchTokens: async () => baseTokensOfPools(await client.getTrendingPools("24h")), logger })
+    : null;
+  void trending?.refresh();
+
   // Alexa voice front-end: same service, same process. It reaches the phone through the bot.
   const skill = createAlexaSkill({
     guard,
     agent,
     linker,
     phone: createTelegramNotifier(bot.api),
+    tickerOf: (coinId) => coinIndex.symbolOf(coinId),
+    trending,
     logger,
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,

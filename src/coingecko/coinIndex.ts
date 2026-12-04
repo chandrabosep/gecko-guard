@@ -5,6 +5,7 @@ import type { RawCoinListEntry } from "./types.js";
  * Answers, with no API call at request time:
  *   - mint  -> CoinGecko coin
  *   - ticker or exact name -> CoinGecko-listed coins that have a Solana mint
+ *   - CoinGecko coin id -> its ticker (any chain)
  *   - how many listed coins on OTHER chains share the ticker
  */
 
@@ -30,6 +31,7 @@ export class CoinIndex {
   private bySymbol = new Map<string, ListedCoin[]>();
   private byName = new Map<string, ListedCoin[]>();
   private otherChainSymbolCount = new Map<string, number>();
+  private symbolById = new Map<string, string>();
   private loadedAt: number | null = null;
   private loading: Promise<void> | null = null;
   private lastFailureAt: number | null = null;
@@ -57,10 +59,12 @@ export class CoinIndex {
     const bySymbol = new Map<string, ListedCoin[]>();
     const byName = new Map<string, ListedCoin[]>();
     const other = new Map<string, number>();
+    const symbolById = new Map<string, string>();
 
     for (const entry of entries) {
       if (!entry || typeof entry.id !== "string") continue;
       const symbol = (entry.symbol ?? "").trim();
+      if (symbol) symbolById.set(entry.id, symbol);
       const name = (entry.name ?? "").trim();
       const mint = entry.platforms?.["solana"]?.trim();
       const symbolKey = symbol.toLowerCase();
@@ -79,6 +83,7 @@ export class CoinIndex {
     this.bySymbol = bySymbol;
     this.byName = byName;
     this.otherChainSymbolCount = other;
+    this.symbolById = symbolById;
     this.loadedAt = this.now();
   }
 
@@ -112,6 +117,11 @@ export class CoinIndex {
 
   getByMint(mint: string): ListedCoin | undefined {
     return this.byMint.get(mint);
+  }
+
+  /** The ticker of a CoinGecko coin id, whichever chain the coin is on. undefined for an unknown id or before the list has loaded. */
+  symbolOf(coinId: string): string | undefined {
+    return this.symbolById.get(coinId);
   }
 
   /** Exact (case-insensitive) match on symbol or on name. */

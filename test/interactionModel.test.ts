@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { QUERY_SLOT, QUESTION_CARRIERS, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion } from "../src/alexa/questions.js";
 import { INTENTS } from "../src/alexa/skill.js";
+import { COMMAND_WORDS, SLOT_FORM_RE } from "../src/alexa/tokenHints.js";
+import { isMintAddress } from "../src/resolve/classify.js";
 
 /**
  * Checks the Alexa interaction model files the way the developer console's
@@ -49,8 +51,12 @@ function load(locale: string): Model["interactionModel"]["languageModel"] {
 const slotRefs = (sample: string) => [...sample.matchAll(/\{([^}]*)\}/g)].map((m) => m[1] ?? "");
 /** Sample utterances: lower-case words, apostrophes, and periods for spelled letters; slots in braces; no digits. */
 const SAMPLE_RE = /^(\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?)( (\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?))*$/;
-/** Slot values and synonyms: the same alphabet, no braces. */
-const VALUE_RE = /^[a-z]+('[a-z]+)?\.?( [a-z]+('[a-z]+)?\.?)*$/;
+/** Slot values and synonyms: the same alphabet, no braces. The generator writes to the same rule. */
+const VALUE_RE = SLOT_FORM_RE;
+/** TOKEN ids come from the CoinGecko API: a coin id ("jupiter-exchange-solana"), or a mint address for an unlisted token. */
+const COIN_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
+/** Alexa: an interaction model may be 1.5 MB. */
+const MODEL_SIZE_LIMIT = 1.5 * 1024 * 1024;
 
 describe.each(LOCALES)("interaction model %s", (locale) => {
   const model = load(locale);
@@ -303,7 +309,10 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
       const spoken = new Map<string, string>();
       for (const value of type.values) {
         const id = value.id ?? "";
-        if (!/^[A-Z0-9_]+$/.test(id)) problems.push(`${type.name}: id "${id}" should be upper-case letters, digits or underscores`);
+        if (type.name === "TOKEN") {
+          if (!COIN_ID_RE.test(id) && !isMintAddress(id)) problems.push(`TOKEN: id "${id}" is neither a CoinGecko coin id nor a mint address`);
+        } else if (!/^[A-Z0-9_]+$/.test(id)) problems.push(`${type.name}: id "${id}" should be upper-case letters, digits or underscores`);
+        if (/\s/.test(id) || id.length > 100) problems.push(`${type.name}: id "${id}" has a space or is too long`);
         if (ids.has(id)) problems.push(`${type.name}: duplicate id ${id}`);
         ids.add(id);
         for (const form of [value.name.value, ...(value.name.synonyms ?? [])]) {
@@ -318,29 +327,49 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(problems).toEqual([]);
   });
 
-  it("TOKEN is seeded with common Solana tokens and how people say them", () => {
-    const token = types.get("TOKEN");
-    const ids = token?.values.map((v) => v.id) ?? [];
-    for (const id of ["BONK", "WIF", "JUP", "PEPE", "POPCAT", "RAY", "JTO", "PYTH", "USDC", "SOL", "TRUMP"]) expect(ids, id).toContain(id);
-    for (const id of ["PENGU", "GRASS", "FARTCOIN", "PNUT", "GOAT", "MEW", "BOME", "ME", "DRIFT", "KMNO", "ORCA", "TNSR", "RENDER", "HNT", "W", "ZEUS", "CLOUD", "SEND", "AI16Z", "GRIFFAIN"]) {
-      expect(ids, id).toContain(id);
+  it("TOKEN is generated from CoinGecko API data: many values, sorted by id, none typed by hand", () => {
+    // pnpm alexa:sync-tokens rewrites these values, so nothing here names a token: only what the generator guarantees.
+    const values = types.get("TOKEN")?.values ?? [];
+    expect(values.length).toBeGreaterThanOrEqual(50);
+    const ids = values.map((v) => v.id ?? "");
+    expect(ids).toEqual([...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+    for (const value of values) {
+      const synonyms = value.name.synonyms ?? [];
+      expect(synonyms, value.id).not.toContain(value.name.value);
+      expect(new Set(synonyms).size, value.id).toBe(synonyms.length);
+      expect(synonyms.length, value.id).toBeLessThanOrEqual(10);
     }
-    expect(ids.length).toBeGreaterThanOrEqual(80);
-    const forms = (id: string) => {
-      const value = token?.values.find((v) => v.id === id);
-      return [value?.name.value, ...(value?.name.synonyms ?? [])];
-    };
-    expect(forms("BONK")).toContain("bonk coin");
-    expect(forms("WIF")).toContain("dog wif hat");
-    expect(forms("USDC")).toContain("u. s. d. c.");
-    expect(forms("PENGU")).toEqual(expect.arrayContaining(["pengu", "pudgy penguins", "pengu token"]));
-    expect(forms("GRASS")).toEqual(expect.arrayContaining(["grass", "grass token"]));
-    expect(forms("AI16Z")).toContain("ai sixteen z");
+    expect(Buffer.byteLength(read(locale))).toBeLessThan(MODEL_SIZE_LIMIT);
   });
 
-  it("no TOKEN value is a bare word that also starts a command, which would pull commands into the slot", () => {
+  it("no TOKEN value is a bare word that the skill's own phrases use, which would pull commands into the slot", () => {
     const forms = (types.get("TOKEN")?.values ?? []).flatMap((v) => [v.name.value, ...(v.name.synonyms ?? [])]);
     for (const word of ["send", "me", "buy", "sell", "link", "repeat", "check", "report", "code", "telegram"]) expect(forms, word).not.toContain(word);
+    const phraseWords = new Set<string>(COMMAND_WORDS);
+    for (const intent of model.intents) {
+      for (const sample of intent.samples ?? []) {
+        for (const word of sample.replace(/\{[^}]*\}/g, " ").split(/\s+/)) if (word !== "") phraseWords.add(word.replace(/\.$/, ""));
+      }
+    }
+    expect(forms.filter((form) => !form.includes(" ") && phraseWords.has(form.replace(/\.$/, "")))).toEqual([]);
+  });
+
+  it("the pronunciation aliases file holds ways of saying a name, and every one for a token in the model is used", () => {
+    const file = JSON.parse(readFileSync(join(SKILL_PACKAGE, "..", "token-pronunciations.json"), "utf8")) as { about: string; aliases: Record<string, string[]> };
+    expect(Object.keys(file)).toEqual(["about", "aliases"]);
+    expect(file.about).toMatch(/NOT token data/);
+    // Small on purpose: anything a rule can derive from the API's name or ticker does not belong in it.
+    expect(Object.keys(file.aliases).length).toBeLessThanOrEqual(25);
+    const values = new Map((types.get("TOKEN")?.values ?? []).map((v) => [v.id ?? "", [v.name.value, ...(v.name.synonyms ?? [])]]));
+    const everyForm = new Set([...values.values()].flat());
+    for (const [id, aliases] of Object.entries(file.aliases)) {
+      expect(COIN_ID_RE.test(id) || isMintAddress(id), id).toBe(true);
+      for (const alias of aliases) {
+        expect(alias, `${id}: ${alias}`).toMatch(VALUE_RE);
+        // Present for its own token, unless a better-known token already says it that way.
+        if (values.has(id)) expect(values.get(id)?.includes(alias) || everyForm.has(alias), `${id}: ${alias}`).toBe(true);
+      }
+    }
   });
 
   it("CURRENCY covers rupees, dollars, USDC and SOL with the ids the handlers map", () => {

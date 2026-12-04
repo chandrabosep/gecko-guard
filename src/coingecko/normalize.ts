@@ -286,6 +286,34 @@ export function tokensFromPoolSearch(res: RawPoolListResponse): SearchToken[] {
   return out;
 }
 
+/**
+ * The base token of each pool in a pool list (trending_pools), once each, in
+ * the list's order. The quote side (SOL, USDC) is what it trades against, not
+ * what is trending, so it is left out.
+ */
+export function baseTokensOfPools(res: RawPoolListResponse): SearchToken[] {
+  const tokensById = new Map<string, RawIncludedToken>();
+  for (const item of res.included ?? []) if (isToken(item)) tokensById.set(item.id, item);
+
+  const seen = new Set<string>();
+  const out: SearchToken[] = [];
+  for (const pool of res.data ?? []) {
+    const ref = pool.relationships?.base_token?.data;
+    if (!ref) continue;
+    const token = tokensById.get(ref.id);
+    const mint = token?.attributes.address ?? mintFromRef(ref.id);
+    if (!mint || seen.has(mint)) continue;
+    seen.add(mint);
+    out.push({
+      mint,
+      name: token?.attributes.name ?? null,
+      symbol: token?.attributes.symbol ?? null,
+      coingeckoCoinId: token?.attributes.coingecko_coin_id ?? null,
+    });
+  }
+  return out;
+}
+
 export interface FactSources {
   mint: string;
   /** tokens/{mint}/info */

@@ -346,14 +346,14 @@ describe("the fixed intents still win", () => {
     expect(trades).toEqual([]);
 
     // The fixed intent, with its spoken confirmation, is the only way to a trade request.
-    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "BONK") }));
+    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "bonk") }));
     expect(order.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
     expect(trades).toEqual([]);
   });
 
   it("'can you send the report to my telegram' sends the report", async () => {
     const { skill, agent, reports } = await setup({ linked: true });
-    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "BONK") }));
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "bonk") }));
     reports.length = 0;
     const reply = await invoke(skill, question("QuestionCanIntent", "you send the report to my telegram", { attributes: asked.attributes }));
     expect(reply.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
@@ -382,7 +382,7 @@ describe("the fixed intents still win", () => {
 describe("AskTokenIntent", () => {
   it("a matched token keeps the fast deterministic verdict", async () => {
     const { skill, agent, queries } = await setup();
-    const reply = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "BONK") }));
+    const reply = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "bonk") }));
     expect(reply.text).toContain("Bonk looks low risk.");
     expect(queries).toEqual(["bonk"]);
     expect(agent?.asked).toEqual([]);
@@ -534,7 +534,7 @@ describe("question rate limit by voice", () => {
     expect(refused.ended).toBe(false);
     expect(agent?.asked).toHaveLength(2);
 
-    const check = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "BONK") }));
+    const check = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "bonk") }));
     expect(check.text).toContain("Bonk looks low risk.");
     expect(queries).toEqual(["bonk"]);
   });

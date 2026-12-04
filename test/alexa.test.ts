@@ -22,7 +22,8 @@ import { createReplayStack, MINTS } from "./helpers/replay.js";
 const CHAT_ID = 7;
 const EMOJI_RE = /\p{Extended_Pictographic}/u;
 const ADDRESS_RE = /[1-9A-HJ-NP-Za-km-z]{32,44}/;
-const BONK = matched("bonk", "BONK");
+const BONK = matched("bonk", "bonk");
+const COIN_TICKERS: Record<string, string> = { bonk: "bonk", dogwifcoin: "wif", "pudgy-penguins": "pengu", pepe: "pepe" };
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -93,6 +94,8 @@ async function setup(options: SetupOptions = {}) {
     linker,
     phone: phone.phone,
     botUsername: "gecko_guard_test_bot",
+    // TOKEN slot values carry CoinGecko coin ids; the coin list gives the ticker to look up.
+    tickerOf: (coinId) => COIN_TICKERS[coinId],
     ...(options.now ? { now: options.now } : {}),
     ...options.deps,
   });
@@ -250,7 +253,7 @@ describe("AskTokenIntent", () => {
 
   it("uses our canonical ticker when Alexa matched one, however it was said", async () => {
     const { skill, guard } = await setup();
-    await invoke(skill, intentRequest("AskTokenIntent", { token: matched("dog wif hat", "WIF", "dogwifhat") }));
+    await invoke(skill, intentRequest("AskTokenIntent", { token: matched("dog wif hat", "dogwifcoin", "dogwifhat") }));
     expect(guard.queries).toEqual(["wif"]);
   });
 
@@ -629,9 +632,9 @@ describe("staying in the conversation", () => {
     expect(reports).toHaveLength(2);
     expect(reports.every((r) => r.chatId === CHAT_ID && r.report.check.facts.symbol === "GRASS")).toBe(true);
 
-    const more = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pengu token", "PENGU", "pengu") }, { attributes: sent.attributes }));
+    const more = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pengu token", "pudgy-penguins", "pudgy penguins") }, { attributes: sent.attributes }));
     expect(more.ended).toBe(false);
-    expect(more.text).toContain("couldn't find a Solana token called pengu");
+    expect(more.text).toContain("couldn't find a Solana token called pudgy penguins");
   });
 });
 
@@ -796,7 +799,7 @@ describe("SendReportIntent", () => {
     const { skill, guard } = await setup({ linked: true });
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
     guard.queries.length = 0;
-    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: matched("dog wif hat", "WIF", "dogwifhat") }, { attributes: asked.attributes }));
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: matched("dog wif hat", "dogwifcoin", "dogwifhat") }, { attributes: asked.attributes }));
     expect(guard.queries).toEqual(["wif"]);
     expect(reply.attributes["lastToken"]).toMatchObject({ display: "WIF" });
   });
@@ -1074,7 +1077,7 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
 
   it("PEPE: says how many tokens share the name, describes the most established one, and sends the card plus the ranked list", async () => {
     const { skill, sent, stack } = await replaySetup();
-    const reply = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pepe", "PEPE") }, { newSession: true }));
+    const reply = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pepe", "pepe") }, { newSession: true }));
 
     expect(reply.text).toMatch(/^\d+ Solana tokens are called pepe\. The most established one, Pepe on SOL, looks medium risk\. /);
     expect(reply.text).toMatch(/I've sent the full report and the ranked list to your Telegram\.$/);
@@ -1106,7 +1109,7 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
     const { skill, sent, stack, store, linker } = await replaySetup();
     await store.unlinkChat(CHAT_ID);
 
-    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pepe", "PEPE") }));
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pepe", "pepe") }));
     expect(asked.text).toMatch(/looks medium risk\..* For the full report on your phone, say: link my telegram\. Anything else\?$/);
     const code = await invoke(skill, intentRequest("LinkAccountIntent", {}, { attributes: asked.attributes }));
     expect(sent).toEqual([]);
@@ -1127,7 +1130,7 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
 
   it("a trade request arrives as a Telegram message that says nothing was bought and approval comes later", async () => {
     const { skill, sent } = await replaySetup();
-    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "BONK") }));
+    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "bonk") }));
     await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: asked.attributes }));
 
     expect(sent).toHaveLength(1);

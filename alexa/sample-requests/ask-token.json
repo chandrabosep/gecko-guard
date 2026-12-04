@@ -32,7 +32,7 @@
               {
                 "authority": "amzn1.er-authority.echo-sdk.LOCAL-TEST.TOKEN",
                 "status": { "code": "ER_SUCCESS_MATCH" },
-                "values": [{ "value": { "name": "bonk", "id": "BONK" } }]
+                "values": [{ "value": { "name": "bonk", "id": "bonk" } }]
               }
             ]
           }

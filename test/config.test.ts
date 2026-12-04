@@ -52,7 +52,7 @@ describe("config", () => {
   it("defaults for the HTTP server, Alexa and the data folder", () => {
     const config = loadConfig(base);
     expect(config.http).toEqual({ port: 3000, publicBaseUrl: undefined });
-    expect(config.alexa).toEqual({ skillId: undefined, verifySignature: true });
+    expect(config.alexa).toEqual({ skillId: undefined, verifySignature: true, dynamicEntities: true });
     expect(config.dataDir).toBe("./data");
   });
 
@@ -85,6 +85,14 @@ describe("config", () => {
     expect(() => loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "no" })).toThrow(/ALEXA_VERIFY_SIGNATURE/);
     expect(() => loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "false", NODE_ENV: "production" })).toThrow(/only for local tests/);
     expect(loadConfig({ ...base, NODE_ENV: "production" }).alexa.verifySignature).toBe(true);
+  });
+
+  it("dynamic entities are on unless switched off", () => {
+    expect(loadConfig(base).alexa.dynamicEntities).toBe(true);
+    expect(loadConfig({ ...base, ALEXA_DYNAMIC_ENTITIES: "" }).alexa.dynamicEntities).toBe(true);
+    expect(loadConfig({ ...base, ALEXA_DYNAMIC_ENTITIES: "False" }).alexa.dynamicEntities).toBe(false);
+    expect(describeConfig(loadConfig({ ...base, ALEXA_DYNAMIC_ENTITIES: "false" }))["alexaDynamicEntities"]).toBe(false);
+    expect(() => loadConfig({ ...base, ALEXA_DYNAMIC_ENTITIES: "off" })).toThrow(/ALEXA_DYNAMIC_ENTITIES/);
   });
 
   it("never includes secret values in the loggable summary", () => {

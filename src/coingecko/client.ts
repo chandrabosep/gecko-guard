@@ -330,9 +330,10 @@ export class CoinGeckoClient {
 
   /**
    * GET /coins/markets?category=… — CoinGecko-listed coins in a category, largest
-   * market cap first, with 24h and 7d price change. One page of up to 250.
+   * market cap first, with 24h and 7d price change. One page of up to 250;
+   * `page` 2 is the next 250.
    */
-  getCoinsMarkets(category: string, perPage = 250): Promise<RawMarketCoin[]> {
+  getCoinsMarkets(category: string, perPage = 250, page = 1): Promise<RawMarketCoin[]> {
     return this.request<RawMarketCoin[]>(
       "/coins/markets",
       {
@@ -340,7 +341,7 @@ export class CoinGeckoClient {
         category,
         order: "market_cap_desc",
         per_page: String(Math.min(250, Math.max(1, perPage))),
-        page: "1",
+        page: String(Math.max(1, Math.floor(page))),
         price_change_percentage: "24h,7d",
       },
       { ttlMs: TTL.markets },

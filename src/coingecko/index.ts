@@ -10,6 +10,7 @@ export {
 } from "./client.js";
 export { CoinIndex, type CoinIndexLookup, type ListedCoin } from "./coinIndex.js";
 export {
+  baseTokensOfPools,
   buildTokenFacts,
   entriesFromMulti,
   nonCirculatingWallets,
