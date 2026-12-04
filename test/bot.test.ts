@@ -5,6 +5,7 @@ import { byteLength } from "../src/bot/callbacks.js";
 import { BUY_COMING_SOON, DATA_FOOTER } from "../src/bot/messages.js";
 import { CoinGeckoClient } from "../src/coingecko/client.js";
 import { CoinIndex } from "../src/coingecko/coinIndex.js";
+import { AccountLinker, MemoryLinkStore } from "../src/linking/index.js";
 import { TokenResolver } from "../src/resolve/resolver.js";
 import { GeckoGuard } from "../src/service.js";
 import { createReplayStack, MINTS } from "./helpers/replay.js";
@@ -32,9 +33,9 @@ const BOT_INFO = {
   has_main_web_app: false,
 } as BotFullInfo;
 
-function harness(guard: GeckoGuard) {
+function harness(guard: GeckoGuard, options: { linker?: AccountLinker; chatType?: "private" | "group" } = {}) {
   const sent: Sent[] = [];
-  const bot = createBot({ token: "42:TEST-TOKEN-NOT-REAL", guard, botInfo: BOT_INFO });
+  const bot = createBot({ token: "42:TEST-TOKEN-NOT-REAL", guard, botInfo: BOT_INFO, ...(options.linker ? { linker: options.linker } : {}) });
   bot.api.config.use(async (_prev, method, payload) => {
     sent.push({ method, payload: payload as Record<string, unknown> });
     const result = method === "sendMessage" ? { message_id: sent.length, date: 0, chat: { id: 1, type: "private" } } : true;
@@ -42,7 +43,7 @@ function harness(guard: GeckoGuard) {
   });
   let updateId = 0;
   const from = { id: 7, is_bot: false, first_name: "Ada" };
-  const chat = { id: 7, type: "private" as const, first_name: "Ada" };
+  const chat = options.chatType === "group" ? { id: -1007, type: "group" as const, title: "Friends" } : { id: 7, type: "private" as const, first_name: "Ada" };
 
   const text = async (body: string) => {
     sent.length = 0;
@@ -230,6 +231,102 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
 
   it("never needed an unrecorded request", () => {
     expect(stack.replay.misses).toEqual([]);
+  });
+});
+
+describe("linking Alexa from Telegram", () => {
+  const ALEXA_USER = "amzn1.ask.account.TESTUSER";
+
+  function linked() {
+    const stack = createReplayStack();
+    const guard = new GeckoGuard({ client: stack.client, resolver: stack.resolver, llm: null, now: stack.now });
+    const linker = new AccountLinker(new MemoryLinkStore(), { generate: () => "481516" });
+    return { guard, linker };
+  }
+
+  it("/link with the code Alexa read out links this chat, and says how to undo it", async () => {
+    const { guard, linker } = linked();
+    const h = harness(guard, { linker });
+    linker.issueCode(ALEXA_USER);
+    const replies = await h.text("/link 481516");
+    expect(replies).toHaveLength(1);
+    expect(bodyOf(replies[0])).toContain("Alexa is linked to this chat.");
+    expect(bodyOf(replies[0])).toContain("Alexa can never move your money.");
+    expect(bodyOf(replies[0])).toContain("/unlink");
+    expect(await linker.chatFor(ALEXA_USER)).toBe(7);
+  });
+
+  it("accepts the code with a space in the middle, and through a /start deep link", async () => {
+    const first = linked();
+    first.linker.issueCode(ALEXA_USER);
+    expect(bodyOf((await harness(first.guard, { linker: first.linker }).text("/link 481 516"))[0])).toContain("Alexa is linked");
+
+    const second = linked();
+    second.linker.issueCode(ALEXA_USER);
+    expect(bodyOf((await harness(second.guard, { linker: second.linker }).text("/start link_481516"))[0])).toContain("Alexa is linked");
+    expect(await second.linker.chatFor(ALEXA_USER)).toBe(7);
+  });
+
+  it("a code works once", async () => {
+    const { guard, linker } = linked();
+    const h = harness(guard, { linker });
+    linker.issueCode(ALEXA_USER);
+    await h.text("/link 481516");
+    const [again] = await h.text("/link 481516");
+    expect(bodyOf(again)).toContain("That code isn't valid.");
+    expect(bodyOf(again)).toContain("Each code works once.");
+  });
+
+  it("a wrong code links nothing, and repeated wrong codes lock the chat out", async () => {
+    const { guard, linker } = linked();
+    const h = harness(guard, { linker });
+    linker.issueCode(ALEXA_USER);
+    for (const attempt of ["/link 000000", "/link 12345", "/link hello", "/link 999999", "/link 111111"]) {
+      expect(bodyOf((await h.text(attempt))[0])).toContain("That code isn't valid.");
+    }
+    expect(bodyOf((await h.text("/link 481516"))[0])).toContain("Too many wrong codes");
+    expect(await linker.chatFor(ALEXA_USER)).toBeNull();
+  });
+
+  it("/link with no code explains the steps", async () => {
+    const { guard, linker } = linked();
+    const [reply] = await harness(guard, { linker }).text("/link");
+    expect(bodyOf(reply)).toContain("Connect Alexa to this chat");
+    expect(bodyOf(reply)).toContain("/link 123456");
+    expect(bodyOf(reply)).toContain("lasts 10 minutes");
+  });
+
+  it("refuses to link a group chat, and does not use up the code", async () => {
+    const { guard, linker } = linked();
+    linker.issueCode(ALEXA_USER);
+    const [reply] = await harness(guard, { linker, chatType: "group" }).text("/link 481516");
+    expect(bodyOf(reply)).toContain("private chat");
+    expect(await linker.chatFor(ALEXA_USER)).toBeNull();
+    expect(await linker.redeemCode("481516", 7)).toEqual({ ok: true });
+  });
+
+  it("/unlink disconnects, and says so when there was nothing to disconnect", async () => {
+    const { guard, linker } = linked();
+    const h = harness(guard, { linker });
+    linker.issueCode(ALEXA_USER);
+    await h.text("/link 481516");
+    expect(bodyOf((await h.text("/unlink"))[0])).toContain("Alexa is no longer linked to this chat.");
+    expect(await linker.chatFor(ALEXA_USER)).toBeNull();
+    expect(bodyOf((await h.text("/unlink"))[0])).toContain("No Alexa is linked to this chat.");
+  });
+
+  it("without a linker, /link and /unlink say the feature is off instead of failing", async () => {
+    const { guard } = linked();
+    const h = harness(guard);
+    expect(bodyOf((await h.text("/link 481516"))[0])).toContain("isn't switched on");
+    expect(bodyOf((await h.text("/unlink"))[0])).toContain("isn't switched on");
+  });
+
+  it("/help mentions the Alexa commands", async () => {
+    const { guard, linker } = linked();
+    const [reply] = await harness(guard, { linker }).text("/help");
+    expect(bodyOf(reply)).toContain("/link");
+    expect(bodyOf(reply)).toContain("/unlink");
   });
 });
 

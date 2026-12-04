@@ -1,5 +1,6 @@
 import { Bot, type Context } from "grammy";
 import type { BotFullInfo } from "grammy/types";
+import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard } from "../service.js";
@@ -12,9 +13,15 @@ import {
   detailsMessages,
   errorMessage,
   helpMessage,
+  linkedMessage,
+  linkFailedMessage,
+  linkPrivateOnlyMessage,
+  linkUnavailableMessage,
+  linkUsageMessage,
   notFoundMessage,
   startMessage,
   unknownIntentMessage,
+  unlinkedMessage,
   verdictCard,
   type OutMessage,
 } from "./messages.js";
@@ -23,19 +30,26 @@ export interface CreateBotOptions {
   token: string;
   guard: GeckoGuard;
   logger?: Logger;
+  /** Alexa pairing. Without it, /link and /unlink say the feature is off. */
+  linker?: Pick<AccountLinker, "redeemCode" | "unlinkChat" | "codeTtlMinutes">;
   /** Skips the getMe call (tests). */
   botInfo?: BotFullInfo;
 }
 
 export const BOT_COMMANDS = [
   { command: "check", description: "Check a Solana token: /check BONK" },
+  { command: "link", description: "Connect Alexa: /link 123456" },
+  { command: "unlink", description: "Disconnect Alexa from this chat" },
   { command: "help", description: "How to use Gecko Guard" },
 ] as const;
+
+/** `/start link_123456` (deep link) carries a pairing code the same way `/link 123456` does. */
+const START_LINK_PREFIX = "link_";
 
 const MAX_INPUT_LENGTH = 300;
 
 export function createBot(options: CreateBotOptions): Bot {
-  const { guard } = options;
+  const { guard, linker } = options;
   const logger = options.logger ?? silentLogger;
   const bot = new Bot(options.token, options.botInfo ? { botInfo: options.botInfo } : undefined);
 
@@ -81,8 +95,48 @@ export function createBot(options: CreateBotOptions): Bot {
     }
   };
 
-  bot.command("start", (ctx) => send(ctx, startMessage(ctx.from?.first_name)));
+  /** `/link 123456`: ties the Alexa account that was given this code to this chat. */
+  const runLink = async (ctx: Context, input: string) => {
+    if (!linker) {
+      await send(ctx, linkUnavailableMessage());
+      return;
+    }
+    if (ctx.chat?.type !== "private") {
+      await send(ctx, linkPrivateOnlyMessage());
+      return;
+    }
+    if (input.trim() === "") {
+      await send(ctx, linkUsageMessage(linker.codeTtlMinutes));
+      return;
+    }
+    try {
+      // Spaces and dashes are tolerated; anything that is not six digits counts as a wrong guess.
+      const outcome = await linker.redeemCode(input, ctx.chat.id);
+      await send(ctx, outcome.ok ? linkedMessage() : linkFailedMessage(outcome.reason));
+      if (outcome.ok) logger.info("alexa linked to a Telegram chat");
+    } catch (err) {
+      await sendError(ctx, err, "link");
+    }
+  };
+
+  bot.command("start", (ctx) => {
+    const payload = ctx.match.trim();
+    if (payload.startsWith(START_LINK_PREFIX)) return runLink(ctx, payload.slice(START_LINK_PREFIX.length));
+    return send(ctx, startMessage(ctx.from?.first_name));
+  });
   bot.command("help", (ctx) => send(ctx, helpMessage()));
+  bot.command("link", (ctx) => runLink(ctx, ctx.match));
+  bot.command("unlink", async (ctx) => {
+    if (!linker) {
+      await send(ctx, linkUnavailableMessage());
+      return;
+    }
+    try {
+      await send(ctx, unlinkedMessage(await linker.unlinkChat(ctx.chat.id)));
+    } catch (err) {
+      await sendError(ctx, err, "unlink");
+    }
+  });
   bot.command("check", (ctx) => runCheck(ctx, ctx.match));
 
   bot.on("message:text", async (ctx) => {
