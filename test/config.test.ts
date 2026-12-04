@@ -28,6 +28,44 @@ describe("config", () => {
     expect(config.anthropic.apiKey).toBeUndefined();
   });
 
+  it("defaults for the HTTP server, Alexa and the data folder", () => {
+    const config = loadConfig(base);
+    expect(config.http).toEqual({ port: 3000, publicBaseUrl: undefined });
+    expect(config.alexa).toEqual({ skillId: undefined, verifySignature: true });
+    expect(config.dataDir).toBe("./data");
+  });
+
+  it("reads PORT, DATA_DIR, ALEXA_SKILL_ID and PUBLIC_BASE_URL", () => {
+    const config = loadConfig({
+      ...base,
+      PORT: "8080",
+      DATA_DIR: "/data",
+      ALEXA_SKILL_ID: "amzn1.ask.skill.00000000-0000-4000-8000-000000000000",
+      PUBLIC_BASE_URL: "https://gecko-guard.fly.dev/",
+    });
+    expect(config.http).toEqual({ port: 8080, publicBaseUrl: "https://gecko-guard.fly.dev" });
+    expect(config.alexa.skillId).toBe("amzn1.ask.skill.00000000-0000-4000-8000-000000000000");
+    expect(config.dataDir).toBe("/data");
+    expect(describeConfig(config)["alexaEndpoint"]).toBe("https://gecko-guard.fly.dev/alexa");
+  });
+
+  it("rejects a bad port, a non-https public URL and a malformed skill id", () => {
+    expect(() => loadConfig({ ...base, PORT: "http" })).toThrow(/PORT/);
+    expect(() => loadConfig({ ...base, PORT: "70000" })).toThrow(/PORT/);
+    expect(() => loadConfig({ ...base, PUBLIC_BASE_URL: "http://example.com" })).toThrow(/https/);
+    expect(() => loadConfig({ ...base, PUBLIC_BASE_URL: "not a url" })).toThrow(/PUBLIC_BASE_URL/);
+    expect(() => loadConfig({ ...base, ALEXA_SKILL_ID: "my-skill" })).toThrow(/ALEXA_SKILL_ID/);
+  });
+
+  it("signature verification is on unless switched off explicitly, and can never be off in production", () => {
+    expect(loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "" }).alexa.verifySignature).toBe(true);
+    expect(loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "TRUE" }).alexa.verifySignature).toBe(true);
+    expect(loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "false" }).alexa.verifySignature).toBe(false);
+    expect(() => loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "no" })).toThrow(/ALEXA_VERIFY_SIGNATURE/);
+    expect(() => loadConfig({ ...base, ALEXA_VERIFY_SIGNATURE: "false", NODE_ENV: "production" })).toThrow(/only for local tests/);
+    expect(loadConfig({ ...base, NODE_ENV: "production" }).alexa.verifySignature).toBe(true);
+  });
+
   it("never includes secret values in the loggable summary", () => {
     const summary = JSON.stringify(describeConfig(loadConfig({ ...base, ANTHROPIC_API_KEY: "sk-secret-value" })));
     expect(summary).not.toContain("CG-key");

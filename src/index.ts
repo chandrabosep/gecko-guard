@@ -1,13 +1,18 @@
 import { existsSync } from "node:fs";
+import type { Server } from "node:http";
 import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
+import { createAlexaSkill } from "./alexa/skill.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
+import { createTelegramNotifier } from "./bot/notifier.js";
 import { CoinGeckoClient } from "./coingecko/client.js";
 import { CoinIndex } from "./coingecko/coinIndex.js";
 import { ConfigError, describeConfig, loadConfig } from "./config.js";
+import { AccountLinker, JsonFileLinkStore } from "./linking/index.js";
 import { createLlm } from "./llm/client.js";
 import { createLogger } from "./logger.js";
 import { TokenResolver } from "./resolve/resolver.js";
+import { createHttpApp, listen } from "./server.js";
 import { GeckoGuard } from "./service.js";
 
 async function main(): Promise<void> {
@@ -47,7 +52,12 @@ async function main(): Promise<void> {
     else logger.warn("CoinGecko coin list could not be loaded yet; will retry on demand");
   });
 
-  const bot = createBot({ token: config.telegram.botToken, guard, logger });
+  // Alexa accounts are tied to Telegram chats with a pairing code; the links survive restarts in DATA_DIR.
+  const linkStore = new JsonFileLinkStore(config.dataDir, (message) => logger.warn(`link store: ${message}`));
+  await linkStore.load();
+  const linker = new AccountLinker(linkStore);
+
+  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker });
   try {
     await bot.init();
   } catch (err) {
@@ -63,12 +73,41 @@ async function main(): Promise<void> {
     logger.warn("could not set bot commands", { error: err instanceof Error ? err.message : String(err) });
   });
 
+  // Alexa voice front-end: same service, same process. It reaches the phone through the bot.
+  const skill = createAlexaSkill({
+    guard,
+    linker,
+    phone: createTelegramNotifier(bot.api),
+    logger,
+    skillId: config.alexa.skillId,
+    botUsername: bot.botInfo.username,
+  });
+  const app = createHttpApp({ skill, verifySignature: config.alexa.verifySignature, skillId: config.alexa.skillId, logger });
+  let server: Server | null = null;
+  try {
+    server = await listen(app, config.http.port);
+    server.on("error", (err) => logger.error(`HTTP server error: ${err.message}`));
+    logger.info(`HTTP server listening on port ${config.http.port} (POST /alexa, GET /healthz)`);
+    if (!config.alexa.verifySignature) {
+      logger.warn("ALEXA_VERIFY_SIGNATURE=false: /alexa accepts unsigned requests. Use this for local tests only, never on a public URL.");
+    }
+    if (!config.alexa.skillId) {
+      logger.warn("ALEXA_SKILL_ID is not set, so /alexa answers requests from any Alexa skill. Set it once you have created the skill.");
+    }
+  } catch (err) {
+    // The Telegram bot does not need the port, so keep it running.
+    const code = (err as NodeJS.ErrnoException).code;
+    const why = code === "EADDRINUSE" ? `port ${config.http.port} is already in use (set PORT to another one)` : err instanceof Error ? err.message : String(err);
+    logger.error(`HTTP server could not start: ${why}. The Alexa skill is unavailable; the Telegram bot keeps running.`);
+  }
+
   // @grammyjs/runner handles updates concurrently, so one slow lookup does not block other chats.
   const runner = run(bot);
   logger.info(`Bot @${bot.botInfo.username} is running (long polling). Press Ctrl+C to stop.`);
 
   const stop = () => {
     logger.info("Stopping…");
+    if (server?.listening) server.close();
     if (runner.isRunning()) void runner.stop();
   };
   process.once("SIGINT", stop);

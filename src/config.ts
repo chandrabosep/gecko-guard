@@ -23,16 +23,39 @@ const EnvSchema = z.object({
   CLAUDE_EXPLAIN_MODEL: z.string().optional(),
   HELIUS_RPC_URL: z.string().optional(),
   LOG_LEVEL: z.string().optional(),
+  PORT: z.string().optional(),
+  PUBLIC_BASE_URL: z.string().optional(),
+  DATA_DIR: z.string().optional(),
+  ALEXA_SKILL_ID: z.string().optional(),
+  ALEXA_VERIFY_SIGNATURE: z.string().optional(),
+  NODE_ENV: z.string().optional(),
 });
 
 export interface AppConfig {
   coingecko: { apiKey: string | undefined; plan: "demo" | "pro" };
   telegram: { botToken: string };
   anthropic: { apiKey: string | undefined; intentModel: string; explainModel: string };
-  /** Not used in Phase 1. */
+  http: {
+    /** Port for POST /alexa and GET /healthz. */
+    port: number;
+    /** Public https origin of this server, no trailing slash (e.g. https://gecko-guard.fly.dev). */
+    publicBaseUrl: string | undefined;
+  };
+  alexa: {
+    /** amzn1.ask.skill.… When set, requests for any other skill are refused. */
+    skillId: string | undefined;
+    /** Signature and timestamp checks on POST /alexa. Always true in production. */
+    verifySignature: boolean;
+  };
+  /** Folder for the small files the app keeps (Alexa-to-Telegram links). */
+  dataDir: string;
+  /** Not used yet. */
   heliusRpcUrl: string | undefined;
   logLevel: "debug" | "info" | "warn" | "error";
 }
+
+export const DEFAULT_PORT = 3000;
+export const DEFAULT_DATA_DIR = "./data";
 
 export class ConfigError extends Error {
   override readonly name = "ConfigError";
@@ -51,6 +74,40 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new ConfigError("TELEGRAM_BOT_TOKEN is missing. Create a bot with @BotFather and put the token in .env.");
   }
 
+  const portRaw = clean(raw.PORT);
+  const port = portRaw === undefined ? DEFAULT_PORT : Number(portRaw);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new ConfigError(`PORT must be a number between 1 and 65535 (got "${portRaw}").`);
+  }
+
+  let publicBaseUrl = clean(raw.PUBLIC_BASE_URL);
+  if (publicBaseUrl !== undefined) {
+    let url: URL;
+    try {
+      url = new URL(publicBaseUrl);
+    } catch {
+      throw new ConfigError("PUBLIC_BASE_URL must be a full URL such as https://gecko-guard.fly.dev");
+    }
+    if (url.protocol !== "https:") throw new ConfigError("PUBLIC_BASE_URL must start with https:// (Alexa only calls HTTPS endpoints).");
+    publicBaseUrl = url.origin;
+  }
+
+  const skillId = clean(raw.ALEXA_SKILL_ID);
+  if (skillId !== undefined && !skillId.startsWith("amzn1.ask.skill.")) {
+    throw new ConfigError("ALEXA_SKILL_ID should look like amzn1.ask.skill.xxxxxxxx-xxxx-… (copy it from the Alexa developer console).");
+  }
+
+  const verifyRaw = (clean(raw.ALEXA_VERIFY_SIGNATURE) ?? "true").toLowerCase();
+  if (verifyRaw !== "true" && verifyRaw !== "false") {
+    throw new ConfigError(`ALEXA_VERIFY_SIGNATURE must be "true" or "false" (got "${verifyRaw}").`);
+  }
+  const verifySignature = verifyRaw === "true";
+  if (!verifySignature && clean(raw.NODE_ENV)?.toLowerCase() === "production") {
+    throw new ConfigError(
+      "ALEXA_VERIFY_SIGNATURE=false is only for local tests. In production every Alexa request must be verified; remove the setting.",
+    );
+  }
+
   const logLevelRaw = (clean(raw.LOG_LEVEL) ?? "info").toLowerCase();
   const logLevel = (["debug", "info", "warn", "error"] as const).find((l) => l === logLevelRaw) ?? "info";
 
@@ -62,6 +119,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       intentModel: clean(raw.CLAUDE_INTENT_MODEL) ?? DEFAULT_INTENT_MODEL,
       explainModel: clean(raw.CLAUDE_EXPLAIN_MODEL) ?? DEFAULT_EXPLAIN_MODEL,
     },
+    http: { port, publicBaseUrl },
+    alexa: { skillId, verifySignature },
+    dataDir: clean(raw.DATA_DIR) ?? DEFAULT_DATA_DIR,
     heliusRpcUrl: clean(raw.HELIUS_RPC_URL),
     logLevel,
   };
@@ -75,5 +135,10 @@ export function describeConfig(config: AppConfig): Record<string, unknown> {
     anthropicKey: config.anthropic.apiKey ? "set" : "not set (regex intents + template explanations)",
     intentModel: config.anthropic.intentModel,
     explainModel: config.anthropic.explainModel,
+    port: config.http.port,
+    alexaEndpoint: config.http.publicBaseUrl ? `${config.http.publicBaseUrl}/alexa` : "PUBLIC_BASE_URL not set",
+    alexaSkillId: config.alexa.skillId ? "set" : "not set (requests for any skill are accepted)",
+    alexaVerifySignature: config.alexa.verifySignature,
+    dataDir: config.dataDir,
   };
 }

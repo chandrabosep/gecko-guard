@@ -1,0 +1,80 @@
+import type { IncomingHttpHeaders, Server } from "node:http";
+import type { Skill } from "ask-sdk-core";
+import { ExpressAdapter } from "ask-sdk-express-adapter";
+import express, { type Express } from "express";
+import { silentLogger, type Logger } from "./logger.js";
+
+/**
+ * The HTTP side of the process: `POST /alexa` for the Alexa skill and
+ * `GET /healthz` for the host. Telegram does not come through here; the bot
+ * uses long polling.
+ */
+
+export interface HttpAppOptions {
+  skill: Skill;
+  /**
+   * Check that each request is signed by Alexa and is recent (within 150 s).
+   * Amazon requires this of any self-hosted skill. Turn it off only to post
+   * hand-made requests at a local server.
+   */
+  verifySignature: boolean;
+  /** When set, a request for any other skill is refused with 400. */
+  skillId?: string | undefined;
+  logger?: Logger;
+}
+
+/** The adapter turns a verifier that throws into `400 Bad Request`. */
+function skillIdVerifier(skillId: string) {
+  return {
+    async verify(body: string, _headers?: IncomingHttpHeaders): Promise<void> {
+      let applicationId: unknown;
+      try {
+        const envelope = JSON.parse(body) as { context?: { System?: { application?: { applicationId?: unknown } } } };
+        applicationId = envelope.context?.System?.application?.applicationId;
+      } catch {
+        throw new Error("request body is not JSON");
+      }
+      if (applicationId !== skillId) throw new Error("request is addressed to a different skill");
+    },
+  };
+}
+
+export function createHttpApp(options: HttpAppOptions): Express {
+  const logger = options.logger ?? silentLogger;
+  const app = express();
+  app.disable("x-powered-by");
+
+  app.get("/healthz", (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  // No body parser may run before the adapter: it verifies the signature over the raw body.
+  const verifiers = options.skillId ? [skillIdVerifier(options.skillId)] : [];
+  const adapter = new ExpressAdapter(options.skill, options.verifySignature, options.verifySignature, verifiers);
+  app.post(
+    "/alexa",
+    (_req, res, next) => {
+      res.on("finish", () => {
+        if (res.statusCode >= 400) logger.warn("alexa: request refused", { status: res.statusCode });
+      });
+      next();
+    },
+    ...adapter.getRequestHandlers(),
+  );
+
+  return app;
+}
+
+/**
+ * Starts listening. Resolves once the port is open and rejects if it cannot be
+ * opened (Express 5 hands a listen error to the callback instead of throwing).
+ */
+export function listen(app: Express, port: number, host?: string): Promise<Server> {
+  return new Promise<Server>((resolve, reject) => {
+    const onListening = (err?: Error) => {
+      if (err) reject(err);
+      else resolve(server);
+    };
+    const server: Server = host === undefined ? app.listen(port, onListening) : app.listen(port, host, onListening);
+  });
+}
