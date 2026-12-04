@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { QUERY_SLOT, QUESTION_CARRIERS, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion } from "../src/alexa/questions.js";
 import { INTENTS } from "../src/alexa/skill.js";
+import { isGenericReportPhrase } from "../src/alexa/slots.js";
 import { COMMAND_WORDS, SLOT_FORM_RE } from "../src/alexa/tokenHints.js";
 import { isMintAddress } from "../src/resolve/classify.js";
 
@@ -352,6 +353,24 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
       }
     }
     expect(forms.filter((form) => !form.includes(" ") && phraseWords.has(form.replace(/\.$/, "")))).toEqual([]);
+  });
+
+  it("SendReportIntent only takes {token} right next to the word report, so 'send the report to my telegram' cannot fill it", () => {
+    // "send {token} to my telegram" once put "the report" in the slot, and a token was looked up that nobody had named.
+    const samples = intents.get(INTENTS.sendReport)?.samples ?? [];
+    const withToken = samples.filter((sample) => sample.includes("{token}"));
+    expect(withToken.length).toBeGreaterThanOrEqual(10);
+    expect(withToken.filter((sample) => !/\{token\} report\b|\breport (for|on) \{token\}/.test(sample))).toEqual([]);
+    for (const sample of ["send {token} to my telegram", "send {token} to my phone"]) expect(samples, sample).not.toContain(sample);
+    // The sentences said without a token are exact samples of their own.
+    for (const sample of ["send the report to my telegram", "send the report to my phone", "send it to my telegram", "send that to my telegram", "send the full report"]) {
+      expect(samples, sample).toContain(sample);
+    }
+  });
+
+  it("no TOKEN value is made only of words the skill reads as 'what was just said' in a send request", () => {
+    const forms = (types.get("TOKEN")?.values ?? []).flatMap((v) => [v.name.value, ...(v.name.synonyms ?? [])]);
+    expect(forms.filter((form) => isGenericReportPhrase(form))).toEqual([]);
   });
 
   it("the pronunciation aliases file holds ways of saying a name, and every one for a token in the model is used", () => {

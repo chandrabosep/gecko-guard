@@ -1,4 +1,5 @@
 import { QUESTION_CARRIERS } from "./questions.js";
+import { GENERIC_REPORT_WORDS } from "./slots.js";
 
 /**
  * Speech-recognition hints for the Alexa TOKEN slot, derived from CoinGecko API data.
@@ -56,6 +57,8 @@ export const COMMAND_WORDS: ReadonlySet<string> = new Set([
   ...["exit", "gecko", "goodbye", "guard", "half", "help", "home", "i", "it", "link", "me", "my", "no", "of", "okay", "open", "pair", "phone"],
   ...["portfolio", "question", "quit", "repeat", "report", "safe", "scam", "sell", "send", "stop", "telegram", "thanks", "the", "to", "token"],
   ...["tokens", "wallet", "yes"],
+  // "send the report", "send that list": words the skill reads as "what was just said", never as a token (src/alexa/slots.ts).
+  ...GENERIC_REPORT_WORDS,
   // The words questions start with ("what", "is", "tell me", ...): each has a catch-all intent of its own.
   ...Object.values(QUESTION_CARRIERS).flatMap((carrier) => carrier.split(" ").filter((word) => word !== "")),
 ]);

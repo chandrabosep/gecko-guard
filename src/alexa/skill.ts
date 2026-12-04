@@ -12,13 +12,15 @@ import {
 import type { Response, SessionEndedRequest } from "ask-sdk-model";
 import { AgentError, type CryptoAgent } from "../agent/agent.js";
 import { AGENT_CALLS_PER_HOUR, RateLimiter, type AgentTurn } from "../agent/memory.js";
+import { TOOL_NAMES } from "../agent/tools.js";
 import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
+import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { settleWithin } from "./deadline.js";
-import type { PhoneNotifier } from "./phone.js";
-import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion, slotLooksLikeQuestion, toSpeech } from "./questions.js";
-import { numberSlot, rawSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type SpokenToken, type TokenLookups } from "./slots.js";
+import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
+import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
+import { numberSlot, rawSlot, reportTokenSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type ReportSlotStatus, type SpokenToken, type TokenLookups } from "./slots.js";
 import type { TrendingEntities } from "./trending.js";
 import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
 
@@ -35,8 +37,9 @@ export const VOICE_DEADLINE_MS = 6_500;
 /** How long a finished answer waits for Telegram to confirm delivery before saying "on its way" instead of "sent". */
 export const DELIVERY_GRACE_MS = 1_200;
 /**
- * How long the last token someone asked about stays "the report" they mean in a
- * later request, and how long a report they could not get yet waits for them to link.
+ * How long the last thing someone asked about (a token, or a question the agent
+ * answered) stays "the report" they mean in a later request, and how long a
+ * report they could not get yet waits for them to link.
  */
 export const RECENT_TOKEN_MS = 10 * 60_000;
 /**
@@ -49,8 +52,13 @@ const MAX_VOICE_TURNS = 3;
 const MAX_VOICE_TURN_CHARS = 300;
 /** Refuse absurd amounts rather than read them back. */
 const MAX_TRADE_AMOUNT = 1_000_000_000;
-/** The remembered-token map is bounded: beyond this many accounts the oldest entry goes. */
+/** The remembered-topic map is bounded: beyond this many accounts the oldest entry goes. */
 const MAX_RECENT_USERS = 500;
+/** A remembered answer travels in the session attributes, so it is kept small. */
+const MAX_ANSWER_CHARS = 1_500;
+const MAX_ANSWER_TOKENS = 4;
+/** Tools that look at one token or one name. An answer built only from these, with one token checked, is about that token: its report is the token's card. */
+const ONE_TOKEN_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.check, TOOL_NAMES.history, TOOL_NAMES.search]);
 
 export const INTENTS = {
   ask: "AskTokenIntent",
@@ -97,10 +105,31 @@ export interface AlexaSkillDeps {
   now?: () => number;
 }
 
+/**
+ * An answer the agent gave by voice, kept so that "send the report to my
+ * telegram" straight after "what's trending on Solana" sends that answer and
+ * not some token's card.
+ */
+interface RememberedAnswer {
+  question: string;
+  /** The answer as the agent wrote it, before it was cut down for speech. */
+  text: string;
+  toolsUsed: string[];
+  /** Tokens the answer checked: enough for the "Full report" buttons under the message. */
+  checked: Array<{ mint: string; symbol: string | null; name: string | null }>;
+}
+
+/** What "the report", "that" or "it" means when no token is named: whichever was talked about last. */
+type Topic = { kind: "token"; token: SpokenToken } | { kind: "answer"; answer: RememberedAnswer; history: AgentTurn[] };
+
 interface SessionState {
   pendingTrade?: VoiceTrade;
   /** The last token talked about, so "send the report to my telegram" knows which one. */
   lastToken?: SpokenToken;
+  /** The last question the agent answered, for the same sentence said after a question. */
+  lastAnswer?: RememberedAnswer;
+  /** Which of the two is the more recent. Absent in a session that only ever had a token. */
+  lastTopic?: Topic["kind"];
   /** What was said last, as SSML without the <speak> wrapper, so "repeat" can say it again. */
   lastSpeech?: string;
   lastReprompt?: string;
@@ -159,6 +188,9 @@ const SAY = {
   sendUnlinkedToken: (token: string) =>
     `Your Telegram isn't linked yet. Say: link my telegram, and I'll give you a code. If you link in the next ${RECENT_TOKEN_MS / 60_000} minutes, the ${token} report arrives on its own.`,
   whichReport: "Which token's report should I send? Say, for example: send the BONK report to my telegram.",
+  answerSent: "I've sent that to your Telegram.",
+  answerOnItsWay: "The full answer is on its way to your Telegram.",
+  answerFailed: "I couldn't send that to your Telegram just now.",
   tokenReportSent: (token: string) => `I've sent the full ${token} report to your Telegram.`,
   tokenReportAndListSent: (token: string) => `I've sent the full ${token} report and the ranked list to your Telegram.`,
   tokenReportOnItsWay: (token: string) => `The full ${token} report is on its way to your Telegram.`,
@@ -232,15 +264,40 @@ function voiceTurns(value: unknown): AgentTurn[] {
   return turns;
 }
 
-/** A whole "send the grass report to my telegram" sentence that Alexa put in the {token} slot. */
-const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
-const REPORT_FILLERS = new Set(["me", "the", "a", "my", "full", "whole", "that", "this", "it"]);
+const shortText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
 
-/** The token named in such a sentence ("send the grass report ..." -> grass), if one was. */
-function reportTokenFromSpeech(heard: string): SpokenToken | null {
-  const before = /\bsend (.*?)\breport\b/.exec(heard.toLowerCase())?.[1] ?? "";
-  const words = before.split(/\s+/).filter((word) => word !== "" && !REPORT_FILLERS.has(word));
-  return words.length > 0 ? tokenFromSpeech(words.join(" ")) : null;
+/** An answer read back from session attributes. They arrive in the request, so the shape is checked before use. */
+function rememberedAnswer(value: unknown): RememberedAnswer | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { question, text, toolsUsed, checked } = value as Record<string, unknown>;
+  if (!shortText(question, MAX_VOICE_TURN_CHARS) || question.trim() === "") return null;
+  if (!shortText(text, MAX_ANSWER_CHARS) || text.trim() === "") return null;
+  const tokens: RememberedAnswer["checked"] = [];
+  for (const item of Array.isArray(checked) ? checked.slice(0, MAX_ANSWER_TOKENS) : []) {
+    if (typeof item !== "object" || item === null) continue;
+    const { mint, symbol, name } = item as Record<string, unknown>;
+    if (typeof mint !== "string" || !isMintAddress(mint)) continue;
+    tokens.push({ mint, symbol: shortText(symbol, 64) ? symbol : null, name: shortText(name, 64) ? name : null });
+  }
+  return {
+    question,
+    text,
+    toolsUsed: Array.isArray(toolsUsed) ? toolsUsed.filter((tool): tool is string => shortText(tool, 40)).slice(0, 8) : [],
+    checked: tokens,
+  };
+}
+
+/** A remembered answer in the shape the phone takes. */
+function phoneAnswerOf(answer: RememberedAnswer): PhoneAnswer {
+  return { text: answer.text, toolsUsed: answer.toolsUsed, checked: answer.checked.map((facts) => ({ assessed: { facts } })) };
+}
+
+/** How a "send the report" request reached the skill, for the log. Words only: nothing that identifies anyone. */
+interface SendReportVia {
+  /** Its own intent, or a whole sentence Alexa filed under AskTokenIntent's {token} or a question intent. */
+  source: "intent" | "ask_slot" | "question";
+  /** How the {token} slot was read. A sentence has no slot of its own: "named" when it names a token, "none" when it does not. */
+  slot: ReportSlotStatus | "named" | "none";
 }
 
 function state(input: HandlerInput): SessionState {
@@ -344,59 +401,136 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   };
 
   /**
-   * The last token each account asked about. A one-shot request closes its
-   * session, so "Alexa, ask Gecko Guard to send the report to my telegram" a
-   * minute later has no session to look in. Memory only, and short-lived.
+   * The last token each account asked about, and the last question the agent
+   * answered for it. A one-shot request closes its session, so "Alexa, ask Gecko
+   * Guard to send the report to my telegram" a minute later has no session to
+   * look in. Memory only, and short-lived.
    */
-  const recent = new Map<string, { token: SpokenToken; at: number; awaitingLink: boolean }>();
+  interface Recent {
+    token?: { value: SpokenToken; at: number; awaitingLink: boolean };
+    answer?: { value: RememberedAnswer; history: AgentTurn[]; at: number };
+  }
+  const recent = new Map<string, Recent>();
+  const lastNoted = (entry: Recent): number => Math.max(entry.token?.at ?? 0, entry.answer?.at ?? 0);
 
-  /** Remembers the token for this session and this account. `awaitingLink`: the user wants its report but is not linked yet. */
-  const noteToken = (input: HandlerInput, token: SpokenToken, awaitingLink = false): void => {
-    setState(input, { ...state(input), lastToken: token });
+  /** Adds to what is remembered for an account, dropping accounts that have gone quiet. */
+  const remember = (input: HandlerInput, update: (now: number) => Recent): void => {
     const userId = userIdOf(input);
     if (!userId) return;
     const now = clock();
-    for (const [key, entry] of recent) if (now - entry.at > RECENT_TOKEN_MS) recent.delete(key);
+    for (const [key, entry] of recent) if (now - lastNoted(entry) > RECENT_TOKEN_MS) recent.delete(key);
+    const earlier = recent.get(userId);
     recent.delete(userId);
     if (recent.size >= MAX_RECENT_USERS) {
       const oldest = recent.keys().next().value;
       if (oldest !== undefined) recent.delete(oldest);
     }
-    recent.set(userId, { token, at: now, awaitingLink });
+    recent.set(userId, { ...earlier, ...update(now) });
   };
 
-  const lastToken = (input: HandlerInput): SpokenToken | null => {
-    const inSession = state(input).lastToken;
-    if (isSpokenToken(inSession)) return inSession;
+  /** Remembers the token for this session and this account. `awaitingLink`: the user wants its report but is not linked yet. */
+  const noteToken = (input: HandlerInput, token: SpokenToken, awaitingLink = false): void => {
+    setState(input, { ...state(input), lastToken: token, lastTopic: "token" });
+    remember(input, (at) => ({ token: { value: token, at, awaitingLink } }));
+  };
+
+  /** Remembers an agent answer the same way. `history` is the conversation before it, which the question may lean on. */
+  const noteAnswer = (input: HandlerInput, answer: RememberedAnswer, history: AgentTurn[]): void => {
+    setState(input, { ...state(input), lastAnswer: answer, lastTopic: "answer" });
+    remember(input, (at) => ({ answer: { value: answer, history, at } }));
+  };
+
+  /** What was talked about last: in this session, else by this account in the last few minutes. */
+  const lastTopic = (input: HandlerInput): Topic | null => {
+    const current = state(input);
+    const token = isSpokenToken(current.lastToken) ? current.lastToken : null;
+    const answered = rememberedAnswer(current.lastAnswer);
+    if (answered && (current.lastTopic === "answer" || !token)) {
+      // The turns before the question. Its own turn is left out: the agent is about to be asked it again.
+      return { kind: "answer", answer: answered, history: voiceTurns(current.turns).filter((turn) => turn.user !== answered.question) };
+    }
+    if (token) return { kind: "token", token };
+
     const userId = userIdOf(input);
     const entry = userId ? recent.get(userId) : undefined;
-    return entry && clock() - entry.at <= RECENT_TOKEN_MS ? entry.token : null;
+    if (!entry) return null;
+    const now = clock();
+    const fresh = (at: number | undefined): at is number => at !== undefined && now - at <= RECENT_TOKEN_MS;
+    const tokenAt = entry.token?.at;
+    const answerAt = entry.answer?.at;
+    if (entry.answer && fresh(answerAt) && !(fresh(tokenAt) && tokenAt > answerAt)) {
+      return { kind: "answer", answer: entry.answer.value, history: entry.answer.history };
+    }
+    return entry.token && fresh(tokenAt) ? { kind: "token", token: entry.token.value } : null;
   };
 
   // A report the user could not get because they were not linked goes out as soon as they link.
   // It only ever goes to the chat that just redeemed this account's own code, once, within the window.
   linker.onLinked?.(async ({ alexaUserId, chatId }) => {
-    const entry = recent.get(alexaUserId);
+    const entry = recent.get(alexaUserId)?.token;
     if (!entry?.awaitingLink || clock() - entry.at > RECENT_TOKEN_MS) return;
     entry.awaitingLink = false;
     try {
-      const found = await lookupSpoken(entry.token);
+      const found = await lookupSpoken(entry.value);
       if (found.kind === "assessed") await deliverReport(chatId, found);
     } catch (err) {
       logger.warn("alexa: could not send the waiting report after linking", { error: describeError(err) });
     }
   });
 
-  /** Sends the full report for a token (the one named, else the last one talked about) to the linked chat. */
-  const sendReport = async (input: HandlerInput, named: SpokenToken | null): Promise<Response> => {
-    const deadline = clock() + deadlineMs;
-    const token = named ?? lastToken(input);
-    const chatId = await chatFor(input);
-    if (chatId === null) {
-      if (token) noteToken(input, token, true);
-      return ask(input, token ? SAY.sendUnlinkedToken(token.spoken) : SAY.sendUnlinked, SAY.linkFirstReprompt);
+  /**
+   * "Send that to my telegram" after a question: the answer, in writing. What
+   * was spoken is a sentence or two, so the agent is asked again on the chat
+   * profile for the full version, which arrives when it is ready. If that fails,
+   * or there is no agent or no allowance left for it, the answer that was spoken
+   * is sent as it was written.
+   */
+  const sendAnswer = async (input: HandlerInput, chatId: number, topic: Extract<Topic, { kind: "answer" }>, deadline: number): Promise<Response> => {
+    const { question } = topic.answer;
+    const sendSpoken = (): Promise<void> => phone.sendAnswer(chatId, question, phoneAnswerOf(topic.answer));
+    const userId = userIdOf(input);
+    if (agent && (!userId || agentLimit.take(userId).ok)) {
+      void agent
+        .ask({ text: question, history: topic.history, profile: "chat" })
+        .then((reply) => (reply.source === "agent" && reply.text.trim() !== "" ? phone.sendAnswer(chatId, question, reply) : sendSpoken()))
+        .catch(async (err: unknown) => {
+          logger.warn("alexa: could not write the answer out in full, sending it as it was spoken", { error: describeError(err) });
+          await sendSpoken().catch((again: unknown) => logger.error("alexa: could not send answer to Telegram", { error: describeError(again) }));
+        });
+      return answer(input, SAY.answerOnItsWay);
     }
-    if (!token) return ask(input, SAY.whichReport, SAY.whichTokenReprompt);
+    const delivery = await settleWithin(sendSpoken(), Math.min(graceMs, deadline - clock()));
+    if (delivery.status === "timeout") return answer(input, SAY.answerOnItsWay);
+    if (delivery.status === "error") {
+      logger.error("alexa: could not send answer to Telegram", { error: describeError(delivery.error) });
+      return answer(input, SAY.answerFailed);
+    }
+    return answer(input, SAY.answerSent);
+  };
+
+  /**
+   * "Send the report to my telegram". A token named in the request gets its
+   * report. With none named, it is whatever was talked about last: a token's
+   * report, or the answer to a question.
+   */
+  const sendReport = async (input: HandlerInput, named: SpokenToken | null, via: SendReportVia): Promise<Response> => {
+    const deadline = clock() + deadlineMs;
+    const topic: Topic | null = named ? { kind: "token", token: named } : lastTopic(input);
+    const chatId = await chatFor(input);
+    logger.debug("alexa: send report", {
+      source: via.source,
+      slot: via.slot,
+      topic: named ? "named_token" : topic ? `last_${topic.kind}` : "none",
+      linked: chatId !== null,
+    });
+    if (chatId === null) {
+      if (topic?.kind !== "token") return ask(input, SAY.sendUnlinked, SAY.linkFirstReprompt);
+      noteToken(input, topic.token, true);
+      return ask(input, SAY.sendUnlinkedToken(topic.token.spoken), SAY.linkFirstReprompt);
+    }
+    if (!topic) return ask(input, SAY.whichReport, SAY.whichTokenReprompt);
+    if (topic.kind === "answer") return sendAnswer(input, chatId, topic, deadline);
+    const { token } = topic;
     noteToken(input, token);
 
     const work = lookupSpoken(token);
@@ -554,16 +688,26 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const settled = await settleWithin(work, deadline - clock());
 
     if (settled.status === "done") {
-      const spoken = toSpeech(settled.value.text);
+      const reply = settled.value;
+      const spoken = toSpeech(reply.text);
       if (spoken !== "") {
-        const [checked] = settled.value.checked;
-        if (checked) {
-          const { name, symbol } = checked.assessed.facts;
-          const said = tokenFromSpeech(checked.query ?? symbol ?? name ?? "");
-          if (said) noteToken(input, said);
+        // What "send the report" means next. An answer about one token ("how has bonk done this week"): that token's
+        // report. Anything wider (what is trending, a comparison, how something works): the answer itself, even if a
+        // token was checked along the way.
+        const [checked] = reply.checked;
+        const aboutOneToken = checked !== undefined && reply.checked.length === 1 && reply.toolsUsed.every((tool) => ONE_TOKEN_TOOLS.has(tool));
+        const said = aboutOneToken ? tokenFromSpeech(checked.query ?? checked.assessed.facts.symbol ?? checked.assessed.facts.name ?? "") : null;
+        if (said) noteToken(input, said);
+        else if (reply.source === "agent") {
+          const tokens = reply.checked.slice(0, MAX_ANSWER_TOKENS).map(({ assessed: { facts } }) => ({ mint: facts.mint, symbol: facts.symbol, name: facts.name }));
+          noteAnswer(
+            input,
+            { question: question.slice(0, MAX_VOICE_TURN_CHARS), text: reply.text.trim().slice(0, MAX_ANSWER_CHARS), toolsUsed: reply.toolsUsed.slice(0, 8), checked: tokens },
+            history,
+          );
         }
         setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
-        logger.debug("alexa: agent answer", { source: settled.value.source, tools: settled.value.toolsUsed, ms: settled.value.ms });
+        logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
         return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt));
       }
     }
@@ -590,7 +734,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       const heard = rawSlot(input, "token");
       const unmatched = heard !== undefined && !resolvedSlot(input, "token");
       if (heard && unmatched && SEND_REPORT_RE.test(heard.toLowerCase())) {
-        return sendReport(input, reportTokenFromSpeech(heard));
+        const named = reportTokenFromSpeech(heard);
+        return sendReport(input, named, { source: "ask_slot", slot: named ? "named" : "none" });
       }
       // A whole question in the slot ("trending on solana today") is the agent's to answer, not a token to look up.
       if (heard && unmatched && agent && slotLooksLikeQuestion(heard)) return askAgent(input, heard, deadline);
@@ -685,7 +830,11 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
   const SendReport: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.sendReport),
-    handle: (input) => sendReport(input, tokenSlot(input, lookups)),
+    handle: (input) => {
+      // "send the report to my telegram" can arrive with "the report" in {token}: that names no token.
+      const { token, status } = reportTokenSlot(input, lookups);
+      return sendReport(input, token, { source: "intent", slot: status });
+    },
   };
 
   const linkAccount = async (input: HandlerInput): Promise<Response> => {
@@ -732,8 +881,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       if (!question) return ask(input, SAY.whatQuestion, SAY.whatQuestionReprompt);
       const route = routeQuestion(question);
       switch (route.kind) {
-        case "send_report":
-          return sendReport(input, reportTokenFromSpeech(question));
+        case "send_report": {
+          const named = reportTokenFromSpeech(question);
+          return sendReport(input, named, { source: "question", slot: named ? "named" : "none" });
+        }
         case "link":
           return linkAccount(input);
         case "code":

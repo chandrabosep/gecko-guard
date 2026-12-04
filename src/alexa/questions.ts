@@ -1,5 +1,5 @@
 import { parseIntentRegex } from "../llm/intentRegex.js";
-import { tokenFromSpeech, type SpokenToken } from "./slots.js";
+import { GENERIC_REPORT_WORDS, tokenFromSpeech, type SpokenToken } from "./slots.js";
 import { speakable, spokenNumber, wordCount } from "./voice.js";
 
 /**
@@ -99,7 +99,8 @@ export type QuestionRoute =
   | { kind: "check"; token: SpokenToken }
   | { kind: "agent" };
 
-const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
+/** "send the report to my telegram", wherever in a sentence it was said. */
+export const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
 const LINK_RE = /\b(link|connect|pair)\b.*\b(telegram|phone|account)\b|\bpairing code\b/;
 const CODE_RE = /^(what(?:'s| is| was)|repeat|say|tell me|read|give me) (?:me )?(?:the|my) (?:pairing )?code(?: again)?$/;
 const PORTFOLIO_RE = /\bmy (portfolio|holdings|bags?|balance)\b|\bin my wallet\b|\bwhat do i (own|hold|have)\b/;
@@ -136,6 +137,23 @@ export function routeQuestion(question: string): QuestionRoute {
     if (intent.type === "buy" || intent.type === "sell") return { kind: "trade", side: intent.type };
   }
   return { kind: "agent" };
+}
+
+/**
+ * The token named in a whole "send the report" sentence, if one was:
+ * "send the grass report to my telegram" and "send the report for grass" -> grass.
+ * "send the report", "send that to my phone", "send me the full list" -> null:
+ * they point at what was just said, and are never looked up as a token.
+ */
+export function reportTokenFromSpeech(heard: string): SpokenToken | null {
+  const text = heard.toLowerCase().replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
+  const named = (words: string): SpokenToken | null => {
+    const kept = words.split(" ").filter((word) => word !== "" && !GENERIC_REPORT_WORDS.has(word));
+    return kept.length > 0 ? tokenFromSpeech(kept.join(" ")) : null;
+  };
+  const before = /\bsend (.*?)\breports?\b/.exec(text)?.[1];
+  const after = /\breports? (?:for|on|about|of) (.+?)(?: (?:to|on|in) (?:my |the )?(?:telegram|phone))?$/.exec(text)?.[1];
+  return named(before ?? "") ?? named(after ?? "");
 }
 
 const QUESTION_WORD_RE =

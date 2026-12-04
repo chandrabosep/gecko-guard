@@ -795,6 +795,27 @@ describe("SendReportIntent", () => {
     expect(reports[1]?.report.check.facts.symbol).toBe("GRASS");
   });
 
+  it("'the report' or 'that' heard in the {token} slot names no token: the last one discussed is sent, and the words are never looked up", async () => {
+    const { skill, guard, reports } = await setup({ linked: true });
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    for (const heard of [unmatched("the report"), unmatched("that"), unmatched("the full report"), matched("the report", "ethena", "ethena")]) {
+      guard.queries.length = 0;
+      const reply = await invoke(skill, intentRequest("SendReportIntent", { token: heard }, { attributes: asked.attributes }));
+      expect(reply.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+      expect(guard.queries).toEqual(["bonk"]);
+    }
+    expect(reports).toHaveLength(5);
+  });
+
+  it("an unmatched token keeps its name when Alexa heard the words around it too", async () => {
+    const { skill, guard } = await setup({ linked: true, lookup: notFound });
+    for (const [heard, queries] of [["the grass report", ["grass"]], ["moo deng", ["moo deng", "moodeng"]], ["a. i. x. b. t.", ["aixbt"]], ["the full pengu coin report", ["pengu", "pengucoin"]]] as const) {
+      guard.queries.length = 0;
+      await invoke(skill, intentRequest("SendReportIntent", { token: unmatched(heard) }, { newSession: true }));
+      expect(guard.queries, heard).toEqual(queries);
+    }
+  });
+
   it("a token named in the request wins over the last one discussed", async () => {
     const { skill, guard } = await setup({ linked: true });
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));

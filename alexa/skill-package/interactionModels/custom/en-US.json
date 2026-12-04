@@ -307,8 +307,6 @@
             "send the report for {token}",
             "send the full {token} report to my telegram",
             "send the full report for {token} to my telegram",
-            "send {token} to my telegram",
-            "send {token} to my phone",
             "to send the report to my telegram",
             "to send the report to my phone",
             "to send it to my telegram",

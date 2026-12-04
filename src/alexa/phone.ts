@@ -1,5 +1,6 @@
 import type { Candidate } from "../resolve/rank.js";
 import type { TokenCheck } from "../service.js";
+import type { TokenFacts } from "../types.js";
 import type { VoiceTrade } from "./voice.js";
 
 /**
@@ -21,7 +22,8 @@ export interface PhoneReport {
 export interface PhoneAnswer {
   text: string;
   toolsUsed: readonly string[];
-  checked: ReadonlyArray<{ assessed: Pick<TokenCheck, "facts"> }>;
+  /** Tokens the answer checked. Only what a "Full report" button needs, so a remembered answer can be sent again. */
+  checked: ReadonlyArray<{ assessed: { facts: Pick<TokenFacts, "mint" | "name" | "symbol"> } }>;
 }
 
 export interface PhoneNotifier {

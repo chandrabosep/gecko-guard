@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { AgentError, type AgentAnswer, type AskOptions } from "../src/agent/agent.js";
 import type { PhoneAnswer, PhoneNotifier } from "../src/alexa/phone.js";
-import { buildQuestion, QUESTION_CARRIERS, routeQuestion, slotLooksLikeQuestion, SPOKEN_ANSWER_MAX_WORDS, toSpeech } from "../src/alexa/questions.js";
+import { buildQuestion, QUESTION_CARRIERS, reportTokenFromSpeech, routeQuestion, slotLooksLikeQuestion, SPOKEN_ANSWER_MAX_WORDS, toSpeech } from "../src/alexa/questions.js";
 import { createAlexaSkill, type AlexaSkillDeps } from "../src/alexa/skill.js";
+import { isGenericReportPhrase } from "../src/alexa/slots.js";
 import { wordCount } from "../src/alexa/voice.js";
 import { createTelegramNotifier } from "../src/bot/notifier.js";
 import { AccountLinker, MemoryLinkStore } from "../src/linking/index.js";
 import { templateExplanation } from "../src/llm/explain.js";
+import type { Logger } from "../src/logger.js";
 import { assessRisk } from "../src/risk/engine.js";
 import { tokenLabel, type Assessed, type LookupResult, type TokenCheck } from "../src/service.js";
 import { intentRequest, invoke, matched, TEST_USER_ID, unmatched } from "./helpers/alexa.js";
@@ -555,5 +557,306 @@ describe("fallback hint", () => {
     expect(reply.text).toContain("what's trending on Solana");
     expect(reply.text).toContain("send the report to my telegram");
     expect(reply.ended).toBe(false);
+  });
+});
+
+describe("words that point at what was just said, not at a token", () => {
+  it.each(["the report", "report", "the full report", "that", "it", "this one", "the answer", "the list", "the full list", "everything", "the results", "all the details", "my telegram", "the info", "The Report."])(
+    "names no token: %s",
+    (heard) => {
+      expect(isGenericReportPhrase(heard)).toBe(true);
+    },
+  );
+
+  it.each(["bonk", "the bonk report", "grass", "dog wif hat", "the report for jupiter", "ethena"])("names something: %s", (heard) => {
+    expect(isGenericReportPhrase(heard)).toBe(false);
+  });
+
+  it.each([
+    ["send the report to my telegram", null],
+    ["send the full report", null],
+    ["send me the report", null],
+    ["send that to my phone", null],
+    ["send it to my telegram", null],
+    ["can you send the list to my telegram", null],
+    ["send the report on telegram", null],
+    ["please send me the whole report to my phone", null],
+    ["send the grass report to my telegram", "grass"],
+    ["send me the full bonk report", "bonk"],
+    ["can you send the report for bonk to my telegram", "bonk"],
+    ["send the report on dog wif hat", "dog wif hat"],
+    ["i have linked my telegram send the jupiter report", "jupiter"],
+  ])("in a whole sentence: %s -> %s", (sentence, token) => {
+    expect(reportTokenFromSpeech(sentence)?.spoken ?? null).toBe(token);
+  });
+});
+
+describe("'send the report' after a question", () => {
+  const TRENDING_SPOKEN = "The top trending Solana tokens today are Fartcoin, Pengu, Bonk, Jupiter and Popcat.";
+  const TRENDING_WRITTEN = "Trending on Solana today:\n1. Fartcoin (FARTCOIN) $0.91, up 12%\n2. Pudgy Penguins (PENGU) ...";
+  const TRENDING_QUESTION = "what's trending on solana today";
+  const ETHENA: Assessed = (() => {
+    const facts = healthyFacts({ name: "Ethena", symbol: "ENA" });
+    return { facts, report: assessRisk(facts) };
+  })();
+
+  /** Speaks the short list by voice and writes the long one for the chat profile, like the real agent. */
+  const trendingAgent = (voice: Partial<AgentAnswer> = {}) =>
+    fakeAgent(async (options) =>
+      options.profile === "voice" ? answerOf(TRENDING_SPOKEN, { toolsUsed: ["trending_solana"], ...voice }) : answerOf(TRENDING_WRITTEN, { toolsUsed: ["trending_solana"] }),
+    );
+  const askTrending = (skill: Parameters<typeof invoke>[0], options: Parameters<typeof intentRequest>[2] = {}) =>
+    invoke(skill, question("QuestionWhatsIntent", "trending on solana today", options));
+
+  it("the live bug: 'send the report to my telegram' arrives with {token} = 'the report', and the trending answer is sent, never a token", async () => {
+    const agent = trendingAgent();
+    const { skill, queries, reports, answers } = await setup({ linked: true, agent });
+    const asked = await askTrending(skill);
+    expect(asked.text).toBe(`${TRENDING_SPOKEN} Anything else?`);
+
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: asked.attributes }));
+    expect(sent.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    expect(sent.text).not.toMatch(/ethena|report report/i);
+    expect(sent.ended).toBe(false);
+
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect(answers[0]).toMatchObject({ chatId: CHAT_ID, question: TRENDING_QUESTION, answer: { text: TRENDING_WRITTEN, toolsUsed: ["trending_solana"] } });
+    // "report" was never looked up as a token, and no token card went out.
+    expect(queries).toEqual([]);
+    expect(reports).toEqual([]);
+    // The written version came from the chat profile, asked the same question.
+    expect(agent.asked.map((a) => [a.profile, a.text])).toEqual([["voice", TRENDING_QUESTION], ["chat", TRENDING_QUESTION]]);
+    expect(agent.asked[1]?.history).toEqual([]);
+  });
+
+  it("the same when Alexa's entity resolution turned 'the report' into one of our tokens", async () => {
+    const { skill, queries, reports, answers } = await setup({ linked: true, agent: trendingAgent() });
+    const asked = await askTrending(skill);
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: matched("the report", "ethena", "ethena") }, { attributes: asked.attributes }));
+    expect(sent.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect([queries, reports]).toEqual([[], []]);
+  });
+
+  it("a token the agent checked on the way to a wider answer does not become 'the report'", async () => {
+    const checked = [{ query: "ethena", assessed: ETHENA, sameNameCount: 1 }];
+    const { skill, queries, reports, answers } = await setup({ linked: true, agent: trendingAgent({ toolsUsed: ["trending_solana", "check_token"], checked }) });
+    const asked = await askTrending(skill);
+    expect(asked.attributes["lastTopic"]).toBe("answer");
+    expect(asked.attributes["lastToken"]).toBeUndefined();
+
+    const sent = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: asked.attributes }));
+    expect(sent.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect(answers[0]?.question).toBe(TRENDING_QUESTION);
+    expect([queries, reports]).toEqual([[], []]);
+  });
+
+  it.each(["the report", "the full report", "that", "it", "the answer", "the list", "everything", "the results", "this one", "my telegram"])(
+    "{token} = '%s' is never looked up",
+    async (heard) => {
+      const { skill, queries, answers } = await setup({ linked: true, agent: trendingAgent() });
+      const asked = await askTrending(skill);
+      await invoke(skill, intentRequest("SendReportIntent", { token: unmatched(heard) }, { attributes: asked.attributes }));
+      await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+      expect(queries).toEqual([]);
+    },
+  );
+
+  it("said as a question ('can you send that to my telegram') it is the same request", async () => {
+    const agent = trendingAgent();
+    const { skill, queries, answers } = await setup({ linked: true, agent });
+    const asked = await askTrending(skill);
+    const sent = await invoke(skill, question("QuestionCanIntent", "you send that to my telegram", { attributes: asked.attributes }));
+    expect(sent.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect(queries).toEqual([]);
+    expect(agent.asked.map((a) => a.text)).toEqual([TRENDING_QUESTION, TRENDING_QUESTION]);
+  });
+
+  it("the most recent topic wins: a token asked about after the answer, and an answer given after the token", async () => {
+    const { skill, queries, reports, answers } = await setup({ linked: true, agent: trendingAgent() });
+    const trending = await askTrending(skill);
+    const bonk = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "bonk") }, { attributes: trending.attributes }));
+    expect(bonk.attributes["lastTopic"]).toBe("token");
+    queries.length = 0;
+    reports.length = 0;
+    const card = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: bonk.attributes }));
+    expect(card.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+    expect([queries, reports, answers]).toEqual([["bonk"], [CHAT_ID], []]);
+
+    const again = await askTrending(skill, { attributes: card.attributes });
+    expect(again.attributes["lastTopic"]).toBe("answer");
+    expect(again.attributes["lastToken"]).toMatchObject({ spoken: "bonk" });
+    const written = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: again.attributes }));
+    expect(written.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect(reports).toEqual([CHAT_ID]);
+  });
+
+  it("a token named in the request still wins over the answer, with the filler words around it dropped", async () => {
+    const { skill, queries, reports, answers } = await setup({ linked: true, agent: trendingAgent() });
+    const asked = await askTrending(skill);
+    const matchedToken = await invoke(skill, intentRequest("SendReportIntent", { token: matched("bonk", "bonk") }, { attributes: asked.attributes }));
+    expect(matchedToken.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+    const heardOnly = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the grass report") }, { attributes: asked.attributes }));
+    expect(heardOnly.text).toBe("I've sent the full grass report to your Telegram. Anything else?");
+    expect(queries).toEqual(["bonk", "grass"]);
+    expect(reports).toHaveLength(2);
+    expect(answers).toEqual([]);
+  });
+
+  it("an answer about one token keeps that token's card as the report", async () => {
+    const agent = fakeAgent(async () => answerOf("Bonk is up 12% this week.", { checked: [{ query: "bonk", assessed: BONK, sameNameCount: 1 }], toolsUsed: ["check_token", "token_price_history"] }));
+    const { skill, reports, answers } = await setup({ linked: true, agent });
+    const asked = await invoke(skill, question("QuestionHowIntent", "has bonk done this week"));
+    expect(asked.attributes["lastTopic"]).toBe("token");
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: asked.attributes }));
+    expect(sent.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+    expect([reports, answers]).toEqual([[CHAT_ID], []]);
+  });
+
+  it("in a new session, the answer this account got a moment ago is still 'the report'; ten minutes later it is not", async () => {
+    let now = 1_800_000_000_000;
+    const { skill, answers, queries } = await setup({ linked: true, agent: trendingAgent(), deps: { now: () => now } });
+    await askTrending(skill, { newSession: true });
+    now += 4 * 60_000;
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { newSession: true }));
+    expect(sent.text).toBe("The full answer is on its way to your Telegram.");
+    expect(sent.ended).toBe(true);
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+
+    const other = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true, userId: "amzn1.ask.account.OTHER" }));
+    expect(other.text).toContain("Your Telegram isn't linked yet.");
+    now += 11 * 60_000;
+    const late = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { newSession: true }));
+    expect(late.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(answers).toHaveLength(1);
+    expect(queries).toEqual([]);
+  });
+
+  it("in a new session, a token asked about after the answer is the more recent topic", async () => {
+    let now = 1_800_000_000_000;
+    const { skill, answers, reports } = await setup({ linked: true, agent: trendingAgent(), deps: { now: () => now } });
+    await askTrending(skill, { newSession: true });
+    now += 60_000;
+    await invoke(skill, intentRequest("AskTokenIntent", { token: matched("bonk", "bonk") }, { newSession: true }));
+    now += 60_000;
+    const sent = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true }));
+    expect(sent.text).toBe("I've sent the full bonk report to your Telegram.");
+    expect(reports).toHaveLength(2);
+    expect(answers).toEqual([]);
+  });
+
+  it("with nothing remembered, 'the report' gets the which-report question and no lookup", async () => {
+    const { skill, queries, reports, answers } = await setup({ linked: true });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { newSession: true }));
+    expect(reply.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(reply.ended).toBe(false);
+    expect([queries, reports, answers]).toEqual([[], [], []]);
+  });
+
+  it("a follow-up question is written out with the conversation before it, not with its own spoken answer", async () => {
+    const agent = fakeAgent(async (options) => answerOf(options.profile === "voice" ? `Spoken: ${options.text}.` : `Written: ${options.text}.`, { toolsUsed: ["trending_solana"] }));
+    const { skill, answers } = await setup({ linked: true, agent });
+    const first = await askTrending(skill);
+    const second = await invoke(skill, question("QuestionWhichIntent", "of those is the biggest", { attributes: first.attributes }));
+    await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: second.attributes }));
+    await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+    expect(answers[0]).toMatchObject({ question: "which of those is the biggest", answer: { text: "Written: which of those is the biggest." } });
+    expect(agent.asked[2]).toMatchObject({ profile: "chat", history: [{ user: TRENDING_QUESTION, assistant: `Spoken: ${TRENDING_QUESTION}.` }] });
+  });
+
+  it("if the written version fails, or comes back as a fixed fallback reply, what was spoken is sent instead", async () => {
+    for (const late of [new AgentError("the model request failed", "api"), answerOf("I couldn't answer that just now.", { source: "fallback" })]) {
+      const agent = fakeAgent(async (options) => {
+        if (options.profile === "voice") return answerOf(TRENDING_SPOKEN, { toolsUsed: ["trending_solana"], checked: [{ query: "ethena", assessed: ETHENA, sameNameCount: 1 }] });
+        if (late instanceof Error) throw late;
+        return late;
+      });
+      const { skill, answers } = await setup({ linked: true, agent });
+      const asked = await askTrending(skill);
+      const sent = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: asked.attributes }));
+      expect(sent.text).toBe("The full answer is on its way to your Telegram. Anything else?");
+      await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
+      expect(answers[0]).toMatchObject({ chatId: CHAT_ID, question: TRENDING_QUESTION, answer: { text: TRENDING_SPOKEN, toolsUsed: ["trending_solana"] } });
+      // The token it checked keeps its "Full report" button under the message.
+      expect(answers[0]?.answer?.checked).toEqual([{ assessed: { facts: { mint: ETHENA.facts.mint, symbol: "ENA", name: "Ethena" } } }]);
+    }
+  });
+
+  it("with no question allowance left, sends what was spoken right away and says it was sent", async () => {
+    const agent = trendingAgent();
+    const { skill, answers } = await setup({ linked: true, agent, deps: { agentCallsPerHour: 1 } });
+    const asked = await askTrending(skill);
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: asked.attributes }));
+    expect(sent.text).toBe("I've sent that to your Telegram. Anything else?");
+    expect(answers).toHaveLength(1);
+    expect(answers[0]).toMatchObject({ question: TRENDING_QUESTION, answer: { text: TRENDING_SPOKEN } });
+    expect(agent.asked).toHaveLength(1);
+  });
+
+  it("is honest about delivery of the spoken answer: on its way while unconfirmed, an apology when it fails", async () => {
+    const send = async (sendAnswer: PhoneNotifier["sendAnswer"]) => {
+      const base = await setup({ linked: true });
+      const phone: PhoneNotifier = { sendReport: async () => undefined, sendNotFound: async () => undefined, sendProblem: async () => undefined, sendTradeProposal: async () => undefined, sendAnswer };
+      const { skill } = await setup({ linked: true, agent: trendingAgent(), deps: { agentCallsPerHour: 1, deliveryGraceMs: 15, phone, linker: base.linker } });
+      const asked = await askTrending(skill);
+      return invoke(skill, intentRequest("SendReportIntent", {}, { attributes: asked.attributes }));
+    };
+    expect((await send(() => sleep(200))).text).toBe("The full answer is on its way to your Telegram. Anything else?");
+    const failed = await send(async () => {
+      throw new Error("403: bot was blocked by the user");
+    });
+    expect(failed.text).toBe("I couldn't send that to your Telegram just now. Anything else?");
+  });
+
+  it("an unlinked user is told how to link, and nothing is asked again or sent", async () => {
+    const agent = trendingAgent();
+    const { skill, answers, queries } = await setup({ agent });
+    const asked = await askTrending(skill);
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: asked.attributes }));
+    expect(sent.text).toBe("Your Telegram isn't linked yet. Say: link my telegram, and I'll give you a code.");
+    expect(agent.asked).toHaveLength(1);
+    expect([answers, queries]).toEqual([[], []]);
+  });
+
+  it("ignores a remembered answer that is not shaped like one, and trims one that is", async () => {
+    const { skill, answers } = await setup({ linked: true, agent: null });
+    for (const lastAnswer of ["trending", { question: "q" }, { question: "", text: "a" }, { question: "q", text: 7 }, { question: "q", text: "a".repeat(5_000) }]) {
+      const reply = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: { lastAnswer, lastTopic: "answer" } }));
+      expect(reply.text).toContain("Which token's report should I send?");
+    }
+    const lastAnswer = { question: "q", text: "a", toolsUsed: ["trending_solana", 7, "x".repeat(99)], checked: [{ mint: "not a mint" }, "junk", { mint: BONK.facts.mint, symbol: 5, name: "Bonk" }] };
+    const reply = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: { lastAnswer, lastTopic: "answer" } }));
+    expect(reply.text).toBe("I've sent that to your Telegram. Anything else?");
+    expect(answers).toEqual([{ chatId: CHAT_ID, question: "q", answer: { text: "a", toolsUsed: ["trending_solana"], checked: [{ assessed: { facts: { mint: BONK.facts.mint, symbol: null, name: "Bonk" } } }] } }]);
+  });
+
+  it("logs how the slot was read and which topic was chosen, and nothing that identifies the user", async () => {
+    const lines: Array<{ message: string; meta: Record<string, unknown> | undefined }> = [];
+    const logger: Logger = { debug: (message, meta) => void lines.push({ message, meta }), info: () => undefined, warn: () => undefined, error: () => undefined };
+    const { skill } = await setup({ linked: true, agent: trendingAgent(), deps: { logger } });
+    const sendLines = () => lines.filter((line) => line.message === "alexa: send report").map((line) => line.meta);
+
+    await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { userId: "amzn1.ask.account.NOBODY" }));
+    const asked = await askTrending(skill);
+    await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { attributes: asked.attributes }));
+    await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: asked.attributes }));
+    await invoke(skill, intentRequest("SendReportIntent", { token: matched("bonk", "bonk") }, { attributes: asked.attributes }));
+    const bonk = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("grass") }, { attributes: asked.attributes }));
+    await invoke(skill, question("QuestionCanIntent", "you send the report to my telegram", { attributes: bonk.attributes }));
+    await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("send the wif report to my telegram") }, { attributes: bonk.attributes }));
+
+    expect(sendLines()).toEqual([
+      { source: "intent", slot: "generic", topic: "none", linked: false },
+      { source: "intent", slot: "generic", topic: "last_answer", linked: true },
+      { source: "intent", slot: "empty", topic: "last_answer", linked: true },
+      { source: "intent", slot: "matched", topic: "named_token", linked: true },
+      { source: "intent", slot: "unmatched", topic: "named_token", linked: true },
+      { source: "question", slot: "none", topic: "last_token", linked: true },
+      { source: "ask_slot", slot: "named", topic: "named_token", linked: true },
+    ]);
+    expect(JSON.stringify(lines)).not.toMatch(/amzn1\.ask\.account|TESTUSER|NOBODY/);
   });
 });

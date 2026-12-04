@@ -142,3 +142,62 @@ export function tokenSlot(input: HandlerInput, lookups: TokenLookups = {}, name 
   const raw = rawSlot(input, name);
   return raw ? tokenFromSpeech(raw) : null;
 }
+
+/**
+ * Words that point at something already said, or at where to send it, and never
+ * name a token: "the report", "the full list", "that", "it", "everything".
+ * A {token} slot made only of these holds no token.
+ */
+export const GENERIC_REPORT_WORDS: ReadonlySet<string> = new Set([
+  ...["report", "reports", "full", "whole", "the", "a", "an", "it", "that", "this", "them", "those", "these", "one", "all", "everything"],
+  ...["answer", "list", "summary", "result", "results", "detail", "details", "info", "information"],
+  ...["me", "my", "to", "please", "telegram", "phone"],
+]);
+
+function reportWords(heard: string): string[] {
+  return heard.toLowerCase().replace(/[^a-z0-9' ]/g, " ").split(/\s+/).filter((word) => word !== "");
+}
+
+/** True for "the report", "the full list", "that one": words heard where a token could be, that name no token. */
+export function isGenericReportPhrase(heard: string): boolean {
+  return reportWords(heard).every((word) => GENERIC_REPORT_WORDS.has(word));
+}
+
+/** "the grass report" -> "grass": the same words without the generic ones around the name. Empty when nothing else was said. */
+export function withoutReportWords(heard: string): string {
+  const words = reportWords(heard);
+  // "a. i. x. b. t.": a ticker spelled out, where "a" is a letter and not a filler word.
+  if (words.every((word) => word.length === 1)) return words.join(" ");
+  while (words.length > 0 && GENERIC_REPORT_WORDS.has(words[0] ?? "")) words.shift();
+  while (words.length > 0 && GENERIC_REPORT_WORDS.has(words[words.length - 1] ?? "")) words.pop();
+  return words.join(" ");
+}
+
+/**
+ * How SendReportIntent's {token} slot was read:
+ *   empty      Alexa sent no value
+ *   generic    only words like "the report" or "that": no token was named
+ *   matched    one of our TOKEN values
+ *   unmatched  none of our values; the words are looked up as heard
+ *   unusable   words that cannot be a token name (far too long, or only "coin")
+ */
+export type ReportSlotStatus = "empty" | "generic" | "matched" | "unmatched" | "unusable";
+
+/**
+ * The {token} slot of "send the ... report". Unlike a question about a token,
+ * this sentence is usually said WITHOUT one ("send the report to my telegram"),
+ * and Alexa can still file "the report" under the slot. So what was heard is
+ * checked first, whatever entity resolution made of it: generic words never
+ * become a lookup.
+ */
+export function reportTokenSlot(input: HandlerInput, lookups: TokenLookups = {}, name = "token"): { token: SpokenToken | null; status: ReportSlotStatus } {
+  const raw = rawSlot(input, name);
+  if (raw !== undefined && isGenericReportPhrase(raw)) return { token: null, status: "generic" };
+  if (resolvedSlot(input, name)) {
+    const token = tokenSlot(input, lookups, name);
+    return { token, status: token ? "matched" : "unusable" };
+  }
+  if (raw === undefined) return { token: null, status: "empty" };
+  const token = tokenFromSpeech(withoutReportWords(raw));
+  return { token, status: token ? "unmatched" : "unusable" };
+}

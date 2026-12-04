@@ -99,7 +99,7 @@ The skill is a second front-end on the same process and the same code path as th
 | a name many tokens share, e.g. PEPE | How many Solana tokens use that name, a description of the most established one, and the ranked list in Telegram. |
 | "…what's trending on Solana", "…how has Jupiter done this week", "…what is a rug pull", "…compare BONK and WIF" | A spoken answer of about 40 words from the agent ([Ask anything](#ask-anything-crypto)). If it cannot be finished inside the time limit and you have linked Telegram, the full written answer is sent there. |
 | "…link my Telegram" | A six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` disconnects. "What's the code" reads the same code again. |
-| "…send the report to my Telegram" / "…send the BONK report to my Telegram" | The full card for the token you name, or the last one you asked about. |
+| "…send the report to my Telegram" / "…send the BONK report to my Telegram" | The full card for the token you name. With no token named, whatever you asked about last: that token's card, or the written answer to your last question ("what's trending on Solana"). |
 | "…buy 500 rupees of BONK" / "…sell half my BONK" | Alexa reads the order back and asks. On "yes" a trade request goes to your Telegram. **Alexa never executes a trade**; wallet approval arrives in the next phase. |
 
 Alexa only hands your words to the skill while its session is open: after "Alexa, open Gecko Guard" you can just keep talking, otherwise start with "Alexa, ask Gecko Guard …" or Alexa answers by herself.

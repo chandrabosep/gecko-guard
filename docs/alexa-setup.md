@@ -161,7 +161,7 @@ Alexa only passes what you say to the skill while a **session** is open. Outside
 - **"Alexa, ask gecko guard …"** is a one-shot: it answers and closes straight away. Use this form whenever the session is not open: `Alexa, ask gecko guard is jupiter safe`, `Alexa, ask gecko guard to send the report to my telegram`, `Alexa, ask gecko guard what's the code`.
 - The pairing code is the exception to one-shots closing: after "link my telegram" the skill keeps listening so that "what's the code" or "repeat" works. Typing the code into Telegram usually takes longer than the session lasts, so afterwards use the "Alexa, ask gecko guard …" form.
 - In the console simulator a session also ends when you see `SessionEndedRequest` in the JSON input, or when the skill's JSON output has `"shouldEndSession": true`. If a line gets a generic Alexa answer, put `ask gecko guard` in front of it.
-- "Send the report" with no token name means the last token you asked about, in this session or in the last ten minutes.
+- "Send the report" (or "send that", "send it") with no token name means whatever you asked about last, in this session or in the last ten minutes: the card for a token, or the full written answer to a question such as "what's trending on Solana". Words like "the report" or "that" are never looked up as a token name.
 
 ### Asking questions
 
@@ -301,7 +301,7 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 | the name of a token that is trending today | Recognised through the dynamic entities sent at the start of the session, and checked by its mint address: the verdict is for the trending token itself. See [Token names](#token-names). |
 | "link my telegram" | Speaks a six-digit code (10 minutes, single use) and keeps listening. Send `/link 123456` to the bot. `/unlink` removes it. |
 | "what's the code", "repeat the code" | Reads the code you already have while it is valid. Issues a new one only if it has expired; if it was already used, says you are linked. |
-| "send the report to my telegram", "send it to my phone", "send the BONK report to my telegram" | Sends the full card for the token you name, or for the last one you asked about. Not linked: tells you how to link, and sends that report by itself if you link within ten minutes. |
+| "send the report to my telegram", "send it to my phone", "send the BONK report to my telegram" | Sends the full card for the token you name. With no token named, sends whatever you asked about last: that token's card, or the written answer to your last question. Not linked: tells you how to link, and sends a token's report by itself if you link within ten minutes. |
 | "what's trending on Solana", "how has JUP done this week", "why is BONK rated risky", "compare BONK and WIF", "what is a rug pull", "question: how do wallets work" | The agent answers in about 40 words, keeps the session open and asks "Anything else?". Too slow for voice: the written answer goes to Telegram (linked), or you are asked to try again (not linked). See [Asking questions](#asking-questions). |
 | "repeat", "say that again" | Says the last answer again. |
 | anything it does not understand | A hint that you can ask in your own words, and the session stays open. |
