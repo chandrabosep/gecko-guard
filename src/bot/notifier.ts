@@ -1,7 +1,9 @@
 import type { Api } from "grammy";
-import type { PhoneNotifier, PhoneReport } from "../alexa/phone.js";
+import type { PhoneAnswer, PhoneNotifier, PhoneReport } from "../alexa/phone.js";
 import type { VoiceTrade } from "../alexa/voice.js";
 import {
+  alexaAnswerFailedMessage,
+  alexaAnswerMessage,
   alternativesMessage,
   fromAlexaHeader,
   lateProblemMessage,
@@ -50,6 +52,10 @@ export function createTelegramNotifier(api: Pick<Api, "sendMessage">): PhoneNoti
 
     async sendProblem(chatId: number, tokenDisplay: string, err: unknown): Promise<void> {
       await send(chatId, lateProblemMessage(tokenDisplay, err));
+    },
+
+    async sendAnswer(chatId: number, question: string, answer: PhoneAnswer | null): Promise<void> {
+      await send(chatId, answer ? alexaAnswerMessage(question, answer) : alexaAnswerFailedMessage(question));
     },
 
     async sendTradeProposal(chatId: number, trade: VoiceTrade): Promise<void> {

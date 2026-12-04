@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PhoneNotifier, PhoneReport } from "../src/alexa/phone.js";
+import type { PhoneAnswer, PhoneNotifier, PhoneReport } from "../src/alexa/phone.js";
 import { createAlexaSkill, type AlexaSkillDeps } from "../src/alexa/skill.js";
 import { VOICE_WORD_LIMIT, wordCount, type VoiceTrade } from "../src/alexa/voice.js";
 import { DATA_FOOTER } from "../src/bot/messages.js";
@@ -56,13 +56,15 @@ function fakePhone() {
   const notFound: Array<{ chatId: number; query: string }> = [];
   const problems: Array<{ chatId: number; token: string; err: unknown }> = [];
   const trades: Array<{ chatId: number; trade: VoiceTrade }> = [];
+  const answers: Array<{ chatId: number; question: string; answer: PhoneAnswer | null }> = [];
   const phone: PhoneNotifier = {
+    sendAnswer: async (chatId, question, answer) => void answers.push({ chatId, question, answer }),
     sendReport: async (chatId, report) => void reports.push({ chatId, report }),
     sendNotFound: async (chatId, query) => void notFound.push({ chatId, query }),
     sendProblem: async (chatId, token, err) => void problems.push({ chatId, token, err }),
     sendTradeProposal: async (chatId, trade) => void trades.push({ chatId, trade }),
   };
-  return { phone, reports, notFound, problems, trades };
+  return { phone, reports, notFound, problems, trades, answers };
 }
 
 interface SetupOptions {
@@ -144,7 +146,9 @@ describe("launch, help and housekeeping", () => {
     const { skill } = await setup();
     for (const newSession of [false, true]) {
       const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { newSession }));
-      expect(reply.text).toBe("Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram.");
+      expect(reply.text).toBe(
+        "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram.",
+      );
       expect(reply.ended).toBe(false);
       expect(reply.reprompt).not.toBe("");
     }

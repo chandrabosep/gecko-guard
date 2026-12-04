@@ -10,11 +10,14 @@ import {
   type Skill,
 } from "ask-sdk-core";
 import type { Response, SessionEndedRequest } from "ask-sdk-model";
+import { AgentError, type CryptoAgent } from "../agent/agent.js";
+import { AGENT_CALLS_PER_HOUR, RateLimiter, type AgentTurn } from "../agent/memory.js";
 import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneNotifier } from "./phone.js";
+import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion, slotLooksLikeQuestion, toSpeech } from "./questions.js";
 import { numberSlot, rawSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type SpokenToken } from "./slots.js";
 import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
 
@@ -35,6 +38,14 @@ export const DELIVERY_GRACE_MS = 1_200;
  * later request, and how long a report they could not get yet waits for them to link.
  */
 export const RECENT_TOKEN_MS = 10 * 60_000;
+/**
+ * Time kept back from the voice deadline for the agent: its last model request
+ * is given this much less than what is left, so the answer can still be spoken.
+ */
+export const AGENT_VOICE_MARGIN_MS = 350;
+/** Question-and-answer pairs carried in the session, so a follow-up ("and WIF?") has context. */
+const MAX_VOICE_TURNS = 3;
+const MAX_VOICE_TURN_CHARS = 300;
 /** Refuse absurd amounts rather than read them back. */
 const MAX_TRADE_AMOUNT = 1_000_000_000;
 /** The remembered-token map is bounded: beyond this many accounts the oldest entry goes. */
@@ -48,10 +59,19 @@ export const INTENTS = {
   link: "LinkAccountIntent",
   repeatCode: "RepeatCodeIntent",
   sendReport: "SendReportIntent",
+  /** The meaning-free catch-all carriers. The other question intents are in QUESTION_CARRIERS. */
+  question: QUESTION_INTENT,
 } as const;
 
 export interface AlexaSkillDeps {
   guard: Pick<GeckoGuard, "lookup" | "explain">;
+  /**
+   * Answers free-form questions. Without it (no Anthropic key) the skill keeps
+   * to token checks and says so when asked something else.
+   */
+  agent?: Pick<CryptoAgent, "ask"> | null;
+  /** Agent answers allowed per Alexa account per hour. */
+  agentCallsPerHour?: number;
   /** `onLinked`, when present, lets a report asked for before linking go out the moment the link is made. */
   linker: Pick<AccountLinker, "chatFor" | "issueCode" | "liveCode" | "codeTtlMinutes"> & Partial<Pick<AccountLinker, "onLinked">>;
   phone: PhoneNotifier;
@@ -74,22 +94,35 @@ interface SessionState {
   lastReprompt?: string;
   /** The last thing said was a pairing code. "Repeat" then reads the code that is valid now, not a recording. */
   lastWasCode?: boolean;
+  /** The last few questions and spoken answers, for follow-ups. */
+  turns?: AgentTurn[];
 }
 
 /** What `converse` keeps for "repeat": the response, the response marked as a pairing code, or nothing. */
 type Memo = "remember" | "code" | "skip";
 
 const SAY = {
-  welcome: "Welcome to Gecko Guard. Ask me about any Solana token. For example: is BONK safe?",
+  welcome: "Welcome to Gecko Guard. Ask me about any Solana token, or anything about crypto. For example: is BONK safe?",
   welcomeUnlinked: "To get full reports on your phone, say: link my telegram.",
   whichToken: "Which token should I check? For example, say: is BONK safe?",
   whichTokenReprompt: "Tell me a token name, like BONK or Jupiter.",
   help:
-    "I check how risky a Solana token looks, using data from the CoinGecko API. Ask: is BONK safe? " +
+    "I check how risky a Solana token looks, and answer questions about crypto, using data from the CoinGecko API. " +
+    "Just ask in your own words, like: is BONK safe? Or: what's trending on Solana? " +
     "Say link my telegram to get full reports on your phone. " +
     "The rating is my own analysis, not financial advice. Which token should I check?",
-  fallback: "Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram.",
-  fallbackReprompt: "You can say: is BONK safe. Or say stop.",
+  fallback: "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram.",
+  fallbackReprompt: "Ask me anything about crypto, like: is BONK safe. Or say stop.",
+  whatQuestion: "What would you like to know? For example: what's trending on Solana?",
+  whatQuestionReprompt: "Ask me about a token, or anything about crypto.",
+  questionsOff: "I can only check tokens right now. Ask me, for example: is BONK safe?",
+  questionsBusy: "You've asked a lot of questions this hour, so I need a short break. I can still check a token: is BONK safe?",
+  questionSlowLinked: "That one needs a bit more digging than I have time for here. I'll send the full answer to your Telegram.",
+  questionSlowUnlinked: "That one is taking longer than I have time for here. Ask me again in a moment, or say link my telegram to get full answers on your phone.",
+  questionFailed: "Sorry, I couldn't answer that just now. Please try again, or ask me about a token.",
+  tradeHow: (side: "buy" | "sell") =>
+    `I never trade by myself. To send a ${side} request to your phone, say it as an order with an amount, like: ${side} 500 rupees of BONK.`,
+  tradeHowReprompt: "Say, for example: buy 500 rupees of BONK. Or ask me about a token.",
   nothingToRepeat: "There's nothing to repeat yet. You can ask: is BONK safe?",
   goodbye: "Goodbye.",
   anythingElse: "Anything else?",
@@ -174,6 +207,19 @@ function isSpokenToken(value: unknown): value is SpokenToken {
   );
 }
 
+/** Question-and-answer pairs read back from session attributes. They arrive in the request, so they are checked and trimmed. */
+function voiceTurns(value: unknown): AgentTurn[] {
+  if (!Array.isArray(value)) return [];
+  const turns: AgentTurn[] = [];
+  for (const item of value.slice(-MAX_VOICE_TURNS)) {
+    if (typeof item !== "object" || item === null) continue;
+    const { user, assistant } = item as Record<string, unknown>;
+    if (typeof user !== "string" || typeof assistant !== "string" || user === "" || assistant === "") continue;
+    turns.push({ user: user.slice(0, MAX_VOICE_TURN_CHARS), assistant: assistant.slice(0, MAX_VOICE_TURN_CHARS) });
+  }
+  return turns;
+}
+
 /** A whole "send the grass report to my telegram" sentence that Alexa put in the {token} slot. */
 const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
 const REPORT_FILLERS = new Set(["me", "the", "a", "my", "full", "whole", "that", "this", "it"]);
@@ -220,8 +266,10 @@ function describeError(err: unknown): string {
 
 export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const { guard, linker, phone } = deps;
+  const agent = deps.agent ?? null;
   const logger = deps.logger ?? silentLogger;
   const clock = deps.now ?? Date.now;
+  const agentLimit = new RateLimiter({ limit: deps.agentCallsPerHour ?? AGENT_CALLS_PER_HOUR, now: clock });
   const deadlineMs = deps.deadlineMs ?? VOICE_DEADLINE_MS;
   const graceMs = deps.deliveryGraceMs ?? DELIVERY_GRACE_MS;
 
@@ -413,58 +461,128 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     },
   };
 
+  /** The deterministic verdict for one token, spoken, with the full card sent to a linked phone. */
+  const checkToken = async (input: HandlerInput, token: SpokenToken, deadline: number, question?: string): Promise<Response> => {
+    const chatId = await chatFor(input);
+    const work = lookupSpoken(token);
+    const looked = await settleWithin(work, deadline - clock());
+
+    if (looked.status === "timeout") {
+      logger.warn("alexa: lookup passed the voice deadline", { deadlineMs, linked: chatId !== null });
+      noteToken(input, token);
+      if (chatId !== null) {
+        finishOnPhone(work, chatId, token);
+        return answer(input, `${SAY.slow(token.spoken)} ${SAY.slowButComing}`);
+      }
+      work.catch(() => undefined);
+      return answer(input, `${SAY.slow(token.spoken)} Please ask me again in a moment.`);
+    }
+    if (looked.status === "error") {
+      logger.warn("alexa: lookup failed", { error: describeError(looked.error) });
+      return answer(input, voiceError(looked.error));
+    }
+
+    const found = looked.value;
+    if (found.kind === "empty") return ask(input, SAY.whichToken, SAY.whichTokenReprompt);
+    if (found.kind === "not_found") {
+      // It read like "is X safe" but X is no token ("how risky is the bonk ecosystem"): let the agent take the question.
+      if (question !== undefined && agent) return askAgent(input, question, deadline);
+      return answer(input, voiceNotFound(token.spoken));
+    }
+
+    const shared = found.query !== null && found.ranked.length > 1;
+    const verdict = voiceVerdict({ assessed: found.assessed, query: found.query, sameNameCount: found.ranked.length });
+    // Unlinked: the report waits a few minutes, and goes out by itself if the user links in that time.
+    noteToken(input, token, chatId === null);
+    if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`);
+
+    // The card goes out in the background (it may wait for Claude). Say "sent" only if it really was.
+    const delivery = await settleWithin(deliverReport(chatId, found), Math.min(graceMs, deadline - clock()));
+    const tail =
+      delivery.status === "timeout"
+        ? SAY.reportOnItsWay
+        : delivery.status === "done" && delivery.value
+          ? shared
+            ? SAY.reportAndListSent
+            : SAY.reportSent
+          : SAY.reportFailed;
+    return answer(input, `${verdict} ${tail}`);
+  };
+
+  /** A question that outlived the voice deadline: answer it in full, in writing, on the phone. */
+  const answerOnPhone = (chatId: number, question: string, history: AgentTurn[]): void => {
+    if (!agent) return;
+    void agent
+      .ask({ text: question, history, profile: "chat" })
+      .then((reply) => phone.sendAnswer(chatId, question, reply))
+      .catch(async (err: unknown) => {
+        logger.warn("alexa: late answer failed", { error: describeError(err) });
+        await phone.sendAnswer(chatId, question, null).catch(() => undefined);
+      });
+  };
+
+  /**
+   * A free-form question -> the agent, which decides what to fetch from the
+   * CoinGecko API. It has to answer inside the voice deadline. If it cannot,
+   * the request is cancelled, Alexa says so, and a linked user gets the full
+   * answer in Telegram.
+   */
+  const askAgent = async (input: HandlerInput, question: string, deadline: number): Promise<Response> => {
+    if (!agent) return ask(input, SAY.questionsOff, SAY.whichTokenReprompt);
+    const userId = userIdOf(input);
+    if (userId && !agentLimit.take(userId).ok) return ask(input, SAY.questionsBusy, SAY.whichTokenReprompt);
+
+    const chatId = await chatFor(input);
+    const history = voiceTurns(state(input).turns);
+    const controller = new AbortController();
+    const budget = deadline - clock() - AGENT_VOICE_MARGIN_MS;
+    const work = agent.ask({ text: question, history, profile: "voice", timeoutMs: budget, signal: controller.signal });
+    const settled = await settleWithin(work, deadline - clock());
+
+    if (settled.status === "done") {
+      const spoken = toSpeech(settled.value.text);
+      if (spoken !== "") {
+        const [checked] = settled.value.checked;
+        if (checked) {
+          const { name, symbol } = checked.assessed.facts;
+          const said = tokenFromSpeech(checked.query ?? symbol ?? name ?? "");
+          if (said) noteToken(input, said);
+        }
+        setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
+        logger.debug("alexa: agent answer", { source: settled.value.source, tools: settled.value.toolsUsed, ms: settled.value.ms });
+        return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt));
+      }
+    }
+
+    const timedOut = settled.status === "timeout" || (settled.status === "error" && settled.error instanceof AgentError && settled.error.kind === "timeout");
+    if (!timedOut) {
+      logger.warn("alexa: agent failed", { error: settled.status === "error" ? describeError(settled.error) : "empty answer" });
+      return ask(input, SAY.questionFailed, SAY.whichTokenReprompt);
+    }
+    // Stop the voice-sized attempt. The tool data it fetched stays cached for the next one.
+    controller.abort();
+    work.catch(() => undefined);
+    logger.warn("alexa: question passed the voice deadline", { deadlineMs, linked: chatId !== null });
+    if (chatId === null) return ask(input, SAY.questionSlowUnlinked, SAY.whatQuestionReprompt);
+    answerOnPhone(chatId, question, history);
+    return ask(input, SAY.questionSlowLinked, SAY.anythingElseReprompt);
+  };
+
   const AskToken: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.ask),
     handle: async (input) => {
       const deadline = clock() + deadlineMs;
       // With a bare {token} sample in the model, Alexa sometimes files a whole sentence under the slot.
       const heard = rawSlot(input, "token");
-      if (heard && !resolvedSlot(input, "token") && SEND_REPORT_RE.test(heard.toLowerCase())) {
+      const unmatched = heard !== undefined && !resolvedSlot(input, "token");
+      if (heard && unmatched && SEND_REPORT_RE.test(heard.toLowerCase())) {
         return sendReport(input, reportTokenFromSpeech(heard));
       }
+      // A whole question in the slot ("trending on solana today") is the agent's to answer, not a token to look up.
+      if (heard && unmatched && agent && slotLooksLikeQuestion(heard)) return askAgent(input, heard, deadline);
       const token = tokenSlot(input);
       if (!token) return ask(input, SAY.whichToken, SAY.whichTokenReprompt);
-
-      const chatId = await chatFor(input);
-      const work = lookupSpoken(token);
-      const looked = await settleWithin(work, deadline - clock());
-
-      if (looked.status === "timeout") {
-        logger.warn("alexa: lookup passed the voice deadline", { deadlineMs, linked: chatId !== null });
-        noteToken(input, token);
-        if (chatId !== null) {
-          finishOnPhone(work, chatId, token);
-          return answer(input, `${SAY.slow(token.spoken)} ${SAY.slowButComing}`);
-        }
-        work.catch(() => undefined);
-        return answer(input, `${SAY.slow(token.spoken)} Please ask me again in a moment.`);
-      }
-      if (looked.status === "error") {
-        logger.warn("alexa: lookup failed", { error: describeError(looked.error) });
-        return answer(input, voiceError(looked.error));
-      }
-
-      const found = looked.value;
-      if (found.kind === "empty") return ask(input, SAY.whichToken, SAY.whichTokenReprompt);
-      if (found.kind === "not_found") return answer(input, voiceNotFound(token.spoken));
-
-      const shared = found.query !== null && found.ranked.length > 1;
-      const verdict = voiceVerdict({ assessed: found.assessed, query: found.query, sameNameCount: found.ranked.length });
-      // Unlinked: the report waits a few minutes, and goes out by itself if the user links in that time.
-      noteToken(input, token, chatId === null);
-      if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`);
-
-      // The card goes out in the background (it may wait for Claude). Say "sent" only if it really was.
-      const delivery = await settleWithin(deliverReport(chatId, found), Math.min(graceMs, deadline - clock()));
-      const tail =
-        delivery.status === "timeout"
-          ? SAY.reportOnItsWay
-          : delivery.status === "done" && delivery.value
-            ? shared
-              ? SAY.reportAndListSent
-              : SAY.reportSent
-            : SAY.reportFailed;
-      return answer(input, `${verdict} ${tail}`);
+      return checkToken(input, token, deadline);
     },
   };
 
@@ -556,14 +674,16 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     handle: (input) => sendReport(input, tokenSlot(input)),
   };
 
+  const linkAccount = async (input: HandlerInput): Promise<Response> => {
+    const userId = userIdOf(input);
+    if (!userId) return answer(input, SAY.error);
+    const alreadyLinked = (await chatFor(input)) !== null;
+    return issueCode(input, userId, alreadyLinked ? "Your Telegram is already linked. To move it to another chat, here is a new code. " : "");
+  };
+
   const LinkAccount: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.link),
-    handle: async (input) => {
-      const userId = userIdOf(input);
-      if (!userId) return answer(input, SAY.error);
-      const alreadyLinked = (await chatFor(input)) !== null;
-      return issueCode(input, userId, alreadyLinked ? "Your Telegram is already linked. To move it to another chat, here is a new code. " : "");
-    },
+    handle: (input) => linkAccount(input),
   };
 
   const RepeatCode: RequestHandler = {
@@ -571,14 +691,53 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     handle: (input) => repeatCode(input),
   };
 
+  const repeat = (input: HandlerInput): Response | Promise<Response> => {
+    const { lastSpeech, lastReprompt, lastWasCode } = state(input);
+    if (lastWasCode) return repeatCode(input);
+    if (typeof lastSpeech !== "string" || lastSpeech === "") return ask(input, SAY.nothingToRepeat, SAY.whichTokenReprompt, "skip");
+    const reprompt = typeof lastReprompt === "string" && lastReprompt !== "" ? lastReprompt : ssml(SAY.anythingElseReprompt);
+    return converse(input, lastSpeech, reprompt, "skip");
+  };
+
   const Repeat: RequestHandler = {
     canHandle: (input) => isIntent(input, "AMAZON.RepeatIntent"),
-    handle: (input) => {
-      const { lastSpeech, lastReprompt, lastWasCode } = state(input);
-      if (lastWasCode) return repeatCode(input);
-      if (typeof lastSpeech !== "string" || lastSpeech === "") return ask(input, SAY.nothingToRepeat, SAY.whichTokenReprompt, "skip");
-      const reprompt = typeof lastReprompt === "string" && lastReprompt !== "" ? lastReprompt : ssml(SAY.anythingElseReprompt);
-      return converse(input, lastSpeech, reprompt, "skip");
+    handle: (input) => repeat(input),
+  };
+
+  /**
+   * The catch-all question intents. Alexa only passes the words after the
+   * carrier phrase, so the carrier is put back first. A sentence that belongs to
+   * a fixed intent (send the report, link, the code, a trade) but was filed here
+   * is handed to that intent's own code: the agent never stands in for them.
+   */
+  const Question: RequestHandler = {
+    canHandle: (input) => isIntent(input, ...QUESTION_INTENT_NAMES),
+    handle: async (input) => {
+      const deadline = clock() + deadlineMs;
+      const question = buildQuestion(getIntentName(input.requestEnvelope), rawSlot(input, QUERY_SLOT));
+      if (!question) return ask(input, SAY.whatQuestion, SAY.whatQuestionReprompt);
+      const route = routeQuestion(question);
+      switch (route.kind) {
+        case "send_report":
+          return sendReport(input, reportTokenFromSpeech(question));
+        case "link":
+          return linkAccount(input);
+        case "code":
+          return repeatCode(input);
+        case "portfolio":
+          return answer(input, SAY.portfolio);
+        case "trade":
+          // Trades need the amount and token slots and a spoken yes: only BuyIntent and SellIntent can start one.
+          return ask(input, SAY.tradeHow(route.side), SAY.tradeHowReprompt);
+        case "repeat":
+          return repeat(input);
+        case "help":
+          return ask(input, SAY.help, SAY.whichTokenReprompt);
+        case "check":
+          return checkToken(input, route.token, deadline, question);
+        case "agent":
+          return askAgent(input, question, deadline);
+      }
     },
   };
 
@@ -629,7 +788,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   };
 
   const builder = SkillBuilders.custom()
-    .addRequestHandlers(Launch, AskToken, SendReport, Trade, Yes, No, Portfolio, LinkAccount, RepeatCode, Repeat, Help, Stop, Fallback, SessionEnded, Unhandled)
+    .addRequestHandlers(Launch, AskToken, Question, SendReport, Trade, Yes, No, Portfolio, LinkAccount, RepeatCode, Repeat, Help, Stop, Fallback, SessionEnded, Unhandled)
     .addRequestInterceptors((input) => {
       const type = getRequestType(input.requestEnvelope);
       logger.debug("alexa request", {

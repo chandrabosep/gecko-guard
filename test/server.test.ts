@@ -31,6 +31,7 @@ function skill(skillId?: string) {
       sendReport: async () => undefined,
       sendNotFound: async () => undefined,
       sendProblem: async () => undefined,
+      sendAnswer: async () => undefined,
       sendTradeProposal: async () => undefined,
     },
     skillId,

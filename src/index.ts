@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import type { Server } from "node:http";
 import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
+import { createAgent, createAgentTools } from "./agent/index.js";
 import { createAlexaSkill } from "./alexa/skill.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
 import { createTelegramNotifier } from "./bot/notifier.js";
@@ -45,6 +46,12 @@ async function main(): Promise<void> {
   const resolver = new TokenResolver(client, coinIndex);
   const llm = createLlm(config.anthropic);
   const guard = new GeckoGuard({ client, resolver, llm, logger });
+  // "Ask anything": Claude with CoinGecko tools. Null without an Anthropic key; both front-ends then keep to token checks.
+  const agent = createAgent({
+    llm,
+    tools: createAgentTools({ guard, client, onError: (tool, message) => logger.warn(`agent tool ${tool} failed`, { message }) }),
+    logger,
+  });
 
   // Warm the coin list in the background; the first lookup waits for it if needed.
   void coinIndex.ensureFresh().then((ok) => {
@@ -57,7 +64,7 @@ async function main(): Promise<void> {
   await linkStore.load();
   const linker = new AccountLinker(linkStore);
 
-  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker });
+  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker, agent });
   try {
     await bot.init();
   } catch (err) {
@@ -76,6 +83,7 @@ async function main(): Promise<void> {
   // Alexa voice front-end: same service, same process. It reaches the phone through the bot.
   const skill = createAlexaSkill({
     guard,
+    agent,
     linker,
     phone: createTelegramNotifier(bot.api),
     logger,

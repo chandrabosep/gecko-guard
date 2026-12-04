@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { QUERY_SLOT, QUESTION_CARRIERS, QUESTION_INTENT, QUESTION_INTENT_NAMES, routeQuestion } from "../src/alexa/questions.js";
 import { INTENTS } from "../src/alexa/skill.js";
 
 /**
@@ -75,7 +76,7 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
   });
 
   it("has an intent for every handler in the skill, and the built-ins the handlers rely on", () => {
-    for (const name of Object.values(INTENTS)) expect(intents.has(name), name).toBe(true);
+    for (const name of [...Object.values(INTENTS), ...QUESTION_INTENT_NAMES]) expect(intents.has(name), name).toBe(true);
     for (const name of ["AMAZON.HelpIntent", "AMAZON.CancelIntent", "AMAZON.StopIntent", "AMAZON.FallbackIntent", "AMAZON.YesIntent", "AMAZON.NoIntent", "AMAZON.NavigateHomeIntent", "AMAZON.RepeatIntent"]) {
       expect(intents.has(name), name).toBe(true);
     }
@@ -83,7 +84,7 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
   });
 
   it("has no intent the skill does not handle", () => {
-    const handled = new Set<string>(Object.values(INTENTS));
+    const handled = new Set<string>([...Object.values(INTENTS), ...QUESTION_INTENT_NAMES]);
     expect(custom.map((i) => i.name).filter((name) => !handled.has(name))).toEqual([]);
   });
 
@@ -143,10 +144,70 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(slotsOf(INTENTS.link)).toEqual({});
     expect(slotsOf(INTENTS.repeatCode)).toEqual({});
     expect(slotsOf(INTENTS.sendReport)).toEqual({ token: "TOKEN" });
+    for (const name of QUESTION_INTENT_NAMES) expect(slotsOf(name), name).toEqual({ [QUERY_SLOT]: "AMAZON.SearchQuery" });
   });
 
-  it("does not use AMAZON.SearchQuery, which cannot share an utterance with another slot", () => {
-    expect(model.intents.flatMap((i) => i.slots ?? []).map((s) => s.type)).not.toContain("AMAZON.SearchQuery");
+  it("uses AMAZON.SearchQuery only on the question intents, one slot per intent and per sample, always behind a carrier phrase", () => {
+    // Amazon's rules for the type: at most one per intent, no other slot in the same utterance, and never the whole utterance.
+    for (const intent of model.intents) {
+      const search = (intent.slots ?? []).filter((s) => s.type === "AMAZON.SearchQuery");
+      if (!QUESTION_INTENT_NAMES.includes(intent.name)) {
+        expect(search, intent.name).toEqual([]);
+        continue;
+      }
+      expect(intent.slots, intent.name).toEqual([{ name: QUERY_SLOT, type: "AMAZON.SearchQuery" }]);
+      for (const sample of intent.samples ?? []) {
+        expect(slotRefs(sample), sample).toEqual([QUERY_SLOT]);
+        expect(sample, sample).toMatch(/^[a-z][a-z' ]* \{query\}$/);
+      }
+    }
+  });
+
+  it("each question intent's sample is its carrier, so the skill can put the carrier back in front of what Alexa heard", () => {
+    for (const [name, carrier] of Object.entries(QUESTION_CARRIERS)) {
+      const samples = intents.get(name)?.samples ?? [];
+      if (name === QUESTION_INTENT) {
+        // Carriers with no meaning of their own, including the ones the brief names.
+        for (const sample of ["question {query}", "i have a question {query}", "help me understand {query}"]) expect(samples, sample).toContain(sample);
+        expect(samples.length).toBeGreaterThanOrEqual(5);
+      } else {
+        expect(samples, name).toEqual([`${carrier} {query}`]);
+      }
+    }
+    // The carriers people start most questions with.
+    for (const carrier of ["what", "what's", "how", "why", "which", "who", "when", "is", "are", "should", "can", "could", "do", "does", "tell me", "show me", "compare", "explain", "find"]) {
+      expect(Object.values(QUESTION_CARRIERS), carrier).toContain(carrier);
+    }
+  });
+
+  it("no catch-all carrier is a phrase the fixed intents start with, apart from sentences the skill hands back to them", () => {
+    // "give me {query}" and "send {query}" would swallow "give me a code" and "send the report": they are not carriers.
+    const carriers = Object.values(QUESTION_CARRIERS).filter((c) => c !== "");
+    for (const banned of ["give me", "send", "link", "buy", "sell", "repeat", "say", "connect", "pair", "share", "check", "yes", "no", "stop", "cancel", "help"]) {
+      expect(carriers, banned).not.toContain(banned);
+    }
+    // A fixed sentence that does begin with a carrier ("what's the code") is an exact sample, which Alexa prefers.
+    // If Alexa files it under a catch-all anyway, the skill sends it to the intent that owns it, never to the agent.
+    const fixed: Array<[string, string]> = [
+      [INTENTS.repeatCode, "code"],
+      [INTENTS.portfolio, "portfolio"],
+      [INTENTS.sendReport, "send_report"],
+      [INTENTS.link, "link"],
+      ["AMAZON.RepeatIntent", "repeat"],
+    ];
+    const startsWithCarrier = (sample: string) => carriers.some((c) => sample.startsWith(`${c} `));
+    let checked = 0;
+    for (const [name, kind] of fixed) {
+      for (const sample of (intents.get(name)?.samples ?? []).filter((s) => !s.includes("{") && startsWithCarrier(s))) {
+        expect(routeQuestion(sample).kind, `"${sample}" (${name})`).toBe(kind);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(15);
+    // Trades with a polite opener are orders too.
+    for (const intent of [intents.get(INTENTS.buy), intents.get(INTENTS.sell)]) {
+      for (const sample of intent?.samples ?? []) expect(startsWithCarrier(sample), sample).toBe(false);
+    }
   });
 
   it("sample utterances use only allowed characters: lower-case words, no digits, no punctuation", () => {
@@ -172,7 +233,10 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
   });
 
   it("custom intents have sample utterances, including the ones the brief names", () => {
-    for (const intent of custom) expect(intent.samples?.length ?? 0, intent.name).toBeGreaterThanOrEqual(5);
+    // A question intent with a carrier of its own has exactly that one sample (checked above).
+    for (const intent of custom.filter((i) => !QUESTION_INTENT_NAMES.includes(i.name) || i.name === QUESTION_INTENT)) {
+      expect(intent.samples?.length ?? 0, intent.name).toBeGreaterThanOrEqual(5);
+    }
     const ask = intents.get(INTENTS.ask)?.samples ?? [];
     for (const sample of ["is {token} safe", "tell me about {token}", "what is {token}"]) expect(ask).toContain(sample);
     expect(intents.get(INTENTS.buy)?.samples).toContain("buy {amount} {currency} of {token}");
