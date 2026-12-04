@@ -1,0 +1,22 @@
+{
+ "id": "official-trump",
+ "symbol": "trump",
+ "name": "Official Trump",
+ "supply_data": {
+  "total_supply": 1000000000,
+  "circulating_supply": 293868035.671502,
+  "outstanding_supply": null,
+  "non_circulating_supply": 706131964.328498,
+  "last_updated": "2026-12-04T17:54:00.000Z"
+ },
+ "non_circulating_wallets": [
+  {
+   "address": "2RH6rUTPBJ9rUDPpuV9b8z1YL56k1tYU6Uk5ZoaEFFSK",
+   "label": null,
+   "balance": 706131964.328498,
+   "percentage_of_total_supply": 70.6131964328498,
+   "anomaly": false,
+   "last_updated": "2026-12-04T17:00:00.000Z"
+  }
+ ]
+}

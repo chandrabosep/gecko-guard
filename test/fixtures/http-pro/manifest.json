@@ -1,0 +1,136 @@
+{
+ "recordedAt": "2026-12-04T17:54:53.953Z",
+ "source": "CoinGecko API (pro plan)",
+ "plan": "pro",
+ "note": "Bodies are stored as received.",
+ "mints": {
+  "jup": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "orca": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+  "trump": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+  "pepeFake": "FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir",
+  "jordglob": "AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+  "bluai": "6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q"
+ },
+ "entries": [
+  {
+   "request": "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/info",
+   "file": "01-onchain-tokens-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN?include=top_pools",
+   "file": "02-onchain-tokens-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN-include-top.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools?include=dex&page=1",
+   "file": "03-onchain-tokens-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN-pools-inclu.json"
+  },
+  {
+   "request": "/coins/jupiter-exchange-solana?localization=false&market_data=true&sparkline=false&tickers=false",
+   "file": "04-coins-jupiter-exchange-solana-localization-false-market-data-true-spar.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_holders?holders=40",
+   "file": "05-onchain-tokens-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN-top-holders.json"
+  },
+  {
+   "request": "/coins/jupiter-exchange-solana/supply_breakdown",
+   "file": "06-coins-jupiter-exchange-solana-supply-breakdown.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE/info",
+   "file": "07-onchain-tokens-orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE?include=top_pools",
+   "file": "08-onchain-tokens-orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE-include-top.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE/pools?include=dex&page=1",
+   "file": "09-onchain-tokens-orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE-pools-inclu.json"
+  },
+  {
+   "request": "/coins/orca?localization=false&market_data=true&sparkline=false&tickers=false",
+   "file": "10-coins-orca-localization-false-market-data-true-sparkline-false-tickers.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE/top_holders?holders=40",
+   "file": "11-onchain-tokens-orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE-top-holders.json"
+  },
+  {
+   "request": "/coins/orca/supply_breakdown",
+   "file": "12-coins-orca-supply-breakdown.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN/info",
+   "file": "13-onchain-tokens-6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN?include=top_pools",
+   "file": "14-onchain-tokens-6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN-include-to.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN/pools?include=dex&page=1",
+   "file": "15-onchain-tokens-6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN-pools-incl.json"
+  },
+  {
+   "request": "/coins/official-trump?localization=false&market_data=true&sparkline=false&tickers=false",
+   "file": "16-coins-official-trump-localization-false-market-data-true-sparkline-fal.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN/top_holders?holders=40",
+   "file": "17-onchain-tokens-6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN-top-holder.json"
+  },
+  {
+   "request": "/coins/official-trump/supply_breakdown",
+   "file": "18-coins-official-trump-supply-breakdown.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir/info",
+   "file": "19-onchain-tokens-FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir?include=top_pools",
+   "file": "20-onchain-tokens-FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir-include-to.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir/pools?include=dex&page=1",
+   "file": "21-onchain-tokens-FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir-pools-incl.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir/top_holders?holders=40",
+   "file": "22-onchain-tokens-FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir-top-holder.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump/info",
+   "file": "23-onchain-tokens-AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump?include=top_pools",
+   "file": "24-onchain-tokens-AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump-include-to.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump/pools?include=dex&page=1",
+   "file": "25-onchain-tokens-AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump-pools-incl.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump/top_holders?holders=40",
+   "file": "26-onchain-tokens-AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump-top-holder.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q/info",
+   "file": "27-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-info.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q?include=top_pools",
+   "file": "28-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-include-to.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q/pools?include=dex&page=1",
+   "file": "29-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-pools-incl.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q/top_holders?holders=40",
+   "file": "30-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-top-holder.json"
+  }
+ ]
+}

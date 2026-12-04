@@ -20,7 +20,7 @@ import type {
   RawTopHoldersResponse,
 } from "../src/coingecko/types.js";
 import type { PoolFacts } from "../src/types.js";
-import { createReplayStack, manifest, readFixture } from "./helpers/replay.js";
+import { createReplayStack, manifest, proManifest, readFixture } from "./helpers/replay.js";
 
 const MINT = "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m";
 
@@ -251,6 +251,47 @@ describe("top holders with wallets CoinGecko lists as non-circulating removed", 
       supplyBreakdown: breakdown,
     });
     expect(facts).toMatchObject({ top10HolderPct: 42.3, top10Source: "token_info", nonCirculatingHolders: null });
+  });
+});
+
+describe("recorded Pro-plan responses (test/fixtures/http-pro)", () => {
+  function recorded<T>(match: (request: string) => boolean): T {
+    const entry = proManifest.entries.find((e) => match(e.request));
+    if (!entry) throw new Error("fixture not found");
+    return readFixture<T>(`http-pro/${entry.file}`);
+  }
+
+  it("top_holders labels never say team, treasury, locked or exchange", () => {
+    const labels = new Set<string>();
+    for (const entry of proManifest.entries.filter((e) => e.request.includes("/top_holders"))) {
+      const res = readFixture<RawTopHoldersResponse>(`http-pro/${entry.file}`);
+      for (const h of res.data?.attributes?.holders ?? []) if (h.label) labels.add(h.label);
+    }
+    expect([...labels].sort()).toEqual(["1", "LP", "Wallet 3"]);
+  });
+
+  it("JUP: the supply breakdown is empty, so nothing identifies its two biggest wallets", () => {
+    const breakdown = recorded<RawSupplyBreakdown>((r) => r === "/coins/jupiter-exchange-solana/supply_breakdown");
+    expect(breakdown.non_circulating_wallets).toEqual([]);
+    expect(breakdown.supply_data?.non_circulating_supply).toBeNull();
+    const holders = recorded<RawTopHoldersResponse>((r) => r.includes(`${proManifest.mints.jup}/top_holders`));
+    const [first, second] = holders.data?.attributes?.holders ?? [];
+    expect(first).toMatchObject({ label: null, percentage: "24.776" });
+    expect(second).toMatchObject({ label: null, percentage: "24.5238" });
+    expect(summarizeTopHolders(holders, breakdown)).toEqual({ pct: 64.6504, nonCirculating: null });
+  });
+
+  it("ORCA: CoinGecko names the biggest wallet as a treasury, and its address matches the holder list", () => {
+    const breakdown = recorded<RawSupplyBreakdown>((r) => r === "/coins/orca/supply_breakdown");
+    const holders = recorded<RawTopHoldersResponse>((r) => r.includes(`${proManifest.mints.orca}/top_holders`));
+    const wallet = breakdown.non_circulating_wallets?.[0];
+    expect(wallet).toMatchObject({ label: "Orca Community Treasury Wallet ", anomaly: false });
+    expect(holders.data?.attributes?.holders?.[0]).toMatchObject({ address: wallet?.address, label: null, percentage: "18.9345" });
+    expect(top10ExcludingLp(holders)).toBe(62.3308);
+    expect(summarizeTopHolders(holders, breakdown)).toEqual({
+      pct: 45.5124,
+      nonCirculating: { count: 1, pct: 18.9345, labels: ["Orca Community Treasury Wallet"] },
+    });
   });
 });
 

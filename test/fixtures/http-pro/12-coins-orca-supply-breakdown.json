@@ -1,0 +1,22 @@
+{
+ "id": "orca",
+ "symbol": "orca",
+ "name": "Orca",
+ "supply_data": {
+  "total_supply": 74999495.63821,
+  "circulating_supply": 60798727.301071,
+  "outstanding_supply": null,
+  "non_circulating_supply": 14200768.337139,
+  "last_updated": "2026-12-04T17:53:50.000Z"
+ },
+ "non_circulating_wallets": [
+  {
+   "address": "GwH3Hiv5mACLX3ufTw1pFsrhSPon5tdw252DBs4Rx4PV",
+   "label": "Orca Community Treasury Wallet ",
+   "balance": 14200768.337139,
+   "percentage_of_total_supply": 18.934485113929398,
+   "anomaly": false,
+   "last_updated": "2026-12-04T17:00:00.000Z"
+  }
+ ]
+}

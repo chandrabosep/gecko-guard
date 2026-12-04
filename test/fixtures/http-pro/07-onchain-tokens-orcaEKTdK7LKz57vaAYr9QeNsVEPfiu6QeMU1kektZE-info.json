@@ -1,0 +1,61 @@
+{
+ "data": {
+  "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+  "type": "token",
+  "attributes": {
+   "address": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+   "name": "Orca",
+   "symbol": "ORCA",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/17547/large/Orca_Logo.png?1696517083",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/17547/thumb/Orca_Logo.png?1696517083",
+    "small": "https://coin-images.coingecko.com/coins/images/17547/small/Orca_Logo.png?1696517083",
+    "large": "https://coin-images.coingecko.com/coins/images/17547/large/Orca_Logo.png?1696517083"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "orca",
+   "websites": [
+    "https://www.orca.so",
+    "https://learn.orca.so"
+   ],
+   "discord_url": "https://discord.com/invite/nSwGWn5KSG",
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": "orca_so",
+   "description": "Orca is the most user-friendly DEX on Solana.\n\nOrca is one of the first general-purpose AMMs launched on Solana. Users can swap assets, provide liquidity, and earn yield through an easy-to-use interface. Projects can use Orca as a money-lego to easily integrate swapping, farming, or on-chain data into their dApp.\n\nOrca strives to provide easy and effective financial tools for everyone, bringing DeFi to the masses.",
+   "gt_score": 67.61801948051948,
+   "gt_score_details": {
+    "pool": 62.857,
+    "transaction": 80,
+    "creation": 100,
+    "info": 100,
+    "holders": 68.75
+   },
+   "gt_verified": true,
+   "categories": [
+    "Defi"
+   ],
+   "gt_category_ids": [
+    "defi"
+   ],
+   "holders": {
+    "count": 82845,
+    "distribution_percentage": {
+     "top_10": "62.3308",
+     "11_20": "14.2761",
+     "21_40": "9.2867",
+     "rest": "14.1064"
+    },
+    "last_updated": "2026-12-04T17:53:31Z"
+   },
+   "mint_authority": "yes",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "Csf5TUNZxKEVnepSE8oAWqgTPi7e1AnxBBLHG5LQWQJr",
+   "developer_holding_percentage": "0.0"
+  }
+ }
+}

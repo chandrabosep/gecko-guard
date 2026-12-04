@@ -9,19 +9,26 @@ import { TokenResolver } from "../../src/resolve/resolver.js";
  * Replays the HTTP responses recorded by scripts/record-fixtures.ts, so the
  * client, normalizer, resolver and risk engine run against real API data
  * without any network access.
+ *
+ * Two recorded sets exist (see test/fixtures/README.md):
+ *   "http"      the default: ticker disambiguation plus four tokens, keyless sources
+ *   "http-pro"  six tokens on the Pro plan, with top_holders and supply_breakdown
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const FIXTURES_DIR = join(here, "..", "fixtures");
-const HTTP_DIR = join(FIXTURES_DIR, "http");
 
-export interface Manifest {
+export type FixtureSet = "http" | "http-pro";
+
+export interface Manifest<M = { bonk: string; pepeFake: string; pepeMintable: string; pepeTop: string }> {
   recordedAt: string;
   source: string;
   plan: "demo" | "pro";
-  mints: { bonk: string; pepeFake: string; pepeMintable: string; pepeTop: string };
+  mints: M;
   entries: Array<{ request: string; file: string }>;
 }
+
+export type ProMints = { jup: string; orca: string; trump: string; pepeFake: string; jordglob: string; bluai: string };
 
 export function readFixture<T = unknown>(relativePath: string): T {
   return JSON.parse(readFileSync(join(FIXTURES_DIR, relativePath), "utf8")) as T;
@@ -30,6 +37,15 @@ export function readFixture<T = unknown>(relativePath: string): T {
 export const manifest = readFixture<Manifest>("http/manifest.json");
 export const MINTS = manifest.mints;
 export const RECORDED_AT = new Date(manifest.recordedAt);
+
+/** The set recorded on the Pro plan. */
+export const proManifest = readFixture<Manifest<ProMints>>("http-pro/manifest.json");
+export const PRO_MINTS = proManifest.mints;
+export const PRO_RECORDED_AT = new Date(proManifest.recordedAt);
+
+function manifestOf(set: FixtureSet): Manifest<unknown> {
+  return set === "http-pro" ? proManifest : manifest;
+}
 
 function requestKey(url: URL): string {
   return url.pathname.replace(/^\/api\/v3/, "") + url.search;
@@ -45,9 +61,9 @@ export interface Replay {
   lastHeaders: Record<string, string>;
 }
 
-export function createReplay(): Replay {
+export function createReplay(set: FixtureSet = "http"): Replay {
   const bodies = new Map<string, string>();
-  for (const entry of manifest.entries) bodies.set(entry.request, readFileSync(join(HTTP_DIR, entry.file), "utf8"));
+  for (const entry of manifestOf(set).entries) bodies.set(entry.request, readFileSync(join(FIXTURES_DIR, set, entry.file), "utf8"));
 
   const replay: Replay = {
     calls: [],
@@ -70,15 +86,17 @@ export function createReplay(): Replay {
 }
 
 /** Client + index + resolver wired to the recorded responses, with the clock frozen at recording time. */
-export function createReplayStack() {
-  const replay = createReplay();
+export function createReplayStack(set: FixtureSet = "http") {
+  const replay = createReplay(set);
+  const recorded = manifestOf(set);
+  const recordedAt = new Date(recorded.recordedAt);
   const client = new CoinGeckoClient({
-    plan: manifest.plan,
+    plan: recorded.plan,
     apiKey: "test-key-not-real",
     fetchImpl: replay.fetchImpl,
     maxRetries: 0,
   });
-  const coinIndex = new CoinIndex(() => client.getCoinsList(), { now: () => RECORDED_AT.getTime() });
-  const resolver = new TokenResolver(client, coinIndex, { now: () => RECORDED_AT });
-  return { replay, client, coinIndex, resolver, now: () => RECORDED_AT };
+  const coinIndex = new CoinIndex(() => client.getCoinsList(), { now: () => recordedAt.getTime() });
+  const resolver = new TokenResolver(client, coinIndex, { now: () => recordedAt });
+  return { replay, client, coinIndex, resolver, now: () => recordedAt };
 }

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "fixtures:record": "tsx scripts/record-fixtures.ts"
+    "fixtures:record": "tsx scripts/record-fixtures.ts",
+    "fixtures:record:pro": "tsx scripts/record-fixtures.ts pro"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

@@ -1,0 +1,346 @@
+{
+ "data": {
+  "id": "solana_AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+  "type": "token",
+  "attributes": {
+   "address": "AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+   "name": "Jordglob",
+   "symbol": "Jordglob",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/5q26glu5ygd99roeff97wapypbv6",
+   "coingecko_coin_id": null,
+   "total_supply": "999999999999000.0",
+   "normalized_total_supply": "999999999.999",
+   "price_usd": "0.00004141042396",
+   "fdv_usd": "41410.4239607635",
+   "total_reserve_in_usd": "10775.01528296511057441697734",
+   "volume_usd": {
+    "h24": "4164718.05267769"
+   },
+   "market_cap_usd": null,
+   "launchpad_details": {
+    "graduation_percentage": 100,
+    "completed": true,
+    "completed_at": "2026-12-04T01:05:27.000Z",
+    "migrated_destination_pool_address": "EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR"
+   }
+  },
+  "relationships": {
+   "top_pools": {
+    "data": [
+     {
+      "id": "solana_EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR",
+      "type": "pool"
+     },
+     {
+      "id": "solana_VckAqED2ji98SHfKnzMhkj7VdsYh1GmJExrsX2NjDRt",
+      "type": "pool"
+     },
+     {
+      "id": "solana_BX5LXMMTNK18XtzsCajSjfNVxbAhkPaArvpqxehSbA6a",
+      "type": "pool"
+     }
+    ]
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "solana_EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.0000414104239608049328812125482576116849415537338462104204384586793",
+    "base_token_price_native_currency": "0.00000064715653350647",
+    "quote_token_price_usd": "63.926605496080074738870599850201614262386369609",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.0000006471565335",
+    "quote_token_price_base_token": "1545221.20727381",
+    "address": "EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR",
+    "name": "Jordglob / SOL",
+    "pool_created_at": "2026-12-04T01:05:27Z",
+    "token_price_usd": "0.0000414104239608049328812125482576116849415537338462104204384586793",
+    "fdv_usd": "41707.4775999583",
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "14.64",
+     "m15": "14.7",
+     "m30": "30.26",
+     "h1": "21.29",
+     "h6": "-40.99",
+     "h24": "41.99"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 23,
+      "sells": 35,
+      "buyers": 14,
+      "sellers": 32,
+      "unique_traders": 44
+     },
+     "m15": {
+      "buys": 51,
+      "sells": 66,
+      "buyers": 37,
+      "sellers": 59,
+      "unique_traders": 88
+     },
+     "m30": {
+      "buys": 107,
+      "sells": 111,
+      "buyers": 65,
+      "sellers": 96,
+      "unique_traders": 144
+     },
+     "h1": {
+      "buys": 200,
+      "sells": 185,
+      "buyers": 125,
+      "sellers": 149,
+      "unique_traders": 242
+     },
+     "h6": {
+      "buys": 2517,
+      "sells": 1758,
+      "buyers": 891,
+      "sellers": 925,
+      "unique_traders": 1333
+     },
+     "h24": {
+      "buys": 66768,
+      "sells": 37211,
+      "buyers": 10831,
+      "sellers": 8858,
+      "unique_traders": 11980
+     }
+    },
+    "volume_usd": {
+     "m5": "1186.2389186398",
+     "m15": "2255.3792383557",
+     "m30": "3700.3305282254",
+     "h1": "5754.7269725563",
+     "h6": "103306.126244801",
+     "h24": "3578741.01202932"
+    },
+    "reserve_in_usd": "15233.1724"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pumpswap",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_VckAqED2ji98SHfKnzMhkj7VdsYh1GmJExrsX2NjDRt",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.0000426655328284252218034049024596316200864342804002828195924779046",
+    "base_token_price_native_currency": "0.0000006561370825118",
+    "quote_token_price_usd": "63.953472516880210455328366250895817461804396229",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.0000006561370825",
+    "quote_token_price_base_token": "1524071.76282712",
+    "address": "VckAqED2ji98SHfKnzMhkj7VdsYh1GmJExrsX2NjDRt",
+    "name": "Jordglob / SOL",
+    "pool_created_at": "2026-12-04T02:27:08Z",
+    "token_price_usd": "0.0000426655328284252218034049024596316200864342804002828195924779046",
+    "fdv_usd": "42665.5328299573",
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "19.83",
+     "m15": "20.43",
+     "m30": "15.29",
+     "h1": "15.29",
+     "h6": "-38.26",
+     "h24": "-89.37"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 9,
+      "sells": 1,
+      "buyers": 4,
+      "sellers": 1,
+      "unique_traders": 5
+     },
+     "m15": {
+      "buys": 11,
+      "sells": 4,
+      "buyers": 5,
+      "sellers": 4,
+      "unique_traders": 9
+     },
+     "m30": {
+      "buys": 13,
+      "sells": 4,
+      "buyers": 7,
+      "sellers": 4,
+      "unique_traders": 11
+     },
+     "h1": {
+      "buys": 13,
+      "sells": 4,
+      "buyers": 7,
+      "sellers": 4,
+      "unique_traders": 11
+     },
+     "h6": {
+      "buys": 171,
+      "sells": 174,
+      "buyers": 84,
+      "sellers": 77,
+      "unique_traders": 135
+     },
+     "h24": {
+      "buys": 2291,
+      "sells": 2257,
+      "buyers": 795,
+      "sellers": 805,
+      "unique_traders": 1358
+     }
+    },
+    "volume_usd": {
+     "m5": "14.5078108033",
+     "m15": "18.5865121966",
+     "m30": "21.075052847",
+     "h1": "21.075052847",
+     "h6": "706.9713902412",
+     "h24": "187855.573363247"
+    },
+    "reserve_in_usd": "589.3013"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_BX5LXMMTNK18XtzsCajSjfNVxbAhkPaArvpqxehSbA6a",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.0000425828083278105509917951124629154999883726253928117975184954766",
+    "base_token_price_native_currency": "0.0000006561370825118",
+    "quote_token_price_usd": "63.953472516880210455328366250895817461804396229",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.0000006561370825",
+    "quote_token_price_base_token": "1524071.76282712",
+    "address": "BX5LXMMTNK18XtzsCajSjfNVxbAhkPaArvpqxehSbA6a",
+    "name": "Jordglob / SOL",
+    "pool_created_at": "2026-12-04T01:11:28Z",
+    "token_price_usd": "0.0000425828083278105509917951124629154999883726253928117975184954766",
+    "fdv_usd": "42582.8083299574",
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "11.5",
+     "m15": "28.12",
+     "m30": "19.82",
+     "h1": "22.01",
+     "h6": "-36.2",
+     "h24": "-72.33"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 11,
+      "sells": 0,
+      "buyers": 7,
+      "sellers": 0,
+      "unique_traders": 7
+     },
+     "m15": {
+      "buys": 12,
+      "sells": 2,
+      "buyers": 7,
+      "sellers": 2,
+      "unique_traders": 8
+     },
+     "m30": {
+      "buys": 15,
+      "sells": 2,
+      "buyers": 8,
+      "sellers": 2,
+      "unique_traders": 9
+     },
+     "h1": {
+      "buys": 18,
+      "sells": 3,
+      "buyers": 9,
+      "sellers": 3,
+      "unique_traders": 11
+     },
+     "h6": {
+      "buys": 145,
+      "sells": 102,
+      "buyers": 79,
+      "sellers": 49,
+      "unique_traders": 108
+     },
+     "h24": {
+      "buys": 1215,
+      "sells": 1270,
+      "buyers": 531,
+      "sellers": 473,
+      "unique_traders": 865
+     }
+    },
+    "volume_usd": {
+     "m5": "8.5564334263",
+     "m15": "8.8323834324",
+     "m30": "9.1472819899",
+     "h1": "9.3659958589",
+     "h6": "1659.6783493341",
+     "h24": "106935.002371656"
+    },
+    "reserve_in_usd": "376.7576"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,2021 @@
+{
+ "data": [
+  {
+   "id": "solana_Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1490525916",
+    "base_token_price_native_currency": "0.0179297198861291",
+    "quote_token_price_usd": "64.016262903724855204581580718",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.01792971989",
+    "quote_token_price_base_token": "55.773319737",
+    "address": "Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG",
+    "name": "ORCA / SOL",
+    "pool_created_at": "2024-01-04T20:53:02Z",
+    "token_price_usd": "1.1490525916",
+    "fdv_usd": "86178364.8317781",
+    "market_cap_usd": "69860935.1712773",
+    "price_change_percentage": {
+     "m5": "0.15",
+     "m15": "0.352",
+     "m30": "-0.393",
+     "h1": "-0.5",
+     "h6": "-2.52",
+     "h24": "-5.59"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 16,
+      "sells": 2,
+      "buyers": 3,
+      "sellers": 2,
+      "unique_traders": 5
+     },
+     "m15": {
+      "buys": 96,
+      "sells": 26,
+      "buyers": 38,
+      "sellers": 3,
+      "unique_traders": 40
+     },
+     "m30": {
+      "buys": 110,
+      "sells": 59,
+      "buyers": 40,
+      "sellers": 5,
+      "unique_traders": 44
+     },
+     "h1": {
+      "buys": 147,
+      "sells": 97,
+      "buyers": 42,
+      "sellers": 9,
+      "unique_traders": 47
+     },
+     "h6": {
+      "buys": 912,
+      "sells": 609,
+      "buyers": 89,
+      "sellers": 63,
+      "unique_traders": 119
+     },
+     "h24": {
+      "buys": 2877,
+      "sells": 2008,
+      "buyers": 189,
+      "sellers": 126,
+      "unique_traders": 238
+     }
+    },
+    "volume_usd": {
+     "m5": "2459.0580131431",
+     "m15": "10742.3405221894",
+     "m30": "15191.5849480933",
+     "h1": "22486.2728359109",
+     "h6": "155498.5262423",
+     "h24": "437545.577233384"
+    },
+    "reserve_in_usd": "451227.9222"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_2p7nYbtPBgtmY69NsE8DAW6szpRJn7tQvDnqvoEWQvjY",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1486638376",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "1.0013253822760834705547901431157785033188935723561325917620844",
+    "quote_token_price_native_currency": "0.0155797783566042",
+    "base_token_price_quote_token": "1.1409877027",
+    "quote_token_price_base_token": "0.8764336352",
+    "address": "2p7nYbtPBgtmY69NsE8DAW6szpRJn7tQvDnqvoEWQvjY",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2024-08-06T05:14:00Z",
+    "token_price_usd": "1.1486638376",
+    "fdv_usd": "86149208.4778508",
+    "market_cap_usd": "69837299.4228441",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.198",
+     "m30": "-0.27",
+     "h1": "-0.55",
+     "h6": "-2.56",
+     "h24": "-5.77"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 14,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 17,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h1": {
+      "buys": 14,
+      "sells": 17,
+      "buyers": 5,
+      "sellers": 2,
+      "unique_traders": 5
+     },
+     "h6": {
+      "buys": 74,
+      "sells": 194,
+      "buyers": 14,
+      "sellers": 37,
+      "unique_traders": 42
+     },
+     "h24": {
+      "buys": 757,
+      "sells": 925,
+      "buyers": 83,
+      "sellers": 82,
+      "unique_traders": 115
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "1048.2253449754",
+     "m30": "1329.6846363858",
+     "h1": "2038.2735885847",
+     "h6": "14871.1779303324",
+     "h24": "73939.9121171639"
+    },
+    "reserve_in_usd": "604197.6624"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_2ZnVuidTHpi5WWKUwFXauYGhvdT9jRKYv5MDahtbwtYr",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1480035747",
+    "base_token_price_native_currency": "0.0179332098844263",
+    "quote_token_price_usd": "64.009893725572359891798642890779364058972657392",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.01793320988",
+    "quote_token_price_base_token": "55.76246564",
+    "address": "2ZnVuidTHpi5WWKUwFXauYGhvdT9jRKYv5MDahtbwtYr",
+    "name": "ORCA / SOL",
+    "pool_created_at": "2024-08-06T05:12:45Z",
+    "token_price_usd": "1.1480035747",
+    "fdv_usd": "86099689.0933621",
+    "market_cap_usd": "69797156.27884",
+    "price_change_percentage": {
+     "m5": "0.03",
+     "m15": "0.062",
+     "m30": "-1.084",
+     "h1": "-0.97",
+     "h6": "-2.32",
+     "h24": "-5.48"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 2,
+      "sells": 0,
+      "buyers": 2,
+      "sellers": 0,
+      "unique_traders": 2
+     },
+     "m15": {
+      "buys": 11,
+      "sells": 0,
+      "buyers": 6,
+      "sellers": 0,
+      "unique_traders": 6
+     },
+     "m30": {
+      "buys": 12,
+      "sells": 13,
+      "buyers": 7,
+      "sellers": 2,
+      "unique_traders": 8
+     },
+     "h1": {
+      "buys": 16,
+      "sells": 16,
+      "buyers": 8,
+      "sellers": 2,
+      "unique_traders": 8
+     },
+     "h6": {
+      "buys": 115,
+      "sells": 54,
+      "buyers": 24,
+      "sellers": 6,
+      "unique_traders": 26
+     },
+     "h24": {
+      "buys": 304,
+      "sells": 282,
+      "buyers": 45,
+      "sellers": 37,
+      "unique_traders": 61
+     }
+    },
+    "volume_usd": {
+     "m5": "24.5277321126",
+     "m15": "498.5746361061",
+     "m30": "1347.502684333",
+     "h1": "1711.2638938619",
+     "h6": "9599.2932463679",
+     "h24": "26827.5975512881"
+    },
+    "reserve_in_usd": "562761.5832"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1493000944",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "1.0012139329221483725428640535920584518241475366056068276447593",
+    "quote_token_price_native_currency": "0.0155785147828421",
+    "base_token_price_quote_token": "1.1410802482",
+    "quote_token_price_base_token": "0.8763625534",
+    "address": "4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2026-04-30T15:05:34Z",
+    "token_price_usd": "1.1493000944",
+    "fdv_usd": "86196927.4169471",
+    "market_cap_usd": "69875983.0265208",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.002",
+     "m30": "-0.353",
+     "h1": "-0.67",
+     "h6": "-2.17",
+     "h24": "-5.81"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 1,
+      "sells": 4,
+      "buyers": 1,
+      "sellers": 2,
+      "unique_traders": 3
+     },
+     "m30": {
+      "buys": 2,
+      "sells": 7,
+      "buyers": 2,
+      "sellers": 3,
+      "unique_traders": 5
+     },
+     "h1": {
+      "buys": 4,
+      "sells": 7,
+      "buyers": 3,
+      "sellers": 3,
+      "unique_traders": 5
+     },
+     "h6": {
+      "buys": 136,
+      "sells": 135,
+      "buyers": 47,
+      "sellers": 37,
+      "unique_traders": 68
+     },
+     "h24": {
+      "buys": 661,
+      "sells": 535,
+      "buyers": 133,
+      "sellers": 90,
+      "unique_traders": 175
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "180.5295999577",
+     "m30": "299.5362596556",
+     "h1": "418.5018558019",
+     "h6": "4761.0713300623",
+     "h24": "26441.1617249142"
+    },
+    "reserve_in_usd": "93049.7489"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_5Z66YYYaTmmx1R4mATAGLSc8aV4Vfy5tNdJQzk1GP9RF",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1465869488",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "0.9981029644365491470853322463510778498364668",
+    "quote_token_price_native_currency": "0.0155726876826277",
+    "base_token_price_quote_token": "1.1415072258",
+    "quote_token_price_base_token": "0.8760347525",
+    "address": "5Z66YYYaTmmx1R4mATAGLSc8aV4Vfy5tNdJQzk1GP9RF",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2023-07-05T14:33:04Z",
+    "token_price_usd": "1.1465869488",
+    "fdv_usd": "85993442.8653541",
+    "market_cap_usd": "69711027.2270583",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.26",
+     "m30": "-0.586",
+     "h1": "-0.51",
+     "h6": "-2.22",
+     "h24": "-6.03"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 1,
+      "sells": 3,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 1,
+      "sells": 9,
+      "buyers": 1,
+      "sellers": 4,
+      "unique_traders": 5
+     },
+     "h1": {
+      "buys": 7,
+      "sells": 9,
+      "buyers": 3,
+      "sellers": 4,
+      "unique_traders": 5
+     },
+     "h6": {
+      "buys": 62,
+      "sells": 132,
+      "buyers": 14,
+      "sellers": 51,
+      "unique_traders": 57
+     },
+     "h24": {
+      "buys": 484,
+      "sells": 510,
+      "buyers": 91,
+      "sellers": 94,
+      "unique_traders": 137
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "158.9639348216",
+     "m30": "286.2351608294",
+     "h1": "445.7055928257",
+     "h6": "9033.0595816432",
+     "h24": "18635.5830356301"
+    },
+    "reserve_in_usd": "107583.7908"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_Ema46A5kTJCd9DYP68CpBgCTfjaA1WoKxXTtx9uHtJLu",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.139341746",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "1.95458832698199514920866009932112805072251768",
+    "quote_token_price_native_currency": "0.030496045647338",
+    "base_token_price_quote_token": "0.5829062469",
+    "quote_token_price_base_token": "1.7155417449",
+    "address": "Ema46A5kTJCd9DYP68CpBgCTfjaA1WoKxXTtx9uHtJLu",
+    "name": "ORCA / xORCA",
+    "pool_created_at": "2025-09-29T17:29:11Z",
+    "token_price_usd": "1.139341746",
+    "fdv_usd": "85450056.3095576",
+    "market_cap_usd": "69270528.1177801",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-1.05",
+     "m30": "-1.108",
+     "h1": "-1.48",
+     "h6": "-3.08",
+     "h24": "-6.41"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 14,
+      "buyers": 0,
+      "sellers": 11,
+      "unique_traders": 11
+     },
+     "m30": {
+      "buys": 2,
+      "sells": 15,
+      "buyers": 2,
+      "sellers": 11,
+      "unique_traders": 13
+     },
+     "h1": {
+      "buys": 4,
+      "sells": 15,
+      "buyers": 4,
+      "sellers": 11,
+      "unique_traders": 13
+     },
+     "h6": {
+      "buys": 101,
+      "sells": 67,
+      "buyers": 39,
+      "sellers": 34,
+      "unique_traders": 58
+     },
+     "h24": {
+      "buys": 211,
+      "sells": 364,
+      "buyers": 61,
+      "sellers": 81,
+      "unique_traders": 96
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "27.2940669895",
+     "m30": "36.0937511991",
+     "h1": "37.3562116672",
+     "h6": "673.797512609",
+     "h24": "2439.9799383657"
+    },
+    "reserve_in_usd": "333999.4484"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_xorcaYqbXUNz3474ubUMJAdu2xgPsew3rUCe5ughT3N",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4iUfim7a3ByE9tK3kBbsv14X1Mn26RHqedb2wXURHsj5",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1491451414",
+    "base_token_price_native_currency": "0.0178967675785029",
+    "quote_token_price_usd": "1.21915476453887826044020329728",
+    "quote_token_price_native_currency": "0.0189870963000544",
+    "base_token_price_quote_token": "0.9425752783",
+    "quote_token_price_base_token": "1.0609232207",
+    "address": "4iUfim7a3ByE9tK3kBbsv14X1Mn26RHqedb2wXURHsj5",
+    "name": "ORCA / RAY 0.25%",
+    "pool_created_at": "2024-02-08T02:04:35Z",
+    "token_price_usd": "1.1491451414",
+    "fdv_usd": "86185306.0200995",
+    "market_cap_usd": "69866562.0813293",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0.528",
+     "m30": "-0.334",
+     "h1": "-0.37",
+     "h6": "-2.42",
+     "h24": "-5.45"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 1,
+      "sells": 0,
+      "buyers": 1,
+      "sellers": 0,
+      "unique_traders": 1
+     },
+     "m15": {
+      "buys": 2,
+      "sells": 2,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 2,
+      "sells": 7,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 2
+     },
+     "h1": {
+      "buys": 2,
+      "sells": 17,
+      "buyers": 1,
+      "sellers": 8,
+      "unique_traders": 9
+     },
+     "h6": {
+      "buys": 81,
+      "sells": 80,
+      "buyers": 37,
+      "sellers": 33,
+      "unique_traders": 56
+     },
+     "h24": {
+      "buys": 256,
+      "sells": 272,
+      "buyers": 64,
+      "sellers": 70,
+      "unique_traders": 92
+     }
+    },
+    "volume_usd": {
+     "m5": "25.3152779056",
+     "m15": "89.2785659657",
+     "m30": "177.3466916354",
+     "h1": "232.1014484345",
+     "h6": "2045.7145594659",
+     "h24": "6181.9888713199"
+    },
+    "reserve_in_usd": "28100.1945"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_49tTgthTYLMPEqozZNyEQifqkGYxHqqDie9YxVczS3iB",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1459085427",
+    "base_token_price_native_currency": "0.0179332098844263",
+    "quote_token_price_usd": "90.71204636600679067766501434954407239676222571205429394303394",
+    "quote_token_price_native_currency": "1.41962303788814",
+    "base_token_price_quote_token": "0.01263237451",
+    "quote_token_price_base_token": "79.1616808724",
+    "address": "49tTgthTYLMPEqozZNyEQifqkGYxHqqDie9YxVczS3iB",
+    "name": "ORCA / mSOL",
+    "pool_created_at": "2024-08-06T05:13:00Z",
+    "token_price_usd": "1.1459085427",
+    "fdv_usd": "85942562.7500162",
+    "market_cap_usd": "69669780.999585",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.05",
+     "m30": "-0.54",
+     "h1": "-0.54",
+     "h6": "-2.29",
+     "h24": "-5.68"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 1,
+      "sells": 0,
+      "buyers": 1,
+      "sellers": 0,
+      "unique_traders": 1
+     },
+     "m15": {
+      "buys": 4,
+      "sells": 0,
+      "buyers": 3,
+      "sellers": 0,
+      "unique_traders": 3
+     },
+     "m30": {
+      "buys": 4,
+      "sells": 10,
+      "buyers": 3,
+      "sellers": 9,
+      "unique_traders": 12
+     },
+     "h1": {
+      "buys": 4,
+      "sells": 10,
+      "buyers": 3,
+      "sellers": 9,
+      "unique_traders": 12
+     },
+     "h6": {
+      "buys": 114,
+      "sells": 47,
+      "buyers": 35,
+      "sellers": 26,
+      "unique_traders": 44
+     },
+     "h24": {
+      "buys": 225,
+      "sells": 212,
+      "buyers": 50,
+      "sellers": 53,
+      "unique_traders": 70
+     }
+    },
+    "volume_usd": {
+     "m5": "3.0283566767",
+     "m15": "10.2890832863",
+     "m30": "66.4117523086",
+     "h1": "66.4117523086",
+     "h6": "618.3592546408",
+     "h24": "1828.0566354353"
+    },
+    "reserve_in_usd": "49971.9591"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4YnaUPeZ2fYqpoLrCyprSai8LaDWZxmgb6cGfNHJmyP6",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1399111432",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "0.996226639974267114671901434571217551640197390025041954596235",
+    "quote_token_price_native_currency": "0.015514649249413",
+    "base_token_price_quote_token": "1.1457774668",
+    "quote_token_price_base_token": "0.8727698257",
+    "address": "4YnaUPeZ2fYqpoLrCyprSai8LaDWZxmgb6cGfNHJmyP6",
+    "name": "ORCA / USDT",
+    "pool_created_at": "2026-05-01T00:00:10Z",
+    "token_price_usd": "1.1399111432",
+    "fdv_usd": "85492760.8123754",
+    "market_cap_usd": "69305146.7428689",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.487",
+     "m30": "-1.197",
+     "h1": "-1.15",
+     "h6": "-2.99",
+     "h24": "-6.49"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 1,
+      "sells": 4,
+      "buyers": 1,
+      "sellers": 3,
+      "unique_traders": 4
+     },
+     "m30": {
+      "buys": 1,
+      "sells": 5,
+      "buyers": 1,
+      "sellers": 3,
+      "unique_traders": 4
+     },
+     "h1": {
+      "buys": 8,
+      "sells": 5,
+      "buyers": 6,
+      "sellers": 3,
+      "unique_traders": 7
+     },
+     "h6": {
+      "buys": 34,
+      "sells": 81,
+      "buyers": 14,
+      "sellers": 25,
+      "unique_traders": 32
+     },
+     "h24": {
+      "buys": 259,
+      "sells": 365,
+      "buyers": 54,
+      "sellers": 52,
+      "unique_traders": 70
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "24.9113851509",
+     "m30": "35.4217423543",
+     "h1": "55.9375116318",
+     "h6": "379.4416189481",
+     "h24": "1810.8774769681"
+    },
+    "reserve_in_usd": "17717.9765"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_HrvrhPtNq8JEGbi7dhMFuXy1Jms49nZrgC6GLjZ3cPyo",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1473056922",
+    "base_token_price_native_currency": "0.0178967675785029",
+    "quote_token_price_usd": "64.030430817643043111310927807",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.01789676758",
+    "quote_token_price_base_token": "55.876012001",
+    "address": "HrvrhPtNq8JEGbi7dhMFuXy1Jms49nZrgC6GLjZ3cPyo",
+    "name": "ORCA / SOL",
+    "pool_created_at": "2023-07-05T14:43:01Z",
+    "token_price_usd": "1.1473056922",
+    "fdv_usd": "86047348.2578474",
+    "market_cap_usd": "69754725.9110343",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0.001",
+     "m30": "-0.455",
+     "h1": "-0.46",
+     "h6": "-2.52",
+     "h24": "-5.92"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 1,
+      "sells": 0,
+      "buyers": 1,
+      "sellers": 0,
+      "unique_traders": 1
+     },
+     "m15": {
+      "buys": 1,
+      "sells": 2,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 1,
+      "sells": 5,
+      "buyers": 1,
+      "sellers": 4,
+      "unique_traders": 5
+     },
+     "h1": {
+      "buys": 1,
+      "sells": 5,
+      "buyers": 1,
+      "sellers": 4,
+      "unique_traders": 5
+     },
+     "h6": {
+      "buys": 79,
+      "sells": 28,
+      "buyers": 37,
+      "sellers": 17,
+      "unique_traders": 43
+     },
+     "h24": {
+      "buys": 174,
+      "sells": 142,
+      "buyers": 61,
+      "sellers": 48,
+      "unique_traders": 80
+     }
+    },
+    "volume_usd": {
+     "m5": "3.4856282762",
+     "m15": "23.717200899",
+     "m30": "26.7017040282",
+     "h1": "26.7017040282",
+     "h6": "253.5639906702",
+     "h24": "764.2070683383"
+    },
+    "reserve_in_usd": "27204.6791"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_2ntusSb3dL7LBuTys6wG9pAyB3hWvaei1oa2MucX3Pct",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1459390971",
+    "base_token_price_native_currency": "0.0177903453952774",
+    "quote_token_price_usd": "1.2247088896723711916553940337995109126799424",
+    "quote_token_price_native_currency": "0.0190132217424347",
+    "base_token_price_quote_token": "0.9356828441",
+    "quote_token_price_base_token": "1.0687382015",
+    "address": "2ntusSb3dL7LBuTys6wG9pAyB3hWvaei1oa2MucX3Pct",
+    "name": "ORCA / RAY",
+    "pool_created_at": "2023-12-10T10:23:03Z",
+    "token_price_usd": "1.1459390971",
+    "fdv_usd": "85944854.3146058",
+    "market_cap_usd": "69671638.6682184",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "-0.616",
+     "h1": "-1.35",
+     "h6": "-2.76",
+     "h24": "-5.78"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 1,
+      "buyers": 0,
+      "sellers": 1,
+      "unique_traders": 1
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 4,
+      "buyers": 0,
+      "sellers": 1,
+      "unique_traders": 1
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 5,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h6": {
+      "buys": 41,
+      "sells": 40,
+      "buyers": 19,
+      "sellers": 24,
+      "unique_traders": 36
+     },
+     "h24": {
+      "buys": 128,
+      "sells": 151,
+      "buyers": 33,
+      "sellers": 47,
+      "unique_traders": 58
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "11.1506486679",
+     "m30": "38.1660758573",
+     "h1": "41.2264902978",
+     "h6": "462.2732773368",
+     "h24": "1267.6332732374"
+    },
+    "reserve_in_usd": "11250.1445"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3KzeAMn3S3RNgdLpr1nwVMdZ1E1Cq4QAv2UadQuKKZiP",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1470403345",
+    "base_token_price_native_currency": "0.0179297198861291",
+    "quote_token_price_usd": "64.016262903724855204581580718",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.01792971989",
+    "quote_token_price_base_token": "55.773319737",
+    "address": "3KzeAMn3S3RNgdLpr1nwVMdZ1E1Cq4QAv2UadQuKKZiP",
+    "name": "ORCA / SOL 0.25%",
+    "pool_created_at": "2024-02-08T02:04:35Z",
+    "token_price_usd": "1.1470403345",
+    "fdv_usd": "86027446.5641837",
+    "market_cap_usd": "69738592.5005948",
+    "price_change_percentage": {
+     "m5": "0.38",
+     "m15": "-0.006",
+     "m30": "-0.544",
+     "h1": "-0.98",
+     "h6": "-2.37",
+     "h24": "-5.66"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 6,
+      "sells": 0,
+      "buyers": 4,
+      "sellers": 0,
+      "unique_traders": 4
+     },
+     "m15": {
+      "buys": 7,
+      "sells": 3,
+      "buyers": 5,
+      "sellers": 1,
+      "unique_traders": 6
+     },
+     "m30": {
+      "buys": 7,
+      "sells": 6,
+      "buyers": 5,
+      "sellers": 4,
+      "unique_traders": 9
+     },
+     "h1": {
+      "buys": 10,
+      "sells": 7,
+      "buyers": 6,
+      "sellers": 5,
+      "unique_traders": 11
+     },
+     "h6": {
+      "buys": 85,
+      "sells": 52,
+      "buyers": 31,
+      "sellers": 26,
+      "unique_traders": 43
+     },
+     "h24": {
+      "buys": 215,
+      "sells": 191,
+      "buyers": 60,
+      "sellers": 57,
+      "unique_traders": 88
+     }
+    },
+    "volume_usd": {
+     "m5": "13.5773860183",
+     "m15": "44.6022106189",
+     "m30": "55.5676300547",
+     "h1": "61.4133169851",
+     "h6": "381.3276060572",
+     "h24": "1115.5754401528"
+    },
+    "reserve_in_usd": "4329.7054"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_As8dRyXjmtYv7xEdtKvmabXZaXrerDYCGhN9qFPRiPqh",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1588522499",
+    "base_token_price_native_currency": "0.017940891627176",
+    "quote_token_price_usd": "0.0007536595698202047025575755797574973527553318",
+    "quote_token_price_native_currency": "0.0000116678590106231",
+    "base_token_price_quote_token": "1537.6335633505",
+    "quote_token_price_base_token": "0.0006503500079",
+    "address": "As8dRyXjmtYv7xEdtKvmabXZaXrerDYCGhN9qFPRiPqh",
+    "name": "ORCA / Coinomi",
+    "pool_created_at": "2025-11-21T09:05:14Z",
+    "token_price_usd": "1.1588522499",
+    "fdv_usd": "86913334.2617049",
+    "market_cap_usd": "70456741.9239027",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "0",
+     "h1": "0",
+     "h6": "0",
+     "h24": "-3.37"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h6": {
+      "buys": 1,
+      "sells": 0,
+      "buyers": 1,
+      "sellers": 0,
+      "unique_traders": 1
+     },
+     "h24": {
+      "buys": 1,
+      "sells": 66,
+      "buyers": 1,
+      "sellers": 28,
+      "unique_traders": 29
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "0.0",
+     "m30": "0.0",
+     "h1": "0.0",
+     "h6": "8.2151557479",
+     "h24": "162.4363649426"
+    },
+    "reserve_in_usd": "24759.7109"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EHmZM5QD7NFpu6hm3o8yYSA6EhYYunHL21fzN2ucpump",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4pLGbgRPFm1DVU75f9sFP63DcHXC5paHTBXfdqQnjR29",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1442622971",
+    "base_token_price_native_currency": "0.0179347833266529",
+    "quote_token_price_usd": "1.0005188446864",
+    "quote_token_price_native_currency": "0.0156551219634861",
+    "base_token_price_quote_token": "1.1456176048",
+    "quote_token_price_base_token": "0.8728916139",
+    "address": "4pLGbgRPFm1DVU75f9sFP63DcHXC5paHTBXfdqQnjR29",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2026-06-18T19:06:43Z",
+    "token_price_usd": "1.1442622971",
+    "fdv_usd": "85819095.1603196",
+    "market_cap_usd": "69569691.36228",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.23",
+     "m30": "-0.726",
+     "h1": "-0.65",
+     "h6": "-2.65",
+     "h24": "-6.16"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 1,
+      "buyers": 0,
+      "sellers": 1,
+      "unique_traders": 1
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 4,
+      "buyers": 0,
+      "sellers": 3,
+      "unique_traders": 3
+     },
+     "m30": {
+      "buys": 12,
+      "sells": 4,
+      "buyers": 9,
+      "sellers": 3,
+      "unique_traders": 12
+     },
+     "h1": {
+      "buys": 14,
+      "sells": 5,
+      "buyers": 11,
+      "sellers": 4,
+      "unique_traders": 14
+     },
+     "h6": {
+      "buys": 17,
+      "sells": 12,
+      "buyers": 14,
+      "sellers": 10,
+      "unique_traders": 23
+     },
+     "h24": {
+      "buys": 101,
+      "sells": 174,
+      "buyers": 36,
+      "sellers": 57,
+      "unique_traders": 79
+     }
+    },
+    "volume_usd": {
+     "m5": "24.3126639549",
+     "m15": "101.5918732181",
+     "m30": "133.3933861836",
+     "h1": "247.8511147107",
+     "h6": "317.6839597033",
+     "h24": "1979.176554765"
+    },
+    "reserve_in_usd": "1873.1564"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "hadron",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3i5SWDnhPVq3pid3FnVoADAe4sQSmHw6dQe7L5t8URnf",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.2189956465",
+    "base_token_price_native_currency": "0.00340603522833572",
+    "quote_token_price_usd": "1.15545265047294681887593391246318934225962811",
+    "quote_token_price_native_currency": "0.0179344255639913",
+    "base_token_price_quote_token": "0.1899160481",
+    "quote_token_price_base_token": "5.2654844597",
+    "address": "3i5SWDnhPVq3pid3FnVoADAe4sQSmHw6dQe7L5t8URnf",
+    "name": "JUP / ORCA",
+    "pool_created_at": "2024-01-31T16:43:00Z",
+    "token_price_usd": "1.15545265047294681887593391246318934225962811",
+    "fdv_usd": "86658366.0193039",
+    "market_cap_usd": "70250050.6054044",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "0",
+     "h1": "0",
+     "h6": "-0.68",
+     "h24": "-3.11"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h6": {
+      "buys": 15,
+      "sells": 0,
+      "buyers": 6,
+      "sellers": 0,
+      "unique_traders": 6
+     },
+     "h24": {
+      "buys": 15,
+      "sells": 137,
+      "buyers": 6,
+      "sellers": 37,
+      "unique_traders": 37
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "0.0",
+     "m30": "0.0",
+     "h1": "0.0",
+     "h6": "17.7582655308",
+     "h24": "257.3359588355"
+    },
+    "reserve_in_usd": "4555.3628"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_FSBDeuLQ19Hse2jzhHfDwTvEoeRWD7UKK4BM1zgbV7pY",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1486451402",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "1.0043630120554794378096338965471789942275136",
+    "quote_token_price_native_currency": "0.0155924210391083",
+    "base_token_price_quote_token": "1.1400625644",
+    "quote_token_price_base_token": "0.8771448438",
+    "address": "FSBDeuLQ19Hse2jzhHfDwTvEoeRWD7UKK4BM1zgbV7pY",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2024-03-13T11:13:24Z",
+    "token_price_usd": "1.1486451402",
+    "fdv_usd": "86147806.182281",
+    "market_cap_usd": "69836162.6447203",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0.049",
+     "m30": "-0.672",
+     "h1": "-0.39",
+     "h6": "-1.89",
+     "h24": "-5.88"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 5,
+      "buyers": 0,
+      "sellers": 3,
+      "unique_traders": 3
+     },
+     "m30": {
+      "buys": 1,
+      "sells": 6,
+      "buyers": 1,
+      "sellers": 4,
+      "unique_traders": 5
+     },
+     "h1": {
+      "buys": 3,
+      "sells": 6,
+      "buyers": 3,
+      "sellers": 4,
+      "unique_traders": 6
+     },
+     "h6": {
+      "buys": 18,
+      "sells": 42,
+      "buyers": 12,
+      "sellers": 15,
+      "unique_traders": 21
+     },
+     "h24": {
+      "buys": 132,
+      "sells": 180,
+      "buyers": 45,
+      "sellers": 37,
+      "unique_traders": 68
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "2.2959063226",
+     "m30": "3.2631483512",
+     "h1": "4.3683280563",
+     "h6": "28.655859843",
+     "h24": "135.848727742"
+    },
+    "reserve_in_usd": "1914.8876"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3FXJTZEaURvdju3V7Bnj1eV7n2jxKCpTTfBXZmpNGNFU",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.2265583009",
+    "base_token_price_native_currency": "0.0175065372126671",
+    "quote_token_price_usd": "1.3276981943884826594188880517",
+    "quote_token_price_native_currency": "0.0189500962413735",
+    "base_token_price_quote_token": "0.9238231294",
+    "quote_token_price_base_token": "1.0824582846",
+    "address": "3FXJTZEaURvdju3V7Bnj1eV7n2jxKCpTTfBXZmpNGNFU",
+    "name": "ORCA / RAY",
+    "pool_created_at": "2024-01-06T11:03:04Z",
+    "token_price_usd": "1.2265583009",
+    "fdv_usd": "91991253.9383598",
+    "market_cap_usd": "74573183.6552841",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "0",
+     "h1": "0",
+     "h6": "0",
+     "h24": "2.89"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h6": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h24": {
+      "buys": 0,
+      "sells": 32,
+      "buyers": 0,
+      "sellers": 15,
+      "unique_traders": 15
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "0.0",
+     "m30": "0.0",
+     "h1": "0.0",
+     "h6": "0.0",
+     "h24": "36.8334160084"
+    },
+    "reserve_in_usd": "5776.6337"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_697XRTarJ499QkyKtHjDx95BThFfLrLqy1kr22bwv612",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1535339175",
+    "base_token_price_native_currency": "0.017940891627176",
+    "quote_token_price_usd": "1.97496787593045694346937848738232460057695177",
+    "quote_token_price_native_currency": "0.030716638750395",
+    "base_token_price_quote_token": "0.5840773065",
+    "quote_token_price_base_token": "1.712102129",
+    "address": "697XRTarJ499QkyKtHjDx95BThFfLrLqy1kr22bwv612",
+    "name": "ORCA / xORCA",
+    "pool_created_at": "2025-12-29T16:17:40Z",
+    "token_price_usd": "1.1535339175",
+    "fdv_usd": "86514462.0140685",
+    "market_cap_usd": "70133394.0826186",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "0",
+     "h1": "0",
+     "h6": "-3.66",
+     "h24": "-3.74"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h6": {
+      "buys": 3,
+      "sells": 1,
+      "buyers": 2,
+      "sellers": 1,
+      "unique_traders": 3
+     },
+     "h24": {
+      "buys": 3,
+      "sells": 7,
+      "buyers": 2,
+      "sellers": 5,
+      "unique_traders": 7
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "0.0",
+     "m30": "0.0",
+     "h1": "0.0",
+     "h6": "0.2956252839",
+     "h24": "1.0015266092"
+    },
+    "reserve_in_usd": "136966.3516"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_xorcaYqbXUNz3474ubUMJAdu2xgPsew3rUCe5ughT3N",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_8bwKZLZFBEGGRFawnb1X1JMSo9Tid1DQpxsQo3uA26vh",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.0000179827541",
+    "base_token_price_native_currency": "0.000000279778745159606",
+    "quote_token_price_usd": "1.1425723927581505285147921771298901066663953325170070150440312",
+    "quote_token_price_native_currency": "0.0177763355150678",
+    "base_token_price_quote_token": "0.00001573883126",
+    "quote_token_price_base_token": "63537.1193223663",
+    "address": "8bwKZLZFBEGGRFawnb1X1JMSo9Tid1DQpxsQo3uA26vh",
+    "name": "HATON / ORCA",
+    "pool_created_at": "2026-09-22T10:39:29Z",
+    "token_price_usd": "1.1425723927581505285147921771298901066663953325170070150440312",
+    "fdv_usd": "85692353.1870041",
+    "market_cap_usd": "69466947.329035",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.56",
+     "m30": "-1.33",
+     "h1": "-1.37",
+     "h6": "-3.34",
+     "h24": "-6.21"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 3,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 4,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 5,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h6": {
+      "buys": 14,
+      "sells": 8,
+      "buyers": 6,
+      "sellers": 2,
+      "unique_traders": 6
+     },
+     "h24": {
+      "buys": 23,
+      "sells": 35,
+      "buyers": 10,
+      "sellers": 11,
+      "unique_traders": 16
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "1.7404066584",
+     "m30": "2.2827738136",
+     "h1": "2.562178267",
+     "h6": "11.4096407873",
+     "h24": "56.4046709066"
+    },
+    "reserve_in_usd": "1814.2184"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_J3FnBoPv9vLTPi2Lj1S4NFRaWoEDQ47Sy3E4ZfrVBAGS",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora-damm-v2",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_95XaJMqCLiWtUwF9DtSvDpDbPYhEHoVyCeeNwmUD7cwr",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "1.1478406994",
+    "base_token_price_native_currency": "0.0177763355150678",
+    "quote_token_price_usd": "1.0040041505055956941057423415432662618197832",
+    "quote_token_price_native_currency": "0.0156330516989494",
+    "base_token_price_quote_token": "1.1370995157",
+    "quote_token_price_base_token": "0.8794305039",
+    "address": "95XaJMqCLiWtUwF9DtSvDpDbPYhEHoVyCeeNwmUD7cwr",
+    "name": "ORCA / USDC",
+    "pool_created_at": "2023-07-05T14:40:02Z",
+    "token_price_usd": "1.1478406994",
+    "fdv_usd": "86087473.5280102",
+    "market_cap_usd": "69787253.6678912",
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "-0.115",
+     "m30": "-0.115",
+     "h1": "-0.11",
+     "h6": "-3.97",
+     "h24": "-5.95"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 2,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 2,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h1": {
+      "buys": 0,
+      "sells": 2,
+      "buyers": 0,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h6": {
+      "buys": 1,
+      "sells": 17,
+      "buyers": 1,
+      "sellers": 6,
+      "unique_traders": 6
+     },
+     "h24": {
+      "buys": 19,
+      "sells": 68,
+      "buyers": 9,
+      "sellers": 14,
+      "unique_traders": 18
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "1.2573164718",
+     "m30": "1.2573164718",
+     "h1": "1.2573164718",
+     "h6": "10.4615568695",
+     "h24": "51.0851751438"
+    },
+    "reserve_in_usd": "1991.6741"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "orca",
+   "type": "dex",
+   "attributes": {
+    "name": "Orca"
+   }
+  },
+  {
+   "id": "meteora",
+   "type": "dex",
+   "attributes": {
+    "name": "Meteora"
+   }
+  },
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  },
+  {
+   "id": "hadron",
+   "type": "dex",
+   "attributes": {
+    "name": "Hadron"
+   }
+  },
+  {
+   "id": "meteora-damm-v2",
+   "type": "dex",
+   "attributes": {
+    "name": "Meteora DAMM V2"
+   }
+  }
+ ]
+}

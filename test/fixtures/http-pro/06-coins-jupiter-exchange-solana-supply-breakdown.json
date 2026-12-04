@@ -1,0 +1,13 @@
+{
+ "id": "jupiter-exchange-solana",
+ "symbol": "jup",
+ "name": "Jupiter",
+ "supply_data": {
+  "total_supply": 6861485487.146523,
+  "circulating_supply": 3319369204.37,
+  "outstanding_supply": 3828785487.146523,
+  "non_circulating_supply": null,
+  "last_updated": "2026-12-04T17:53:40.000Z"
+ },
+ "non_circulating_wallets": []
+}

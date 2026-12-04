@@ -1,0 +1,112 @@
+{
+ "data": [
+  {
+   "id": "solana_DNbAW9CS3QLiXEtpvtMpRJHRxHuN2D5t64dxHxbUZJZ6",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.005744084695",
+    "base_token_price_native_currency": "0.0000895282056205959",
+    "quote_token_price_usd": "64.1122361919823",
+    "quote_token_price_native_currency": "1.0",
+    "base_token_price_quote_token": "0.00008952820562",
+    "quote_token_price_base_token": "11169.6642758352",
+    "address": "DNbAW9CS3QLiXEtpvtMpRJHRxHuN2D5t64dxHxbUZJZ6",
+    "name": "BLUAI / SOL",
+    "pool_created_at": "2025-11-25T07:51:09Z",
+    "token_price_usd": "0.005744084695",
+    "fdv_usd": "153115.037372356",
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.21",
+     "m15": "0.542",
+     "m30": "0.062",
+     "h1": "-0.05",
+     "h6": "-2.72",
+     "h24": "-8.86"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 4,
+      "sells": 0,
+      "buyers": 1,
+      "sellers": 0,
+      "unique_traders": 1
+     },
+     "m15": {
+      "buys": 9,
+      "sells": 2,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 1
+     },
+     "m30": {
+      "buys": 20,
+      "sells": 11,
+      "buyers": 2,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h1": {
+      "buys": 20,
+      "sells": 21,
+      "buyers": 2,
+      "sellers": 2,
+      "unique_traders": 2
+     },
+     "h6": {
+      "buys": 208,
+      "sells": 176,
+      "buyers": 3,
+      "sellers": 3,
+      "unique_traders": 4
+     },
+     "h24": {
+      "buys": 407,
+      "sells": 397,
+      "buyers": 5,
+      "sellers": 5,
+      "unique_traders": 8
+     }
+    },
+    "volume_usd": {
+     "m5": "200.356884345",
+     "m15": "550.7691343351",
+     "m30": "1565.8395698191",
+     "h1": "2064.4922713241",
+     "h6": "19747.5534372964",
+     "h24": "43429.1690586754"
+    },
+    "reserve_in_usd": "222242.1831"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  }
+ ]
+}

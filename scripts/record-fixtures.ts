@@ -1,13 +1,20 @@
 /**
- * Records real API responses into test/fixtures/http/ for the offline tests.
+ * Records real API responses for the offline tests. Two sets:
  *
- *   pnpm fixtures:record
+ *   pnpm fixtures:record        -> test/fixtures/http/
  *
  * With COINGECKO_API_KEY set (and COINGECKO_PLAN), it records from the real
  * CoinGecko API. Without a key it falls back to public, keyless sources that
  * return the same JSON shape:
  *   /onchain/*  -> https://api.geckoterminal.com/api/v2/*   (GeckoTerminal public API)
  *   the rest    -> https://api.coingecko.com/api/v3/*       (keyless CoinGecko)
+ *
+ *   pnpm fixtures:record:pro    -> test/fixtures/http-pro/
+ *
+ * Needs a Pro/Analyst key (COINGECKO_PLAN=pro). Records the full "explain"
+ * sequence, including the Analyst-only top_holders and supply_breakdown
+ * calls, for the tokens in PRO_MINTS. The two sets are independent: recording
+ * one never touches the other.
  *
  * Responses are stored exactly as received, except /coins/list, which is
  * ~4 MB and is cut down to the symbols the tests use. Nothing is edited by hand.
@@ -22,7 +29,8 @@ import type { RawCoinListEntry } from "../src/coingecko/types.js";
 import { TokenResolver } from "../src/resolve/resolver.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, "..", "test", "fixtures", "http");
+const proSet = process.argv[2] === "pro";
+const outDir = join(here, "..", "test", "fixtures", proSet ? "http-pro" : "http");
 
 const MINTS = {
   bonk: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
@@ -31,13 +39,30 @@ const MINTS = {
   // Unlisted "PEPE" with an active mint authority.
   pepeMintable: "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
 };
+/**
+ * Tokens for the Pro set, chosen on 4 Dec 2026 for what their data shows:
+ * big wallets the API cannot identify (jup), big wallets CoinGecko's supply
+ * breakdown names (orca, trump), and volume that does not fit the money in
+ * the pools or the number of wallets trading (pepeFake, jordglob, bluai).
+ */
+const PRO_MINTS = {
+  jup: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  orca: "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+  trump: "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+  pepeFake: MINTS.pepeFake,
+  // Unlisted token that was on the trending list on recording day.
+  jordglob: "AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump",
+  // Unlisted token found through pool search: a day's volume from a handful of wallets.
+  bluai: "6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q",
+};
 const KEEP_SYMBOLS = new Set(["pepe", "bonk"]);
-const GAP_MS = 7_000;
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const apiKey = process.env["COINGECKO_API_KEY"]?.trim() || undefined;
 const usableKey = apiKey && !apiKey.startsWith("your-") ? apiKey : undefined;
 const plan = process.env["COINGECKO_PLAN"] === "pro" ? "pro" : "demo";
+// The keyless sources allow only a few calls per minute; a key allows hundreds.
+const GAP_MS = usableKey ? 400 : 7_000;
 
 interface Entry {
   request: string;
@@ -90,12 +115,8 @@ const recordingFetch: typeof fetch = (input) => {
   return run;
 };
 
-async function main(): Promise<void> {
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-  const recordedAt = new Date();
-
-  const client = new CoinGeckoClient({
+function newClient(): CoinGeckoClient {
+  return new CoinGeckoClient({
     plan,
     apiKey: usableKey,
     fetchImpl: recordingFetch,
@@ -104,6 +125,52 @@ async function main(): Promise<void> {
     backoffBaseMs: 15_000,
     maxBackoffMs: 60_000,
   });
+}
+
+/** Full "explain" sequence on the Pro plan, including top_holders and supply_breakdown. */
+async function recordProSet(): Promise<void> {
+  if (!usableKey || plan !== "pro") {
+    throw new Error("fixtures:record:pro needs COINGECKO_API_KEY and COINGECKO_PLAN=pro (top_holders and supply_breakdown are Analyst-plan endpoints).");
+  }
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const recordedAt = new Date();
+  const client = newClient();
+
+  for (const [name, mint] of Object.entries(PRO_MINTS)) {
+    const facts = await fetchTokenFacts(client, mint, () => recordedAt);
+    const turnover = facts.volume24hUsd !== null && facts.liquidityUsd ? (facts.volume24hUsd / facts.liquidityUsd).toFixed(1) : "?";
+    console.log(
+      `${name}: ${facts.name} top10=${facts.top10HolderPct} (${facts.top10Source}) nonCirculating=${facts.nonCirculatingHolders?.count ?? 0} ` +
+        `volume/liquidity=${turnover} wallets=${facts.trades24h?.uniqueTraders24h ?? "?"} gaps=${facts.dataGaps.length}`,
+    );
+    if (facts.dataGaps.length > 0) throw new Error(`incomplete recording for ${mint}: ${facts.dataGaps.join(" | ")}`);
+  }
+
+  writeFileSync(
+    join(outDir, "manifest.json"),
+    `${JSON.stringify(
+      {
+        recordedAt: recordedAt.toISOString(),
+        source: "CoinGecko API (pro plan)",
+        plan,
+        note: "Bodies are stored as received.",
+        mints: PRO_MINTS,
+        entries,
+      },
+      null,
+      1,
+    )}\n`,
+  );
+  console.log(`Recorded ${entries.length} responses to ${outDir}`);
+}
+
+async function main(): Promise<void> {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const recordedAt = new Date();
+
+  const client = newClient();
   const coinIndex = new CoinIndex(() => client.getCoinsList());
   const resolver = new TokenResolver(client, coinIndex, { now: () => recordedAt });
 
@@ -139,7 +206,7 @@ async function main(): Promise<void> {
   console.log(`Recorded ${entries.length} responses to ${outDir}`);
 }
 
-main().catch((err: unknown) => {
+(proSet ? recordProSet() : main()).catch((err: unknown) => {
   console.error(err);
   process.exit(1);
 });
