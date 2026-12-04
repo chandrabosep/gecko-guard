@@ -227,4 +227,65 @@ describe("account linker", () => {
   it("says how long a code lasts", () => {
     expect(new AccountLinker(new MemoryLinkStore()).codeTtlMinutes).toBe(10);
   });
+
+  it("reports the code an account can still use, and stops once it is used, replaced or expired", async () => {
+    const t = clock();
+    const linker = new AccountLinker(new MemoryLinkStore(), { now: t.now, generate: sequence("111111", "222222", "333333") });
+    expect(linker.liveCode("alexa-user-1")).toBeNull();
+
+    const first = linker.issueCode("alexa-user-1");
+    expect(linker.liveCode("alexa-user-1")).toEqual({ code: "111111", expiresAt: first.ok ? first.expiresAt : -1 });
+    expect(linker.liveCode("alexa-user-2")).toBeNull();
+    // Looking does not use the code up or count against the limit on new codes.
+    for (let i = 0; i < 20; i++) linker.liveCode("alexa-user-1");
+    expect(linker.liveCode("alexa-user-1")?.code).toBe("111111");
+
+    linker.issueCode("alexa-user-1");
+    expect(linker.liveCode("alexa-user-1")?.code).toBe("222222");
+    t.advance(10 * MINUTE);
+    expect(linker.liveCode("alexa-user-1")).toBeNull();
+
+    linker.issueCode("alexa-user-1");
+    await linker.redeemCode("333333", 7);
+    expect(linker.liveCode("alexa-user-1")).toBeNull();
+  });
+
+  it("tells listeners about each new link, and only about links that were made", async () => {
+    const linker = new AccountLinker(new MemoryLinkStore(), { generate: sequence("481516") });
+    const seen: Array<{ alexaUserId: string; chatId: number }> = [];
+    linker.onLinked((link) => void seen.push(link));
+    linker.issueCode("alexa-user-1");
+    await linker.redeemCode("000000", 7);
+    await linker.redeemCode("481516", 7);
+    await linker.redeemCode("481516", 7);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(seen).toEqual([{ alexaUserId: "alexa-user-1", chatId: 7 }]);
+  });
+
+  it("a listener that throws or rejects does not fail the link or stop the other listeners", async () => {
+    const linker = new AccountLinker(new MemoryLinkStore(), { generate: sequence("481516") });
+    let reached = 0;
+    linker.onLinked(() => {
+      throw new Error("boom");
+    });
+    linker.onLinked(async () => {
+      throw new Error("async boom");
+    });
+    linker.onLinked(() => void reached++);
+    linker.issueCode("alexa-user-1");
+    expect(await linker.redeemCode("481516", 7)).toEqual({ ok: true });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(reached).toBe(1);
+    expect(await linker.chatFor("alexa-user-1")).toBe(7);
+  });
+
+  it("the link is already stored by the time a listener runs", async () => {
+    const linker = new AccountLinker(new MemoryLinkStore(), { generate: sequence("481516") });
+    const chats: Array<number | null> = [];
+    linker.onLinked(async ({ alexaUserId }) => void chats.push(await linker.chatFor(alexaUserId)));
+    linker.issueCode("alexa-user-1");
+    await linker.redeemCode("481516", 7);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(chats).toEqual([7]);
+  });
 });

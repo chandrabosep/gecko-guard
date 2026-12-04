@@ -256,6 +256,18 @@ describe("linking Alexa from Telegram", () => {
     expect(await linker.chatFor(ALEXA_USER)).toBe(7);
   });
 
+  it("/link tells whoever is listening which Alexa account was linked to which chat; a wrong code tells no one", async () => {
+    const { guard, linker } = linked();
+    const h = harness(guard, { linker });
+    const seen: Array<{ alexaUserId: string; chatId: number }> = [];
+    linker.onLinked((link) => void seen.push(link));
+    linker.issueCode(ALEXA_USER);
+    await h.text("/link 000000");
+    await h.text("/link 481516");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(seen).toEqual([{ alexaUserId: ALEXA_USER, chatId: 7 }]);
+  });
+
   it("accepts the code with a space in the middle, and through a /start deep link", async () => {
     const first = linked();
     first.linker.issueCode(ALEXA_USER);

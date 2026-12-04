@@ -100,6 +100,15 @@ export class PairingCodes {
     return { ok: true, code, expiresAt };
   }
 
+  /** The code an Alexa account was given and can still use, if any. Lets Alexa repeat a code instead of replacing it. */
+  liveFor(alexaUserId: string): { code: string; expiresAt: number } | null {
+    const now = this.now();
+    for (const [code, live] of this.codes) {
+      if (live.alexaUserId === alexaUserId && live.expiresAt > now) return { code, expiresAt: live.expiresAt };
+    }
+    return null;
+  }
+
   /** Uses up a code. Succeeds at most once per code. */
   redeem(code: string, chatId: number): RedeemResult {
     const now = this.now();
