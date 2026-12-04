@@ -1,4 +1,5 @@
 import { InlineKeyboard } from "grammy";
+import type { VoiceTrade } from "../alexa/voice.js";
 import { CoinGeckoError } from "../coingecko/client.js";
 import { TokenNotFoundError } from "../coingecko/tokenFacts.js";
 import { formatAge, formatChangePct, formatCount, formatSharePct, formatUsd, shortAddress } from "../format.js";
@@ -82,7 +83,10 @@ export function helpMessage(): OutMessage {
       "How much money is available to trade it, how many people hold it, whether a few wallets own most of it, " +
       "how long it has been trading, whether its creator can create more or freeze yours, recent buying and " +
       "selling, and whether CoinGecko lists it.\n\n" +
-      "<b>Commands</b>\n/check &lt;token&gt;  check a token\n/help  this message\n\n" +
+      "<b>Commands</b>\n/check &lt;token&gt;  check a token\n/link &lt;code&gt;  connect your Alexa\n/unlink  disconnect Alexa\n/help  this message\n\n" +
+      "<b>Alexa</b>\n" +
+      "Say “Alexa, ask Gecko Guard to link my Telegram”, then send me the code Alexa reads out. " +
+      "After that, the full report for anything you ask Alexa lands here.\n\n" +
       "Buying, selling and your portfolio arrive in the next phase.\n\n" +
       "A green rating is not a promise. Any token can lose value.",
   };
@@ -356,6 +360,109 @@ function splitBlock(block: string, limit: number): string[] {
   }
   if (current !== "") parts.push(current);
   return parts;
+}
+
+// ------------------------------------------------------------------- Alexa
+
+const ALEXA_LINK_PHRASE = "“Alexa, ask Gecko Guard to link my Telegram”";
+
+/** First line of anything that arrives because of a voice request, so it never looks unprompted. */
+export function fromAlexaHeader(what: string): string {
+  return `🎙 <i>You asked Alexa ${esc(what)}</i>`;
+}
+
+export function linkUsageMessage(codeMinutes: number): OutMessage {
+  return {
+    text:
+      "<b>Connect Alexa to this chat</b>\n\n" +
+      `1. Say ${ALEXA_LINK_PHRASE}.\n` +
+      "2. Alexa reads out a 6-digit code.\n" +
+      "3. Send it to me like this: <code>/link 123456</code>\n\n" +
+      `The code works once and lasts ${codeMinutes} minutes.`,
+  };
+}
+
+export function linkedMessage(): OutMessage {
+  return {
+    text:
+      "✅ <b>Alexa is linked to this chat.</b>\n\n" +
+      "When you ask Alexa about a token, the full report arrives here. " +
+      "When you ask Alexa to buy or sell, the request comes here for you to approve.\n\n" +
+      "Alexa can never move your money. If this wasn't you, send /unlink.",
+  };
+}
+
+export function linkFailedMessage(reason: "invalid" | "expired" | "rate_limited"): OutMessage {
+  if (reason === "rate_limited") {
+    return { text: "Too many wrong codes from this chat. Please wait an hour and try again." };
+  }
+  const why = reason === "expired" ? "That code has expired." : "That code isn't valid.";
+  return { text: `${why} Say ${ALEXA_LINK_PHRASE} for a new one. Each code works once.` };
+}
+
+export function linkPrivateOnlyMessage(): OutMessage {
+  return { text: "Please link Alexa from a private chat with me, not from a group." };
+}
+
+export function linkUnavailableMessage(): OutMessage {
+  return { text: "Alexa linking isn't switched on for this bot." };
+}
+
+export function unlinkedMessage(removed: number): OutMessage {
+  return {
+    text:
+      removed > 0
+        ? "Alexa is no longer linked to this chat. Nothing more will be sent here from voice requests."
+        : "No Alexa is linked to this chat.",
+  };
+}
+
+/** A user-stated amount, written exactly (grouped, up to six decimals). */
+function formatAmount(value: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
+
+function tradeAmountText(trade: VoiceTrade): string {
+  const n = formatAmount(trade.amount);
+  const token = esc(trade.tokenDisplay);
+  switch (trade.unit) {
+    case "INR":
+      return `₹${n} of ${token}`;
+    case "USD":
+      return `$${n} of ${token}`;
+    case "USDC":
+      return `${n} USDC of ${token}`;
+    case "SOL":
+      return `${n} SOL of ${token}`;
+    case "TOKEN":
+      return `${n} ${token}`;
+    case "PERCENT":
+      return trade.amount === 100 ? `all of your ${token}` : trade.amount === 50 ? `half of your ${token}` : `${n}% of your ${token}`;
+  }
+}
+
+/**
+ * A trade the user asked Alexa for. It is a request only: Phase 2 replaces the
+ * closing note with the wallet sign link.
+ */
+export function tradeProposalMessage(trade: VoiceTrade): OutMessage {
+  const verb = trade.side === "buy" ? "Buy" : "Sell";
+  const done = trade.side === "buy" ? "bought" : "sold";
+  const keyboard = new InlineKeyboard();
+  const data = callbackData.query(trade.tokenQuery.toLowerCase());
+  if (data) keyboard.text(`Check ${truncate(trade.tokenDisplay, 24)} first`, data);
+  const text =
+    `${fromAlexaHeader(`to ${trade.side}`)}\n\n` +
+    `<b>Trade request: ${verb} ${tradeAmountText(trade)}</b>\n\n` +
+    `Nothing has been ${done}. Alexa only passes the request on and can't move your money.\n\n` +
+    "Approving a trade with your wallet arrives in the next phase. When it does, a sign link will appear here " +
+    "and the trade will only happen after you approve it on your phone.";
+  return data ? { text, keyboard } : { text };
+}
+
+/** A voice lookup that ran past Alexa's time limit and then failed. */
+export function lateProblemMessage(tokenDisplay: string, err: unknown): OutMessage {
+  return { text: `${fromAlexaHeader(`about ${tokenDisplay}`)}\n\n${esc(errorMessage(err))}` };
 }
 
 // ------------------------------------------------------------------ errors
