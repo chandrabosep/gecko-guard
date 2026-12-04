@@ -76,7 +76,7 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
 
   it("has an intent for every handler in the skill, and the built-ins the handlers rely on", () => {
     for (const name of Object.values(INTENTS)) expect(intents.has(name), name).toBe(true);
-    for (const name of ["AMAZON.HelpIntent", "AMAZON.CancelIntent", "AMAZON.StopIntent", "AMAZON.FallbackIntent", "AMAZON.YesIntent", "AMAZON.NoIntent", "AMAZON.NavigateHomeIntent"]) {
+    for (const name of ["AMAZON.HelpIntent", "AMAZON.CancelIntent", "AMAZON.StopIntent", "AMAZON.FallbackIntent", "AMAZON.YesIntent", "AMAZON.NoIntent", "AMAZON.NavigateHomeIntent", "AMAZON.RepeatIntent"]) {
       expect(intents.has(name), name).toBe(true);
     }
     expect(new Set(model.intents.map((i) => i.name)).size).toBe(model.intents.length);
@@ -128,6 +128,12 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(new Set(model.types.map((t) => t.name)).size).toBe(model.types.length);
   });
 
+  it("declares every built-in intent it uses exactly as Amazon names it", () => {
+    const known = ["Cancel", "Help", "Stop", "NavigateHome", "Fallback", "Yes", "No", "Repeat"].map((n) => `AMAZON.${n}Intent`);
+    expect(model.intents.map((i) => i.name).filter((n) => n.startsWith("AMAZON.") && !known.includes(n))).toEqual([]);
+    for (const intent of model.intents.filter((i) => i.name.startsWith("AMAZON."))) expect(intent.slots ?? [], intent.name).toEqual([]);
+  });
+
   it("uses the slots the handlers read: token (TOKEN), amount (AMAZON.NUMBER), currency (CURRENCY), portion (PORTION)", () => {
     const slotsOf = (name: string) => Object.fromEntries((intents.get(name)?.slots ?? []).map((s) => [s.name, s.type]));
     expect(slotsOf(INTENTS.ask)).toEqual({ token: "TOKEN" });
@@ -135,6 +141,8 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(slotsOf(INTENTS.sell)).toEqual({ amount: "AMAZON.NUMBER", currency: "CURRENCY", portion: "PORTION", token: "TOKEN" });
     expect(slotsOf(INTENTS.portfolio)).toEqual({});
     expect(slotsOf(INTENTS.link)).toEqual({});
+    expect(slotsOf(INTENTS.repeatCode)).toEqual({});
+    expect(slotsOf(INTENTS.sendReport)).toEqual({ token: "TOKEN" });
   });
 
   it("does not use AMAZON.SearchQuery, which cannot share an utterance with another slot", () => {
@@ -172,6 +180,58 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(intents.get(INTENTS.link)?.samples).toContain("link my telegram");
   });
 
+  it("AskTokenIntent covers the ways people actually asked, with and without the word token", () => {
+    const ask = intents.get(INTENTS.ask)?.samples ?? [];
+    for (const sample of [
+      "what do you think about {token}",
+      "what do you think about {token} token",
+      "what about {token}",
+      "tell me about {token} token",
+      "how is {token} doing",
+      "check {token}",
+      "{token} token",
+      "{token}",
+      "is {token} a scam",
+      "is {token} legit",
+      "should i buy {token}",
+    ]) {
+      expect(ask, sample).toContain(sample);
+    }
+    expect(ask.length).toBeGreaterThanOrEqual(60);
+  });
+
+  it("'should i buy' asks for an opinion: it is not a buy order", () => {
+    const buy = intents.get(INTENTS.buy)?.samples ?? [];
+    const sell = intents.get(INTENTS.sell)?.samples ?? [];
+    expect([...buy, ...sell].filter((s) => /\bshould\b/.test(s))).toEqual([]);
+    expect((intents.get(INTENTS.ask)?.samples ?? []).filter((s) => s.startsWith("should i ")).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("SendReportIntent covers sending the last report, a named one, and saying the account is now linked", () => {
+    const send = intents.get(INTENTS.sendReport)?.samples ?? [];
+    for (const sample of [
+      "send the report to my telegram",
+      "send it to my phone",
+      "send the {token} report to my telegram",
+      "i have linked telegram send the report",
+      "i have connected to gecko guard in telegram send the {token} report to my telegram",
+      "to send the report to my telegram",
+    ]) {
+      expect(send, sample).toContain(sample);
+    }
+    // Most ways of saying it need no token: the skill uses the last one discussed.
+    expect(send.filter((s) => !s.includes("{token}")).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("the pairing code can be asked for again in plain words, and 'repeat' has extra phrasings", () => {
+    const code = intents.get(INTENTS.repeatCode)?.samples ?? [];
+    for (const sample of ["what's the code", "what was the code", "repeat the code"]) expect(code, sample).toContain(sample);
+    expect(intents.get("AMAZON.RepeatIntent")?.samples).toContain("say that again");
+    // Asking for the code again must not be mistaken for asking for a new one.
+    const link = new Set(intents.get(INTENTS.link)?.samples ?? []);
+    expect(code.filter((s) => link.has(s))).toEqual([]);
+  });
+
   it("slot values have unique ids, and no two values of a type share a spoken form", () => {
     const problems: string[] = [];
     for (const type of model.types) {
@@ -198,6 +258,10 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     const token = types.get("TOKEN");
     const ids = token?.values.map((v) => v.id) ?? [];
     for (const id of ["BONK", "WIF", "JUP", "PEPE", "POPCAT", "RAY", "JTO", "PYTH", "USDC", "SOL", "TRUMP"]) expect(ids, id).toContain(id);
+    for (const id of ["PENGU", "GRASS", "FARTCOIN", "PNUT", "GOAT", "MEW", "BOME", "ME", "DRIFT", "KMNO", "ORCA", "TNSR", "RENDER", "HNT", "W", "ZEUS", "CLOUD", "SEND", "AI16Z", "GRIFFAIN"]) {
+      expect(ids, id).toContain(id);
+    }
+    expect(ids.length).toBeGreaterThanOrEqual(80);
     const forms = (id: string) => {
       const value = token?.values.find((v) => v.id === id);
       return [value?.name.value, ...(value?.name.synonyms ?? [])];
@@ -205,6 +269,14 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(forms("BONK")).toContain("bonk coin");
     expect(forms("WIF")).toContain("dog wif hat");
     expect(forms("USDC")).toContain("u. s. d. c.");
+    expect(forms("PENGU")).toEqual(expect.arrayContaining(["pengu", "pudgy penguins", "pengu token"]));
+    expect(forms("GRASS")).toEqual(expect.arrayContaining(["grass", "grass token"]));
+    expect(forms("AI16Z")).toContain("ai sixteen z");
+  });
+
+  it("no TOKEN value is a bare word that also starts a command, which would pull commands into the slot", () => {
+    const forms = (types.get("TOKEN")?.values ?? []).flatMap((v) => [v.name.value, ...(v.name.synonyms ?? [])]);
+    for (const word of ["send", "me", "buy", "sell", "link", "repeat", "check", "report", "code", "telegram"]) expect(forms, word).not.toContain(word);
   });
 
   it("CURRENCY covers rupees, dollars, USDC and SOL with the ids the handlers map", () => {

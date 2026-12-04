@@ -32,6 +32,19 @@
           "samples": []
         },
         {
+          "name": "AMAZON.RepeatIntent",
+          "samples": [
+            "say that again",
+            "say it again",
+            "repeat that",
+            "can you repeat that",
+            "what did you say",
+            "tell me again",
+            "one more time",
+            "come again"
+          ]
+        },
+        {
           "name": "AskTokenIntent",
           "slots": [
             {
@@ -61,6 +74,86 @@
             "what do you think about {token}",
             "should i buy {token}",
             "can i trust {token}",
+            "is {token} token safe",
+            "is {token} coin safe",
+            "is the {token} token safe",
+            "is {token} safe to invest in",
+            "is it safe to buy {token}",
+            "is {token} a scam token",
+            "is {token} a rug pull",
+            "is {token} a honeypot",
+            "is {token} legit or a scam",
+            "is {token} token legit",
+            "is {token} real",
+            "is {token} trustworthy",
+            "is {token} dangerous",
+            "is {token} okay",
+            "is {token} good",
+            "is {token} any good",
+            "is {token} a good buy",
+            "is {token} a good investment",
+            "is {token} worth buying",
+            "if {token} is a scam",
+            "if {token} is legit",
+            "whether {token} is a scam",
+            "do you think {token} is safe",
+            "how safe is {token} token",
+            "how risky is {token} token",
+            "how is {token} doing",
+            "how's {token} doing",
+            "how is {token}",
+            "how is {token} token doing",
+            "how does {token} look",
+            "how about {token}",
+            "what about {token}",
+            "what about {token} token",
+            "and {token}",
+            "tell me about {token} token",
+            "tell me about the {token} token",
+            "tell me more about {token}",
+            "to tell me about {token}",
+            "about {token} token",
+            "about the {token} token",
+            "what is {token} token",
+            "what's the {token} token",
+            "what do you think about {token} token",
+            "what do you think of {token} token",
+            "what do you think about the {token} token",
+            "what do think about {token}",
+            "what do think about {token} token",
+            "what you think about {token}",
+            "what it thinks about {token}",
+            "what are your thoughts on {token}",
+            "your thoughts on {token}",
+            "thoughts on {token}",
+            "what's your take on {token}",
+            "what do you know about {token}",
+            "what can you tell me about {token}",
+            "what's the risk of {token}",
+            "what is the risk of {token}",
+            "check {token} token",
+            "check the {token} token",
+            "check on {token}",
+            "check out {token}",
+            "check {token} for me",
+            "to check {token} token",
+            "to check on {token}",
+            "look up {token} token",
+            "look into {token}",
+            "analyze {token}",
+            "rate {token}",
+            "review {token}",
+            "info on {token}",
+            "information about {token}",
+            "give me a report on {token}",
+            "should i buy {token} token",
+            "should i buy some {token}",
+            "should i invest in {token}",
+            "should i get {token}",
+            "can i buy {token}",
+            "can i trust {token} token",
+            "{token} token",
+            "{token} coin",
             "{token}"
           ]
         },
@@ -178,6 +271,105 @@
             "give me a code",
             "set up telegram"
           ]
+        },
+        {
+          "name": "SendReportIntent",
+          "slots": [
+            {
+              "name": "token",
+              "type": "TOKEN"
+            }
+          ],
+          "samples": [
+            "send the report to my telegram",
+            "send the report to telegram",
+            "send the report to my phone",
+            "send the report",
+            "send the full report",
+            "send the full report to my telegram",
+            "send the full report to my phone",
+            "send me the report",
+            "send me the full report",
+            "send it to my telegram",
+            "send it to telegram",
+            "send it to my phone",
+            "send that to my telegram",
+            "send that to my phone",
+            "send it",
+            "send the {token} report to my telegram",
+            "send the {token} report to telegram",
+            "send the {token} report to my phone",
+            "send the {token} report",
+            "send me the {token} report",
+            "send {token} report to my telegram",
+            "send the report for {token} to my telegram",
+            "send the report on {token} to my telegram",
+            "send the report for {token}",
+            "send the full {token} report to my telegram",
+            "send the full report for {token} to my telegram",
+            "send {token} to my telegram",
+            "send {token} to my phone",
+            "to send the report to my telegram",
+            "to send the report to my phone",
+            "to send it to my telegram",
+            "to send it to my phone",
+            "to send me the report",
+            "to send the {token} report to my telegram",
+            "to send the {token} report to my phone",
+            "to send me the {token} report",
+            "can you send the report to my telegram",
+            "can you send the {token} report to my telegram",
+            "please send the report to my telegram",
+            "share the report on telegram",
+            "share the {token} report on telegram",
+            "give me the full report",
+            "give me the full {token} report",
+            "i want the full report",
+            "i want the full {token} report",
+            "i have linked telegram send the report",
+            "i have linked my telegram send the report",
+            "i have linked telegram send the {token} report",
+            "i have linked my telegram send the {token} report",
+            "i linked my telegram send the report",
+            "i linked my telegram send the {token} report",
+            "i have connected telegram send the report",
+            "i have connected my telegram send the report",
+            "i have connected my telegram send the {token} report",
+            "i have connected to gecko guard in telegram send the report to my telegram",
+            "i have connected to gecko guard in telegram send the {token} report to my telegram",
+            "i have linked my telegram",
+            "i linked my telegram",
+            "i have connected my telegram",
+            "my telegram is linked",
+            "telegram is linked",
+            "i sent the code",
+            "i have sent the code",
+            "i entered the code"
+          ]
+        },
+        {
+          "name": "RepeatCodeIntent",
+          "slots": [],
+          "samples": [
+            "what's the code",
+            "what is the code",
+            "what was the code",
+            "what's my code",
+            "what is my code",
+            "what was my code",
+            "what's the pairing code",
+            "what is the pairing code",
+            "repeat the code",
+            "to repeat the code",
+            "say the code again",
+            "read the code again",
+            "tell me the code again",
+            "give me the code again",
+            "the code again",
+            "i missed the code",
+            "i didn't get the code",
+            "i forgot the code"
+          ]
         }
       ],
       "types": [
@@ -204,7 +396,10 @@
                   "dog wif hat",
                   "dog with hat",
                   "dog with a hat",
-                  "wif coin"
+                  "wif coin",
+                  "wif token",
+                  "dogwifhat coin",
+                  "dogwifhat token"
                 ]
               }
             },
@@ -215,7 +410,9 @@
                 "synonyms": [
                   "jup",
                   "jupiter token",
-                  "jupiter exchange"
+                  "jupiter exchange",
+                  "jup token",
+                  "jupiter coin"
                 ]
               }
             },
@@ -236,7 +433,9 @@
                 "value": "popcat",
                 "synonyms": [
                   "pop cat",
-                  "pop cat coin"
+                  "pop cat coin",
+                  "popcat coin",
+                  "popcat token"
                 ]
               }
             },
@@ -246,7 +445,9 @@
                 "value": "raydium",
                 "synonyms": [
                   "ray",
-                  "raydium token"
+                  "raydium token",
+                  "ray token",
+                  "raydium coin"
                 ]
               }
             },
@@ -256,7 +457,8 @@
                 "value": "jito",
                 "synonyms": [
                   "j. t. o.",
-                  "jito token"
+                  "jito token",
+                  "jito coin"
                 ]
               }
             },
@@ -266,7 +468,8 @@
                 "value": "pyth",
                 "synonyms": [
                   "pyth network",
-                  "pyth token"
+                  "pyth token",
+                  "pyth coin"
                 ]
               }
             },
@@ -327,7 +530,9 @@
               "name": {
                 "value": "fartcoin",
                 "synonyms": [
-                  "fart coin"
+                  "fart coin",
+                  "fartcoin token",
+                  "fart coin token"
                 ]
               }
             },
@@ -338,7 +543,11 @@
                 "synonyms": [
                   "pudgy penguins",
                   "pudgy penguin",
-                  "penguin coin"
+                  "penguin coin",
+                  "pengu token",
+                  "pengu coin",
+                  "pudgy penguins token",
+                  "pudgy penguins coin"
                 ]
               }
             },
@@ -348,7 +557,9 @@
                 "value": "mew",
                 "synonyms": [
                   "mew coin",
-                  "cat in a dogs world"
+                  "cat in a dogs world",
+                  "mew token",
+                  "cat in a dog's world"
                 ]
               }
             },
@@ -358,7 +569,10 @@
                 "value": "book of meme",
                 "synonyms": [
                   "bome",
-                  "book of memes"
+                  "book of memes",
+                  "bome token",
+                  "bome coin",
+                  "book of meme coin"
                 ]
               }
             },
@@ -367,7 +581,8 @@
               "name": {
                 "value": "orca",
                 "synonyms": [
-                  "orca token"
+                  "orca token",
+                  "orca coin"
                 ]
               }
             },
@@ -377,7 +592,9 @@
                 "value": "render",
                 "synonyms": [
                   "render token",
-                  "render network"
+                  "render network",
+                  "render coin",
+                  "r. n. d. r."
                 ]
               }
             },
@@ -387,7 +604,9 @@
                 "value": "helium",
                 "synonyms": [
                   "h. n. t.",
-                  "helium token"
+                  "helium token",
+                  "helium coin",
+                  "helium network token"
                 ]
               }
             },
@@ -396,7 +615,9 @@
               "name": {
                 "value": "wormhole",
                 "synonyms": [
-                  "wormhole token"
+                  "wormhole token",
+                  "wormhole coin",
+                  "w. token"
                 ]
               }
             },
@@ -406,7 +627,9 @@
                 "value": "moo deng",
                 "synonyms": [
                   "moodeng",
-                  "moo deng coin"
+                  "moo deng coin",
+                  "moo deng token",
+                  "moodeng coin"
                 ]
               }
             },
@@ -416,7 +639,9 @@
                 "value": "goatseus maximus",
                 "synonyms": [
                   "goat",
-                  "goat coin"
+                  "goat coin",
+                  "goat token",
+                  "goatseus"
                 ]
               }
             },
@@ -427,7 +652,10 @@
                 "synonyms": [
                   "peanut",
                   "pnut",
-                  "peanut coin"
+                  "peanut coin",
+                  "peanut token",
+                  "pnut coin",
+                  "pnut token"
                 ]
               }
             },
@@ -447,7 +675,8 @@
                 "value": "drift",
                 "synonyms": [
                   "drift protocol",
-                  "drift token"
+                  "drift token",
+                  "drift coin"
                 ]
               }
             },
@@ -457,7 +686,9 @@
                 "value": "kamino",
                 "synonyms": [
                   "k. m. n. o.",
-                  "kamino finance"
+                  "kamino finance",
+                  "kamino token",
+                  "kamino coin"
                 ]
               }
             },
@@ -478,7 +709,9 @@
                 "value": "gigachad",
                 "synonyms": [
                   "giga",
-                  "giga chad"
+                  "giga chad",
+                  "giga coin",
+                  "gigachad coin"
                 ]
               }
             },
@@ -506,7 +739,8 @@
               "name": {
                 "value": "ponke",
                 "synonyms": [
-                  "ponke coin"
+                  "ponke coin",
+                  "ponke token"
                 ]
               }
             },
@@ -525,6 +759,659 @@
                 "value": "michi",
                 "synonyms": [
                   "michi coin"
+                ]
+              }
+            },
+            {
+              "id": "GRASS",
+              "name": {
+                "value": "grass",
+                "synonyms": [
+                  "grass token",
+                  "grass coin",
+                  "get grass"
+                ]
+              }
+            },
+            {
+              "id": "AI16Z",
+              "name": {
+                "value": "a. i. sixteen z.",
+                "synonyms": [
+                  "ai sixteen z",
+                  "ai sixteen z token",
+                  "a. i. sixteen z. token"
+                ]
+              }
+            },
+            {
+              "id": "ELIZAOS",
+              "name": {
+                "value": "eliza o. s.",
+                "synonyms": [
+                  "eliza os",
+                  "eliza",
+                  "eliza token"
+                ]
+              }
+            },
+            {
+              "id": "GRIFFAIN",
+              "name": {
+                "value": "griffain",
+                "synonyms": [
+                  "griffin",
+                  "griffain token",
+                  "griffain coin",
+                  "griffin a. i."
+                ]
+              }
+            },
+            {
+              "id": "TNSR",
+              "name": {
+                "value": "tensor",
+                "synonyms": [
+                  "tensor token",
+                  "tensor coin",
+                  "t. n. s. r."
+                ]
+              }
+            },
+            {
+              "id": "ME",
+              "name": {
+                "value": "magic eden",
+                "synonyms": [
+                  "magic eden token",
+                  "magic eden coin",
+                  "m. e. token"
+                ]
+              }
+            },
+            {
+              "id": "ZEUS",
+              "name": {
+                "value": "zeus",
+                "synonyms": [
+                  "zeus network",
+                  "zeus token",
+                  "zeus coin"
+                ]
+              }
+            },
+            {
+              "id": "CLOUD",
+              "name": {
+                "value": "cloud",
+                "synonyms": [
+                  "cloud token",
+                  "cloud coin",
+                  "sanctum",
+                  "sanctum cloud",
+                  "sanctum token"
+                ]
+              }
+            },
+            {
+              "id": "SEND",
+              "name": {
+                "value": "send coin",
+                "synonyms": [
+                  "sendcoin",
+                  "send token"
+                ]
+              }
+            },
+            {
+              "id": "JLP",
+              "name": {
+                "value": "jupiter perps",
+                "synonyms": [
+                  "j. l. p.",
+                  "jupiter perps token",
+                  "jupiter l. p."
+                ]
+              }
+            },
+            {
+              "id": "JUPSOL",
+              "name": {
+                "value": "jupiter staked sol",
+                "synonyms": [
+                  "jup sol",
+                  "jupiter sol"
+                ]
+              }
+            },
+            {
+              "id": "JITOSOL",
+              "name": {
+                "value": "jito sol",
+                "synonyms": [
+                  "jito staked sol",
+                  "jito s. o. l."
+                ]
+              }
+            },
+            {
+              "id": "MSOL",
+              "name": {
+                "value": "marinade sol",
+                "synonyms": [
+                  "m. sol",
+                  "marinade staked sol"
+                ]
+              }
+            },
+            {
+              "id": "MNDE",
+              "name": {
+                "value": "marinade",
+                "synonyms": [
+                  "marinade token",
+                  "m. n. d. e."
+                ]
+              }
+            },
+            {
+              "id": "IO",
+              "name": {
+                "value": "io net",
+                "synonyms": [
+                  "i. o. net",
+                  "io dot net",
+                  "i. o. token"
+                ]
+              }
+            },
+            {
+              "id": "NOS",
+              "name": {
+                "value": "nosana",
+                "synonyms": [
+                  "nosana token",
+                  "n. o. s."
+                ]
+              }
+            },
+            {
+              "id": "ACT",
+              "name": {
+                "value": "act one",
+                "synonyms": [
+                  "act",
+                  "act token",
+                  "the a. i. prophecy"
+                ]
+              }
+            },
+            {
+              "id": "CHILLGUY",
+              "name": {
+                "value": "chill guy",
+                "synonyms": [
+                  "chillguy",
+                  "just a chill guy",
+                  "chill guy coin",
+                  "chill guy token"
+                ]
+              }
+            },
+            {
+              "id": "ZEREBRO",
+              "name": {
+                "value": "zerebro",
+                "synonyms": [
+                  "zerebro token",
+                  "zerebro coin"
+                ]
+              }
+            },
+            {
+              "id": "SWARMS",
+              "name": {
+                "value": "swarms",
+                "synonyms": [
+                  "swarms token",
+                  "swarms coin"
+                ]
+              }
+            },
+            {
+              "id": "ARC",
+              "name": {
+                "value": "arc",
+                "synonyms": [
+                  "arc token",
+                  "a. i. rig complex"
+                ]
+              }
+            },
+            {
+              "id": "ALCH",
+              "name": {
+                "value": "alchemist a. i.",
+                "synonyms": [
+                  "alch",
+                  "alchemist",
+                  "alchemist token"
+                ]
+              }
+            },
+            {
+              "id": "USELESS",
+              "name": {
+                "value": "useless",
+                "synonyms": [
+                  "useless coin",
+                  "useless token"
+                ]
+              }
+            },
+            {
+              "id": "TROLL",
+              "name": {
+                "value": "troll",
+                "synonyms": [
+                  "troll coin",
+                  "troll token"
+                ]
+              }
+            },
+            {
+              "id": "SPX",
+              "name": {
+                "value": "s. p. x.",
+                "synonyms": [
+                  "spx",
+                  "s. p. x. sixty nine hundred",
+                  "spx sixty nine hundred"
+                ]
+              }
+            },
+            {
+              "id": "MOTHER",
+              "name": {
+                "value": "mother iggy",
+                "synonyms": [
+                  "mother",
+                  "mother coin"
+                ]
+              }
+            },
+            {
+              "id": "BILLY",
+              "name": {
+                "value": "billy",
+                "synonyms": [
+                  "billy coin",
+                  "billy the dog"
+                ]
+              }
+            },
+            {
+              "id": "FWOG",
+              "name": {
+                "value": "fwog",
+                "synonyms": [
+                  "fwog coin",
+                  "fwog token"
+                ]
+              }
+            },
+            {
+              "id": "MUMU",
+              "name": {
+                "value": "mumu the bull",
+                "synonyms": [
+                  "mumu",
+                  "mumu coin"
+                ]
+              }
+            },
+            {
+              "id": "LOCKIN",
+              "name": {
+                "value": "lock in",
+                "synonyms": [
+                  "lockin",
+                  "lock in coin"
+                ]
+              }
+            },
+            {
+              "id": "SIGMA",
+              "name": {
+                "value": "sigma",
+                "synonyms": [
+                  "sigma coin"
+                ]
+              }
+            },
+            {
+              "id": "AURA",
+              "name": {
+                "value": "aura",
+                "synonyms": [
+                  "aura coin",
+                  "aura token"
+                ]
+              }
+            },
+            {
+              "id": "DADDY",
+              "name": {
+                "value": "daddy tate",
+                "synonyms": [
+                  "daddy",
+                  "daddy coin"
+                ]
+              }
+            },
+            {
+              "id": "VINE",
+              "name": {
+                "value": "vine",
+                "synonyms": [
+                  "vine coin",
+                  "vine token"
+                ]
+              }
+            },
+            {
+              "id": "MANEKI",
+              "name": {
+                "value": "maneki",
+                "synonyms": [
+                  "maneki coin",
+                  "maneki neko"
+                ]
+              }
+            },
+            {
+              "id": "PIPPIN",
+              "name": {
+                "value": "pippin",
+                "synonyms": [
+                  "pippin coin",
+                  "pippin token"
+                ]
+              }
+            },
+            {
+              "id": "UFD",
+              "name": {
+                "value": "unicorn fart dust",
+                "synonyms": [
+                  "u. f. d."
+                ]
+              }
+            },
+            {
+              "id": "HOUSE",
+              "name": {
+                "value": "housecoin",
+                "synonyms": [
+                  "house coin"
+                ]
+              }
+            },
+            {
+              "id": "LAUNCHCOIN",
+              "name": {
+                "value": "launch coin",
+                "synonyms": [
+                  "launchcoin",
+                  "launch coin on believe"
+                ]
+              }
+            },
+            {
+              "id": "JELLYJELLY",
+              "name": {
+                "value": "jelly jelly",
+                "synonyms": [
+                  "jellyjelly",
+                  "jelly my jelly",
+                  "jelly coin"
+                ]
+              }
+            },
+            {
+              "id": "YZY",
+              "name": {
+                "value": "yzy",
+                "synonyms": [
+                  "y. z. y.",
+                  "yeezy money",
+                  "yeezy coin"
+                ]
+              }
+            },
+            {
+              "id": "DOOD",
+              "name": {
+                "value": "doodles",
+                "synonyms": [
+                  "dood",
+                  "doodles token"
+                ]
+              }
+            },
+            {
+              "id": "LAYER",
+              "name": {
+                "value": "solayer",
+                "synonyms": [
+                  "layer",
+                  "solayer token"
+                ]
+              }
+            },
+            {
+              "id": "HONEY",
+              "name": {
+                "value": "hivemapper",
+                "synonyms": [
+                  "honey",
+                  "honey token",
+                  "hivemapper token"
+                ]
+              }
+            },
+            {
+              "id": "MOBILE",
+              "name": {
+                "value": "helium mobile",
+                "synonyms": [
+                  "mobile token"
+                ]
+              }
+            },
+            {
+              "id": "PRCL",
+              "name": {
+                "value": "parcl",
+                "synonyms": [
+                  "parcl token",
+                  "p. r. c. l."
+                ]
+              }
+            },
+            {
+              "id": "SHDW",
+              "name": {
+                "value": "shadow",
+                "synonyms": [
+                  "shadow token",
+                  "s. h. d. w."
+                ]
+              }
+            },
+            {
+              "id": "MPLX",
+              "name": {
+                "value": "metaplex",
+                "synonyms": [
+                  "metaplex token",
+                  "m. p. l. x."
+                ]
+              }
+            },
+            {
+              "id": "GMT",
+              "name": {
+                "value": "stepn",
+                "synonyms": [
+                  "step n",
+                  "g. m. t.",
+                  "green metaverse token"
+                ]
+              }
+            },
+            {
+              "id": "ATLAS",
+              "name": {
+                "value": "star atlas",
+                "synonyms": [
+                  "atlas",
+                  "star atlas token"
+                ]
+              }
+            },
+            {
+              "id": "ZBCN",
+              "name": {
+                "value": "zebec",
+                "synonyms": [
+                  "zebec network",
+                  "z. b. c. n."
+                ]
+              }
+            },
+            {
+              "id": "SONIC",
+              "name": {
+                "value": "sonic s. v. m.",
+                "synonyms": [
+                  "sonic",
+                  "sonic token"
+                ]
+              }
+            },
+            {
+              "id": "FRAG",
+              "name": {
+                "value": "fragmetric",
+                "synonyms": [
+                  "frag",
+                  "fragmetric token"
+                ]
+              }
+            },
+            {
+              "id": "HUMA",
+              "name": {
+                "value": "huma",
+                "synonyms": [
+                  "huma finance",
+                  "huma token"
+                ]
+              }
+            },
+            {
+              "id": "MET",
+              "name": {
+                "value": "meteora",
+                "synonyms": [
+                  "meteora token",
+                  "m. e. t."
+                ]
+              }
+            },
+            {
+              "id": "ORE",
+              "name": {
+                "value": "ore",
+                "synonyms": [
+                  "ore token",
+                  "ore coin"
+                ]
+              }
+            },
+            {
+              "id": "SKR",
+              "name": {
+                "value": "seeker",
+                "synonyms": [
+                  "seeker token",
+                  "solana seeker",
+                  "s. k. r."
+                ]
+              }
+            },
+            {
+              "id": "2Z",
+              "name": {
+                "value": "double zero",
+                "synonyms": [
+                  "doublezero",
+                  "double zero token",
+                  "two z."
+                ]
+              }
+            },
+            {
+              "id": "WET",
+              "name": {
+                "value": "humidifi",
+                "synonyms": [
+                  "wet",
+                  "wet token",
+                  "humidi fi"
+                ]
+              }
+            },
+            {
+              "id": "DBR",
+              "name": {
+                "value": "debridge",
+                "synonyms": [
+                  "de bridge",
+                  "debridge token",
+                  "d. b. r."
+                ]
+              }
+            },
+            {
+              "id": "WLFI",
+              "name": {
+                "value": "world liberty financial",
+                "synonyms": [
+                  "world liberty",
+                  "w. l. f. i."
+                ]
+              }
+            },
+            {
+              "id": "PYUSD",
+              "name": {
+                "value": "paypal usd",
+                "synonyms": [
+                  "paypal dollar",
+                  "pay pal u. s. d.",
+                  "p. y. u. s. d."
+                ]
+              }
+            },
+            {
+              "id": "WBTC",
+              "name": {
+                "value": "wrapped bitcoin",
+                "synonyms": [
+                  "w. b. t. c.",
+                  "wrapped b. t. c."
                 ]
               }
             }

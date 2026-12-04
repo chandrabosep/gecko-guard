@@ -241,6 +241,18 @@ describe("token names Alexa heard but did not recognise", () => {
     expect(tokenFromSpeech("moo deng")).toEqual({ queries: ["moo deng", "moodeng"], spoken: "moo deng", display: "moo deng" });
   });
 
+  it("drops the word token or coin whether it comes after the name or before it", () => {
+    expect(tokenFromSpeech("grass token")).toEqual({ queries: ["grass", "grasstoken"], spoken: "grass", display: "GRASS" });
+    expect(tokenFromSpeech("pengu coin")?.spoken).toBe("pengu");
+    expect(tokenFromSpeech("token grass")).toEqual({ queries: ["grass", "tokengrass"], spoken: "grass", display: "GRASS" });
+    expect(tokenFromSpeech("the coin called bonk")).toEqual({ queries: ["bonk"], spoken: "bonk", display: "BONK" });
+    // "coin base" may be one name: the stripped form goes first, the joined form is still tried.
+    expect(tokenFromSpeech("coin base")?.queries).toEqual(["base", "coinbase"]);
+    // A name that merely starts with those letters is left alone.
+    expect(tokenFromSpeech("tokenfi")?.queries).toEqual(["tokenfi"]);
+    expect(tokenFromSpeech("coinye")?.queries).toEqual(["coinye"]);
+  });
+
   it("refuses empty or absurdly long input", () => {
     expect(tokenFromSpeech("   ")).toBeNull();
     expect(tokenFromSpeech("coin")).not.toBeNull();

@@ -65,15 +65,45 @@ function fakePhone() {
   return { phone, reports, notFound, problems, trades };
 }
 
-async function setup(options: { linked?: boolean; lookup?: (query: string) => Promise<LookupResult>; deps?: Partial<AlexaSkillDeps> } = {}) {
+interface SetupOptions {
+  linked?: boolean;
+  lookup?: (query: string) => Promise<LookupResult>;
+  deps?: Partial<AlexaSkillDeps>;
+  /** One clock for the skill and the pairing codes, so a test can let time pass. */
+  now?: () => number;
+  /** Pairing codes to hand out, in order. The last one repeats. */
+  codes?: string[];
+}
+
+async function setup(options: SetupOptions = {}) {
   const store = new MemoryLinkStore();
   if (options.linked) await store.link({ alexaUserId: TEST_USER_ID, chatId: CHAT_ID, linkedAt: "2026-12-04T16:00:00.000Z" });
-  const linker = new AccountLinker(store, { generate: () => "481516" });
+  const codes = options.codes ?? ["481516"];
+  let issued = 0;
+  const linker = new AccountLinker(store, {
+    generate: () => codes[Math.min(issued++, codes.length - 1)] ?? "481516",
+    ...(options.now ? { now: options.now } : {}),
+  });
   const guard = fakeGuard(options.lookup ?? (async () => found()));
   const phone = fakePhone();
-  const skill = createAlexaSkill({ guard, linker, phone: phone.phone, botUsername: "gecko_guard_test_bot", ...options.deps });
+  const skill = createAlexaSkill({
+    guard,
+    linker,
+    phone: phone.phone,
+    botUsername: "gecko_guard_test_bot",
+    ...(options.now ? { now: options.now } : {}),
+    ...options.deps,
+  });
   return { skill, guard, linker, store, ...phone };
 }
+
+function testClock(start = 1_800_000_000_000) {
+  let now = start;
+  return { now: () => now, advance: (ms: number) => (now += ms) };
+}
+
+const MINUTE = 60_000;
+const notFound = async (query: string): Promise<LookupResult> => ({ kind: "not_found", query, otherChainCount: 0, notes: [] });
 
 describe("launch, help and housekeeping", () => {
   it("LaunchRequest welcomes, suggests linking when unlinked, and keeps listening", async () => {
@@ -110,17 +140,28 @@ describe("launch, help and housekeeping", () => {
     expect(reply.attributes).toEqual({});
   });
 
-  it("fallback explains what to say and keeps listening", async () => {
+  it("fallback gives a short hint and keeps listening, in a conversation and on a first request", async () => {
     const { skill } = await setup();
-    const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent"));
-    expect(reply.text).toContain("I didn't catch that");
-    expect(reply.ended).toBe(false);
+    for (const newSession of [false, true]) {
+      const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { newSession }));
+      expect(reply.text).toBe("Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram.");
+      expect(reply.ended).toBe(false);
+      expect(reply.reprompt).not.toBe("");
+    }
+  });
+
+  it("fallback leaves what the session remembers alone", async () => {
+    const { skill } = await setup({ linked: true });
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { attributes: asked.attributes }));
+    expect(reply.attributes).toEqual(asked.attributes);
   });
 
   it("an intent with no handler gets the same guidance instead of an error", async () => {
     const { skill } = await setup();
     const reply = await invoke(skill, intentRequest("SomeIntentAddedLater"));
     expect(reply.text).toContain("I didn't catch that");
+    expect(reply.ended).toBe(false);
   });
 
   it("SessionEndedRequest is answered with an empty response", async () => {
@@ -359,7 +400,16 @@ describe("linking", () => {
     expect(reply.text).toContain("It works once, for 10 minutes.");
     expect(reply.card?.content).toContain("/link 481516");
     expect(reply.card?.content).toContain("@gecko_guard_test_bot");
-    expect(reply.ended).toBe(true);
+  });
+
+  it("keeps listening after the code, even on a one-shot request, so the user can ask for it again", async () => {
+    const { skill } = await setup();
+    for (const newSession of [true, false]) {
+      const reply = await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession }));
+      expect(reply.ended).toBe(false);
+      expect(reply.reprompt).toContain("say: what's the code");
+      expect(reply.attributes["lastWasCode"]).toBe(true);
+    }
   });
 
   it("the spoken code links the account once it is sent to the bot", async () => {
@@ -392,7 +442,7 @@ describe("buy and sell by voice", () => {
     const { skill, trades } = await setup();
     const reply = await invoke(skill, intentRequest("BuyIntent", buySlots));
     expect(reply.text).toBe("To buy or sell by voice, link your Telegram first. Say: link my telegram.");
-    expect(reply.attributes).toEqual({});
+    expect(reply.attributes).not.toHaveProperty("pendingTrade");
     expect(trades).toEqual([]);
   });
 
@@ -402,9 +452,7 @@ describe("buy and sell by voice", () => {
     expect(reply.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
     expect(reply.ended).toBe(false);
     expect(reply.reprompt).toContain("Say yes to send it to your phone, or no to cancel.");
-    expect(reply.attributes).toEqual({
-      pendingTrade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" },
-    });
+    expect(reply.attributes["pendingTrade"]).toEqual({ side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" });
     expect(trades).toEqual([]);
   });
 
@@ -415,7 +463,7 @@ describe("buy and sell by voice", () => {
     expect(trades).toEqual([{ chatId: CHAT_ID, trade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" } }]);
     expect(reply.text).toContain("I've sent it to your Telegram.");
     expect(reply.text).toContain("nothing has been bought");
-    expect(reply.attributes).toEqual({});
+    expect(reply.attributes).not.toHaveProperty("pendingTrade");
     // Voice never touches the trading path: no lookup, no execution, just the message.
     expect(guard.queries).toEqual([]);
   });
@@ -434,7 +482,7 @@ describe("buy and sell by voice", () => {
     const asked = await invoke(skill, intentRequest("BuyIntent", buySlots));
     const reply = await invoke(skill, intentRequest("AMAZON.NoIntent", {}, { attributes: asked.attributes }));
     expect(reply.text).toContain("Okay, cancelled. Nothing was sent.");
-    expect(reply.attributes).toEqual({});
+    expect(reply.attributes).not.toHaveProperty("pendingTrade");
     expect(trades).toEqual([]);
   });
 
@@ -506,12 +554,493 @@ describe("buy and sell by voice", () => {
     for (const [slots, expected] of cases) {
       const reply = await invoke(skill, intentRequest("BuyIntent", slots));
       expect(reply.text).toContain(expected);
-      expect(reply.attributes).toEqual({});
+      expect(reply.attributes).not.toHaveProperty("pendingTrade");
       expect(reply.ended).toBe(false);
     }
     const sell = await invoke(skill, intentRequest("SellIntent", { token: BONK }));
     expect(sell.text).toContain("How much bonk do you want to sell?");
     expect(trades).toEqual([]);
+  });
+});
+
+describe("staying in the conversation", () => {
+  it("every answer in an open session leaves the microphone open with a reprompt", async () => {
+    const { skill } = await setup({ linked: true });
+    const open = { newSession: false };
+    const turns = [
+      intentRequest("AskTokenIntent", { token: BONK }, open),
+      intentRequest("AMAZON.HelpIntent", {}, open),
+      intentRequest("LinkAccountIntent", {}, open),
+      intentRequest("RepeatCodeIntent", {}, open),
+      intentRequest("SendReportIntent", { token: BONK }, open),
+      intentRequest("PortfolioIntent", {}, open),
+      intentRequest("AMAZON.RepeatIntent", {}, open),
+      intentRequest("AMAZON.FallbackIntent", {}, open),
+    ];
+    for (const turn of turns) {
+      const reply = await invoke(skill, turn);
+      expect(reply.envelope.response.shouldEndSession, JSON.stringify(reply.text)).not.toBe(true);
+      expect(reply.reprompt, JSON.stringify(reply.text)).not.toBe("");
+    }
+  });
+
+  it("one-shot answers still close: a token, a sent report, the portfolio", async () => {
+    const { skill } = await setup({ linked: true });
+    const oneShot = { newSession: true };
+    for (const turn of [
+      intentRequest("AskTokenIntent", { token: BONK }, oneShot),
+      intentRequest("SendReportIntent", { token: BONK }, oneShot),
+      intentRequest("PortfolioIntent", {}, oneShot),
+    ]) {
+      expect((await invoke(skill, turn)).ended).toBe(true);
+    }
+  });
+
+  it("the transcript that failed live now works turn by turn in one session", async () => {
+    const grass = async (query: string) => (query === "grass" ? found({ name: "Grass", symbol: "GRASS" }, "grass") : notFound(query));
+    const { skill, linker, reports } = await setup({ lookup: grass });
+
+    const welcome = await invoke(skill, launchRequest());
+    expect(welcome.ended).toBe(false);
+
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("grass token") }, { attributes: welcome.attributes }));
+    expect(asked.text).toMatch(/^Grass looks low risk\./);
+    expect(asked.text).toMatch(/say: link my telegram\. Anything else\?$/);
+    expect(asked.ended).toBe(false);
+
+    const code = await invoke(skill, intentRequest("LinkAccountIntent", {}, { attributes: asked.attributes }));
+    expect(code.text).toContain("481516");
+    expect(code.ended).toBe(false);
+
+    const again = await invoke(skill, intentRequest("RepeatCodeIntent", {}, { attributes: code.attributes }));
+    expect(again.text).toMatch(/^The code is 481516\./);
+    expect(again.ended).toBe(false);
+
+    // The user sends /link 481516 to the bot. The report they could not get earlier arrives by itself.
+    expect(await linker.redeemCode("481516", CHAT_ID)).toEqual({ ok: true });
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+
+    const sent = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("grass") }, { attributes: again.attributes }));
+    expect(sent.text).toBe("I've sent the full grass report to your Telegram. Anything else?");
+    expect(reports).toHaveLength(2);
+    expect(reports.every((r) => r.chatId === CHAT_ID && r.report.check.facts.symbol === "GRASS")).toBe(true);
+
+    const more = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pengu token", "PENGU", "pengu") }, { attributes: sent.attributes }));
+    expect(more.ended).toBe(false);
+    expect(more.text).toContain("couldn't find a Solana token called pengu");
+  });
+});
+
+describe("repeat", () => {
+  it("says the last answer again, word for word, and keeps listening", async () => {
+    const { skill, guard } = await setup();
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: asked.attributes }));
+    expect(reply.ssml).toBe(asked.ssml);
+    expect(reply.reprompt).toBe(asked.reprompt);
+    expect(reply.ended).toBe(false);
+    // A repeat is a replay, not a second lookup.
+    expect(guard.queries).toEqual(["bonk"]);
+  });
+
+  it("repeats a trade read-back without losing the pending order", async () => {
+    const { skill, trades } = await setup({ linked: true });
+    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: BONK }));
+    const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: asked.attributes }));
+    expect(reply.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    expect(reply.attributes["pendingTrade"]).toEqual(asked.attributes["pendingTrade"]);
+    expect(trades).toEqual([]);
+  });
+
+  it("after a fallback, still repeats the last real answer", async () => {
+    const { skill } = await setup();
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    const lost = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { attributes: asked.attributes }));
+    const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: lost.attributes }));
+    expect(reply.ssml).toBe(asked.ssml);
+  });
+
+  it("with nothing said yet, says so and suggests a question", async () => {
+    const { skill } = await setup();
+    for (const attributes of [{}, { lastSpeech: 42 }, { lastSpeech: "" }]) {
+      const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes }));
+      expect(reply.text).toBe("There's nothing to repeat yet. You can ask: is BONK safe?");
+      expect(reply.ended).toBe(false);
+    }
+  });
+
+  it("escapes what it stores, so a token name cannot inject markup on the way back", async () => {
+    const { skill } = await setup({ lookup: async () => found({ name: "A&B <b>", symbol: "AB" }) });
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: asked.attributes }));
+    expect(reply.ssml).toBe(asked.ssml);
+    expect(reply.ssml).not.toMatch(/<(?!\/?(say-as|break)\b)/);
+  });
+});
+
+describe("hearing the pairing code again", () => {
+  it.each(["RepeatCodeIntent", "AMAZON.RepeatIntent"])("%s re-reads the same code while it is valid, without issuing a new one", async (intent) => {
+    const t = testClock();
+    const { skill, linker } = await setup({ now: t.now, codes: ["481516", "999999"] });
+    const first = await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    t.advance(3 * MINUTE);
+    const reply = await invoke(skill, intentRequest(intent, {}, { attributes: first.attributes }));
+
+    expect(reply.ssml.match(/<say-as interpret-as="digits">481516<\/say-as>/g)).toHaveLength(2);
+    expect(reply.text).toMatch(/^The code is 481516\. Again, 481516\./);
+    expect(reply.text).toContain("It works for about 7 more minutes.");
+    expect(reply.text).not.toContain("999999");
+    expect(reply.card?.content).toContain("/link 481516");
+    expect(reply.ended).toBe(false);
+    // The original code is still the live one, and it still links.
+    expect(linker.liveCode(TEST_USER_ID)?.code).toBe("481516");
+    expect(await linker.redeemCode("481516", CHAT_ID)).toEqual({ ok: true });
+  });
+
+  it("can be asked many times without running into the limit on new codes", async () => {
+    const { skill } = await setup();
+    let last = await invoke(skill, intentRequest("LinkAccountIntent"));
+    for (let i = 0; i < 12; i++) {
+      last = await invoke(skill, intentRequest("RepeatCodeIntent", {}, { attributes: last.attributes }));
+      expect(last.text).toMatch(/^The code is 481516\./);
+    }
+  });
+
+  it("works in a new session too: 'Alexa, ask Gecko Guard what's the code'", async () => {
+    const { skill } = await setup({ codes: ["481516", "999999"] });
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    const reply = await invoke(skill, intentRequest("RepeatCodeIntent", {}, { newSession: true }));
+    expect(reply.text).toMatch(/^The code is 481516\./);
+    expect(reply.ended).toBe(false);
+  });
+
+  it("says one minute, not zero, when the code is about to run out", async () => {
+    const t = testClock();
+    const { skill } = await setup({ now: t.now });
+    const first = await invoke(skill, intentRequest("LinkAccountIntent"));
+    t.advance(9 * MINUTE + 50_000);
+    const reply = await invoke(skill, intentRequest("RepeatCodeIntent", {}, { attributes: first.attributes }));
+    expect(reply.text).toContain("It works for about 1 more minute.");
+  });
+
+  it.each(["RepeatCodeIntent", "AMAZON.RepeatIntent"])("%s gives a new code once the old one has expired, and says why", async (intent) => {
+    const t = testClock();
+    const { skill, linker } = await setup({ now: t.now, codes: ["481516", "999999"] });
+    const first = await invoke(skill, intentRequest("LinkAccountIntent"));
+    t.advance(11 * MINUTE);
+    const reply = await invoke(skill, intentRequest(intent, {}, { attributes: first.attributes }));
+    expect(reply.text).toMatch(/^That code has run out\. Here is a new one\. /);
+    expect(reply.text).toContain("then the code 999999.");
+    expect(reply.text).not.toContain("481516");
+    expect(reply.ended).toBe(false);
+    expect(await linker.redeemCode("481516", CHAT_ID)).toMatchObject({ ok: false });
+    expect(await linker.redeemCode("999999", CHAT_ID)).toEqual({ ok: true });
+  });
+
+  it("once the code has been used, says the account is linked instead of reading a dead code", async () => {
+    const { skill, linker } = await setup({ codes: ["481516", "999999"] });
+    const first = await invoke(skill, intentRequest("LinkAccountIntent"));
+    await linker.redeemCode("481516", CHAT_ID);
+    for (const intent of ["RepeatCodeIntent", "AMAZON.RepeatIntent"]) {
+      const reply = await invoke(skill, intentRequest(intent, {}, { attributes: first.attributes }));
+      expect(reply.text).toBe("Your Telegram is already linked, so you don't need a code. Anything else?");
+      expect(reply.ssml).not.toContain("say-as");
+    }
+    expect(linker.liveCode(TEST_USER_ID)).toBeNull();
+  });
+
+  it("asked for a code that was never given, issues one", async () => {
+    const { skill } = await setup();
+    const reply = await invoke(skill, intentRequest("RepeatCodeIntent", {}, { newSession: true }));
+    expect(reply.text).toMatch(/^Open the Gecko Guard bot in Telegram and send: slash link, then the code 481516\./);
+    expect(reply.ended).toBe(false);
+  });
+
+  it("a later answer stops 'repeat' from meaning the code", async () => {
+    const { skill } = await setup();
+    const code = await invoke(skill, intentRequest("LinkAccountIntent"));
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { attributes: code.attributes }));
+    expect(asked.attributes).not.toHaveProperty("lastWasCode");
+    const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: asked.attributes }));
+    expect(reply.ssml).toBe(asked.ssml);
+  });
+});
+
+describe("SendReportIntent", () => {
+  it("sends the report for the token named in the request", async () => {
+    const { skill, guard, reports } = await setup({ linked: true });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(reply.text).toBe("I've sent the full bonk report to your Telegram.");
+    expect(reply.ended).toBe(true);
+    expect(guard.queries).toEqual(["bonk"]);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ chatId: CHAT_ID, report: { query: "bonk" } });
+  });
+
+  it("with no token named, sends the last one discussed in this session", async () => {
+    const lookup = async (query: string) => (query === "grass" ? found({ name: "Grass", symbol: "GRASS" }, "grass") : notFound(query));
+    const { skill, reports } = await setup({ linked: true, lookup });
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("grass token") }));
+    expect(asked.attributes["lastToken"]).toMatchObject({ spoken: "grass" });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: asked.attributes }));
+    expect(reply.text).toBe("I've sent the full grass report to your Telegram. Anything else?");
+    expect(reports).toHaveLength(2);
+    expect(reports[1]?.report.check.facts.symbol).toBe("GRASS");
+  });
+
+  it("a token named in the request wins over the last one discussed", async () => {
+    const { skill, guard } = await setup({ linked: true });
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    guard.queries.length = 0;
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: matched("dog wif hat", "WIF", "dogwifhat") }, { attributes: asked.attributes }));
+    expect(guard.queries).toEqual(["wif"]);
+    expect(reply.attributes["lastToken"]).toMatchObject({ display: "WIF" });
+  });
+
+  it("in a new session, falls back to the token this account asked about a moment ago", async () => {
+    const t = testClock();
+    const { skill, reports } = await setup({ linked: true, now: t.now });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    t.advance(4 * MINUTE);
+    const reply = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true }));
+    expect(reply.text).toBe("I've sent the full bonk report to your Telegram.");
+    expect(reports).toHaveLength(2);
+  });
+
+  it("does not reach for a token asked about long ago, or by a different account", async () => {
+    const t = testClock();
+    const { skill, store, reports } = await setup({ linked: true, now: t.now });
+    await store.link({ alexaUserId: "amzn1.ask.account.OTHER", chatId: 99, linkedAt: "2026-12-04T16:00:00.000Z" });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    reports.length = 0;
+
+    const other = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true, userId: "amzn1.ask.account.OTHER" }));
+    expect(other.text).toContain("Which token's report should I send?");
+    t.advance(11 * MINUTE);
+    const late = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true }));
+    expect(late.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(late.ended).toBe(false);
+    expect(reports).toEqual([]);
+  });
+
+  it("an unlinked user is told how to link, and nothing is looked up or sent", async () => {
+    const { skill, guard, reports } = await setup();
+    const bare = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true }));
+    expect(bare.text).toBe("Your Telegram isn't linked yet. Say: link my telegram, and I'll give you a code.");
+    expect(bare.ended).toBe(false);
+    expect(bare.reprompt).toContain("Say link my telegram");
+
+    const named = await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(named.text).toContain("Your Telegram isn't linked yet. Say: link my telegram");
+    expect(named.text).toContain("the bonk report arrives on its own");
+    expect(guard.queries).toEqual([]);
+    expect(reports).toEqual([]);
+  });
+
+  it("sees a link made in Telegram a moment ago: nothing about linking is cached between requests", async () => {
+    const { skill, linker, store, reports } = await setup();
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    expect(asked.text).toContain("say: link my telegram");
+    const code = await invoke(skill, intentRequest("LinkAccountIntent", {}, { attributes: asked.attributes }));
+
+    await linker.redeemCode("481516", CHAT_ID);
+    const linked = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: code.attributes }));
+    expect(linked.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+    expect(reports.at(-1)?.chatId).toBe(CHAT_ID);
+
+    // And the other way: unlinked in Telegram, the very next request knows.
+    await store.unlinkChat(CHAT_ID);
+    const unlinked = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: linked.attributes }));
+    expect(unlinked.text).toContain("Your Telegram isn't linked yet.");
+  });
+
+  it("says the ranked list went too when the name is shared", async () => {
+    const shared = { ...(found() as Extract<LookupResult, { kind: "assessed" }>), ranked: [{}, {}, {}] as never };
+    const { skill } = await setup({ linked: true, lookup: async () => shared });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(reply.text).toBe("I've sent the full bonk report and the ranked list to your Telegram.");
+  });
+
+  it("says so when the token cannot be found, and sends nothing", async () => {
+    const { skill, reports, notFound: sentNotFound } = await setup({ linked: true, lookup: notFound });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("zzzz") }, { newSession: true }));
+    expect(reply.text).toContain("I couldn't find a Solana token called zzzz.");
+    expect([reports, sentNotFound]).toEqual([[], []]);
+  });
+
+  it("is honest about delivery: on its way while unconfirmed, and an apology when it fails", async () => {
+    const base = fakePhone();
+    const slow = await setup({ linked: true, deps: { deliveryGraceMs: 15, phone: { ...base.phone, sendReport: () => sleep(200) } } });
+    expect((await invoke(slow.skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }))).text).toBe(
+      "The full bonk report is on its way to your Telegram.",
+    );
+    const failing = await setup({
+      linked: true,
+      deps: { phone: { ...base.phone, sendReport: async () => {
+        throw new Error("403: bot was blocked by the user");
+      } } },
+    });
+    const failed = await invoke(failing.skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(failed.text).toBe("I couldn't send the report to your Telegram just now.");
+  });
+
+  it("past the voice deadline, answers in time and finishes the report on Telegram", async () => {
+    const { skill, reports } = await setup({
+      linked: true,
+      deps: { deadlineMs: 40 },
+      lookup: async () => {
+        await sleep(200);
+        return found();
+      },
+    });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(reply.text).toBe("Checking bonk is taking longer than usual. I'll send the full report to your Telegram as soon as it's ready.");
+    expect(reports).toEqual([]);
+    await vi.waitFor(() => expect(reports).toHaveLength(1), { timeout: 2_000 });
+  });
+
+  it("explains a data-source problem in plain words", async () => {
+    const { skill } = await setup({
+      linked: true,
+      lookup: async () => {
+        throw new CoinGeckoError("429 too many requests", "rate_limit", 429);
+      },
+    });
+    const reply = await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    expect(reply.text).toBe("I'm getting a lot of requests right now. Please try again in a minute.");
+  });
+
+  it("ignores a remembered token that is not shaped like one", async () => {
+    const { skill, guard } = await setup({ linked: true });
+    for (const lastToken of ["bonk", { queries: [], spoken: "x", display: "X" }, { queries: ["a".repeat(500)], spoken: "x", display: "X" }, { queries: [7], spoken: "x", display: "X" }]) {
+      const reply = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: { lastToken } }));
+      expect(reply.text).toContain("Which token's report should I send?");
+    }
+    expect(guard.queries).toEqual([]);
+  });
+
+  it("a whole 'send the report' sentence that Alexa filed under AskTokenIntent's {token} is still a send request", async () => {
+    const lookup = async (query: string) => (query === "grass" ? found({ name: "Grass", symbol: "GRASS" }, "grass") : found());
+    const { skill, guard, reports } = await setup({ linked: true, lookup });
+    const sentence = "i have connected to gecko guard in telegram send the grass report to my telegram";
+    const named = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched(sentence) }, { newSession: true }));
+    expect(named.text).toBe("I've sent the full grass report to your Telegram.");
+    expect(guard.queries).toEqual(["grass"]);
+
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
+    guard.queries.length = 0;
+    const last = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("send the report to my telegram") }, { attributes: asked.attributes }));
+    expect(last.text).toBe("I've sent the full bonk report to your Telegram. Anything else?");
+    expect(reports).toHaveLength(3);
+  });
+});
+
+describe("a report asked for before linking arrives once the account is linked", () => {
+  it("sends the report for the token an unlinked user asked about, to the chat that redeemed their code", async () => {
+    const { skill, linker, reports } = await setup();
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    expect(reports).toEqual([]);
+
+    expect(await linker.redeemCode("481516", CHAT_ID)).toEqual({ ok: true });
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+    expect(reports[0]).toMatchObject({ chatId: CHAT_ID, report: { query: "bonk" } });
+  });
+
+  it("also covers 'send the report' said while unlinked", async () => {
+    const { skill, linker, reports } = await setup();
+    await invoke(skill, intentRequest("SendReportIntent", { token: BONK }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    await linker.redeemCode("481516", CHAT_ID);
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+  });
+
+  it("sends it once: linking again does not send it again", async () => {
+    const { skill, linker, reports } = await setup({ codes: ["481516", "999999"] });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    await linker.redeemCode("481516", CHAT_ID);
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    await linker.redeemCode("999999", CHAT_ID);
+    await sleep(30);
+    expect(reports).toHaveLength(1);
+  });
+
+  it("sends nothing when the request is more than ten minutes old", async () => {
+    const t = testClock();
+    const { skill, linker, reports, guard } = await setup({ now: t.now });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    t.advance(10 * MINUTE + 1);
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    guard.queries.length = 0;
+    await linker.redeemCode("481516", CHAT_ID);
+    await sleep(30);
+    expect(reports).toEqual([]);
+    expect(guard.queries).toEqual([]);
+  });
+
+  it("sends nothing when the user was already linked and got the report at the time", async () => {
+    const { skill, linker, reports } = await setup({ linked: true });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    expect(reports).toHaveLength(1);
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    await linker.redeemCode("481516", 99);
+    await sleep(30);
+    expect(reports).toHaveLength(1);
+  });
+
+  it("only the account that asked gets it: someone else linking receives nothing", async () => {
+    const OTHER = "amzn1.ask.account.OTHER";
+    const { skill, linker, reports } = await setup({ codes: ["111111", "222222"] });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true, userId: OTHER }));
+    expect(await linker.redeemCode("111111", 99)).toEqual({ ok: true });
+    await sleep(30);
+    expect(await linker.chatFor(OTHER)).toBe(99);
+    expect(reports).toEqual([]);
+  });
+
+  it("sends nothing for a token that was not found", async () => {
+    const { skill, linker, reports, notFound: sentNotFound } = await setup({ lookup: notFound });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("zzzz") }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    await linker.redeemCode("481516", CHAT_ID);
+    await sleep(30);
+    expect([reports, sentNotFound]).toEqual([[], []]);
+  });
+
+  it("a failed lookup after linking is swallowed: the link still succeeds and nothing is thrown", async () => {
+    let calls = 0;
+    const { skill, linker, reports, problems } = await setup({
+      lookup: async () => {
+        if (++calls > 1) throw new CoinGeckoError("timed out", "timeout");
+        return found();
+      },
+    });
+    await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true }));
+    expect(await linker.redeemCode("481516", CHAT_ID)).toEqual({ ok: true });
+    await sleep(30);
+    expect(await linker.chatFor(TEST_USER_ID)).toBe(CHAT_ID);
+    expect([reports, problems]).toEqual([[], []]);
+  });
+});
+
+describe("token names with a filler word", () => {
+  it.each([
+    ["grass token", ["grass", "grasstoken"]],
+    ["the grass token", ["grass", "grasstoken"]],
+    ["pengu coin", ["pengu", "pengucoin"]],
+    ["token grass", ["grass", "tokengrass"]],
+    ["coin called bonk", ["bonk"]],
+    ["the token named moo deng", ["moo deng", "moodeng"]],
+  ])("%s is looked up as its name first", async (heard, queries) => {
+    const { skill, guard } = await setup({ lookup: notFound });
+    const reply = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched(heard) }));
+    expect(guard.queries).toEqual(queries);
+    expect(reply.text).toContain(`called ${queries[0]}.`);
   });
 });
 
@@ -534,8 +1063,9 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
         return { message_id: sent.length };
       }) as never,
     });
-    const skill = createAlexaSkill({ guard, linker: new AccountLinker(store), phone });
-    return { skill, sent, stack };
+    const linker = new AccountLinker(store, { generate: () => "481516" });
+    const skill = createAlexaSkill({ guard, linker, phone });
+    return { skill, sent, stack, store, linker };
   }
 
   it("PEPE: says how many tokens share the name, describes the most established one, and sends the card plus the ranked list", async () => {
@@ -565,6 +1095,29 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
     const spoken = Number(/^(\d+) Solana tokens/.exec(reply.text)?.[1]);
     const others = Number(/(\d+) other Solana tokens also use the name/.exec(card?.text ?? "")?.[1]);
     expect(spoken).toBe(others + 1);
+    expect(stack.replay.misses).toEqual([]);
+  });
+
+  it("PEPE asked before linking: after /link the same card and ranked list arrive on their own, and 'send it to my phone' sends them again", async () => {
+    const { skill, sent, stack, store, linker } = await replaySetup();
+    await store.unlinkChat(CHAT_ID);
+
+    const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("pepe", "PEPE") }));
+    expect(asked.text).toMatch(/looks medium risk\..* For the full report on your phone, say: link my telegram\. Anything else\?$/);
+    const code = await invoke(skill, intentRequest("LinkAccountIntent", {}, { attributes: asked.attributes }));
+    expect(sent).toEqual([]);
+
+    expect(await linker.redeemCode("481516", CHAT_ID)).toEqual({ ok: true });
+    await vi.waitFor(() => expect(sent).toHaveLength(2), { timeout: 2_000 });
+    expect(sent[0]?.text).toMatch(/^🎙 <i>You asked Alexa about pepe<\/i>\n\n🟡 <b>Pepe on SOL \(PEPE\)<\/b>/);
+    expect(sent[0]?.text).toContain(`<code>${MINTS.pepeTop}</code>`);
+    expect(sent[1]?.text).toContain('Solana tokens called "pepe"');
+    expect(sent.every((m) => m.chatId === CHAT_ID)).toBe(true);
+
+    const again = await invoke(skill, intentRequest("SendReportIntent", {}, { attributes: code.attributes }));
+    expect(again.text).toBe("I've sent the full pepe report and the ranked list to your Telegram. Anything else?");
+    expect(sent).toHaveLength(4);
+    expect(sent[2]?.text).toBe(sent[0]?.text);
     expect(stack.replay.misses).toEqual([]);
   });
 

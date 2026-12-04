@@ -15,7 +15,7 @@ import { silentLogger, type Logger } from "../logger.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneNotifier } from "./phone.js";
-import { numberSlot, rawSlot, resolvedSlot, tokenSlot, type SpokenToken } from "./slots.js";
+import { numberSlot, rawSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type SpokenToken } from "./slots.js";
 import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
 
 /**
@@ -30,8 +30,15 @@ import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit,
 export const VOICE_DEADLINE_MS = 6_500;
 /** How long a finished answer waits for Telegram to confirm delivery before saying "on its way" instead of "sent". */
 export const DELIVERY_GRACE_MS = 1_200;
+/**
+ * How long the last token someone asked about stays "the report" they mean in a
+ * later request, and how long a report they could not get yet waits for them to link.
+ */
+export const RECENT_TOKEN_MS = 10 * 60_000;
 /** Refuse absurd amounts rather than read them back. */
 const MAX_TRADE_AMOUNT = 1_000_000_000;
+/** The remembered-token map is bounded: beyond this many accounts the oldest entry goes. */
+const MAX_RECENT_USERS = 500;
 
 export const INTENTS = {
   ask: "AskTokenIntent",
@@ -39,11 +46,14 @@ export const INTENTS = {
   sell: "SellIntent",
   portfolio: "PortfolioIntent",
   link: "LinkAccountIntent",
+  repeatCode: "RepeatCodeIntent",
+  sendReport: "SendReportIntent",
 } as const;
 
 export interface AlexaSkillDeps {
   guard: Pick<GeckoGuard, "lookup" | "explain">;
-  linker: Pick<AccountLinker, "chatFor" | "issueCode" | "codeTtlMinutes">;
+  /** `onLinked`, when present, lets a report asked for before linking go out the moment the link is made. */
+  linker: Pick<AccountLinker, "chatFor" | "issueCode" | "liveCode" | "codeTtlMinutes"> & Partial<Pick<AccountLinker, "onLinked">>;
   phone: PhoneNotifier;
   logger?: Logger;
   /** When set, requests addressed to any other skill are rejected. */
@@ -57,7 +67,17 @@ export interface AlexaSkillDeps {
 
 interface SessionState {
   pendingTrade?: VoiceTrade;
+  /** The last token talked about, so "send the report to my telegram" knows which one. */
+  lastToken?: SpokenToken;
+  /** What was said last, as SSML without the <speak> wrapper, so "repeat" can say it again. */
+  lastSpeech?: string;
+  lastReprompt?: string;
+  /** The last thing said was a pairing code. "Repeat" then reads the code that is valid now, not a recording. */
+  lastWasCode?: boolean;
 }
+
+/** What `converse` keeps for "repeat": the response, the response marked as a pairing code, or nothing. */
+type Memo = "remember" | "code" | "skip";
 
 const SAY = {
   welcome: "Welcome to Gecko Guard. Ask me about any Solana token. For example: is BONK safe?",
@@ -68,7 +88,9 @@ const SAY = {
     "I check how risky a Solana token looks, using data from the CoinGecko API. Ask: is BONK safe? " +
     "Say link my telegram to get full reports on your phone. " +
     "The rating is my own analysis, not financial advice. Which token should I check?",
-  fallback: "Sorry, I didn't catch that. You can ask: is BONK safe? Or say help.",
+  fallback: "Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram.",
+  fallbackReprompt: "You can say: is BONK safe. Or say stop.",
+  nothingToRepeat: "There's nothing to repeat yet. You can ask: is BONK safe?",
   goodbye: "Goodbye.",
   anythingElse: "Anything else?",
   anythingElseReprompt: "You can ask about another token, or say stop.",
@@ -76,6 +98,9 @@ const SAY = {
   linkFirst: "To buy or sell by voice, link your Telegram first. Say: link my telegram.",
   linkFirstReprompt: "Say link my telegram, and I'll give you a code.",
   tooManyCodes: "You've asked for a lot of codes. Please try again in a few minutes.",
+  codeReprompt: "To hear the code again, say: what's the code. Or ask me about a token.",
+  codeNotNeeded: "Your Telegram is already linked, so you don't need a code.",
+  codeExpired: "That code has run out. Here is a new one. ",
   confirmReprompt: "Say yes to send it to your phone, or no to cancel.",
   nothingToConfirm: "There's nothing waiting for a yes or no. You can ask: is BONK safe?",
   cancelled: "Okay, cancelled. Nothing was sent.",
@@ -85,7 +110,15 @@ const SAY = {
   reportOnItsWay: "The full report is on its way to your Telegram.",
   reportFailed: "I couldn't send the report to your Telegram just now.",
   reportUnlinked: "For the full report on your phone, say: link my telegram.",
+  sendUnlinked: "Your Telegram isn't linked yet. Say: link my telegram, and I'll give you a code.",
+  sendUnlinkedToken: (token: string) =>
+    `Your Telegram isn't linked yet. Say: link my telegram, and I'll give you a code. If you link in the next ${RECENT_TOKEN_MS / 60_000} minutes, the ${token} report arrives on its own.`,
+  whichReport: "Which token's report should I send? Say, for example: send the BONK report to my telegram.",
+  tokenReportSent: (token: string) => `I've sent the full ${token} report to your Telegram.`,
+  tokenReportAndListSent: (token: string) => `I've sent the full ${token} report and the ranked list to your Telegram.`,
+  tokenReportOnItsWay: (token: string) => `The full ${token} report is on its way to your Telegram.`,
   slow: (token: string) => `Checking ${token} is taking longer than usual.`,
+  slowButComing: "I'll send the full report to your Telegram as soon as it's ready.",
 } as const;
 
 /** Escapes text for SSML. Everything spoken goes through this unless it is SSML we built ourselves. */
@@ -102,15 +135,54 @@ function isOneShot(input: HandlerInput): boolean {
   return input.requestEnvelope.session?.new === true && getRequestType(input.requestEnvelope) !== "LaunchRequest";
 }
 
+/**
+ * Speaks SSML and keeps the session open for a reply. A session Alexa has closed
+ * sends the next thing the user says to Alexa itself, not to this skill, so
+ * every response that expects more goes through here and carries a reprompt.
+ */
+function converse(input: HandlerInput, speech: string, reprompt: string, memo: Memo = "remember"): Response {
+  if (memo !== "skip") {
+    const { lastWasCode: _previous, ...rest } = state(input);
+    setState(input, { ...rest, lastSpeech: speech, lastReprompt: reprompt, ...(memo === "code" ? { lastWasCode: true } : {}) });
+  }
+  return input.responseBuilder.speak(speech).reprompt(reprompt).getResponse();
+}
+
 /** Ends a one-shot request; in an open conversation, asks what is next. */
 function answer(input: HandlerInput, text: string): Response {
   if (isOneShot(input)) return input.responseBuilder.speak(ssml(text)).withShouldEndSession(true).getResponse();
-  return input.responseBuilder.speak(ssml(`${text} ${SAY.anythingElse}`)).reprompt(ssml(SAY.anythingElseReprompt)).getResponse();
+  return converse(input, ssml(`${text} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt));
 }
 
 /** Asks a question and keeps the session open for the reply. */
-function ask(input: HandlerInput, text: string, reprompt: string): Response {
-  return input.responseBuilder.speak(ssml(text)).reprompt(ssml(reprompt)).getResponse();
+function ask(input: HandlerInput, text: string, reprompt: string, memo: Memo = "remember"): Response {
+  return converse(input, ssml(text), ssml(reprompt), memo);
+}
+
+/** A token read back from session attributes. They arrive in the request, so the shape is checked before use. */
+function isSpokenToken(value: unknown): value is SpokenToken {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const queries = v["queries"];
+  return (
+    typeof v["spoken"] === "string" &&
+    typeof v["display"] === "string" &&
+    Array.isArray(queries) &&
+    queries.length > 0 &&
+    queries.length <= 5 &&
+    queries.every((q) => typeof q === "string" && q !== "" && q.length <= 64)
+  );
+}
+
+/** A whole "send the grass report to my telegram" sentence that Alexa put in the {token} slot. */
+const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
+const REPORT_FILLERS = new Set(["me", "the", "a", "my", "full", "whole", "that", "this", "it"]);
+
+/** The token named in such a sentence ("send the grass report ..." -> grass), if one was. */
+function reportTokenFromSpeech(heard: string): SpokenToken | null {
+  const before = /\bsend (.*?)\breport\b/.exec(heard.toLowerCase())?.[1] ?? "";
+  const words = before.split(/\s+/).filter((word) => word !== "" && !REPORT_FILLERS.has(word));
+  return words.length > 0 ? tokenFromSpeech(words.join(" ")) : null;
 }
 
 function state(input: HandlerInput): SessionState {
@@ -209,6 +281,127 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       });
   };
 
+  /**
+   * The last token each account asked about. A one-shot request closes its
+   * session, so "Alexa, ask Gecko Guard to send the report to my telegram" a
+   * minute later has no session to look in. Memory only, and short-lived.
+   */
+  const recent = new Map<string, { token: SpokenToken; at: number; awaitingLink: boolean }>();
+
+  /** Remembers the token for this session and this account. `awaitingLink`: the user wants its report but is not linked yet. */
+  const noteToken = (input: HandlerInput, token: SpokenToken, awaitingLink = false): void => {
+    setState(input, { ...state(input), lastToken: token });
+    const userId = userIdOf(input);
+    if (!userId) return;
+    const now = clock();
+    for (const [key, entry] of recent) if (now - entry.at > RECENT_TOKEN_MS) recent.delete(key);
+    recent.delete(userId);
+    if (recent.size >= MAX_RECENT_USERS) {
+      const oldest = recent.keys().next().value;
+      if (oldest !== undefined) recent.delete(oldest);
+    }
+    recent.set(userId, { token, at: now, awaitingLink });
+  };
+
+  const lastToken = (input: HandlerInput): SpokenToken | null => {
+    const inSession = state(input).lastToken;
+    if (isSpokenToken(inSession)) return inSession;
+    const userId = userIdOf(input);
+    const entry = userId ? recent.get(userId) : undefined;
+    return entry && clock() - entry.at <= RECENT_TOKEN_MS ? entry.token : null;
+  };
+
+  // A report the user could not get because they were not linked goes out as soon as they link.
+  // It only ever goes to the chat that just redeemed this account's own code, once, within the window.
+  linker.onLinked?.(async ({ alexaUserId, chatId }) => {
+    const entry = recent.get(alexaUserId);
+    if (!entry?.awaitingLink || clock() - entry.at > RECENT_TOKEN_MS) return;
+    entry.awaitingLink = false;
+    try {
+      const found = await lookupSpoken(entry.token);
+      if (found.kind === "assessed") await deliverReport(chatId, found);
+    } catch (err) {
+      logger.warn("alexa: could not send the waiting report after linking", { error: describeError(err) });
+    }
+  });
+
+  /** Sends the full report for a token (the one named, else the last one talked about) to the linked chat. */
+  const sendReport = async (input: HandlerInput, named: SpokenToken | null): Promise<Response> => {
+    const deadline = clock() + deadlineMs;
+    const token = named ?? lastToken(input);
+    const chatId = await chatFor(input);
+    if (chatId === null) {
+      if (token) noteToken(input, token, true);
+      return ask(input, token ? SAY.sendUnlinkedToken(token.spoken) : SAY.sendUnlinked, SAY.linkFirstReprompt);
+    }
+    if (!token) return ask(input, SAY.whichReport, SAY.whichTokenReprompt);
+    noteToken(input, token);
+
+    const work = lookupSpoken(token);
+    const looked = await settleWithin(work, deadline - clock());
+    if (looked.status === "timeout") {
+      logger.warn("alexa: report lookup passed the voice deadline", { deadlineMs });
+      finishOnPhone(work, chatId, token);
+      return answer(input, `${SAY.slow(token.spoken)} ${SAY.slowButComing}`);
+    }
+    if (looked.status === "error") {
+      logger.warn("alexa: report lookup failed", { error: describeError(looked.error) });
+      return answer(input, voiceError(looked.error));
+    }
+    const found = looked.value;
+    if (found.kind !== "assessed") return answer(input, voiceNotFound(token.spoken));
+
+    const shared = found.query !== null && found.ranked.length > 1;
+    const delivery = await settleWithin(deliverReport(chatId, found), Math.min(graceMs, deadline - clock()));
+    if (delivery.status === "timeout") return answer(input, SAY.tokenReportOnItsWay(token.spoken));
+    if (delivery.status === "error" || !delivery.value) return answer(input, SAY.reportFailed);
+    return answer(input, shared ? SAY.tokenReportAndListSent(token.spoken) : SAY.tokenReportSent(token.spoken));
+  };
+
+  /**
+   * Reads a pairing code out and keeps listening, so "what's the code" or
+   * "repeat" straight afterwards reaches the skill. `minutesLeft` is set when
+   * the code is one the user was already given.
+   */
+  const speakCode = (input: HandlerInput, code: string, intro: string, minutesLeft?: number): Response => {
+    const digits = `<say-as interpret-as="digits">${code}</say-as>`;
+    const total = linker.codeTtlMinutes;
+    const speech =
+      minutesLeft === undefined
+        ? ssml(`${intro}Open the Gecko Guard bot in Telegram and send: slash link, then the code `) +
+          `${digits}. <break time="400ms"/>` +
+          ssml("Again, the code is ") +
+          `${digits}. ` +
+          ssml(`It works once, for ${total} minutes.`)
+        : ssml(`${intro}The code is `) +
+          `${digits}. <break time="400ms"/>` +
+          ssml("Again, ") +
+          `${digits}. ` +
+          ssml(`Send slash link, then that code, to the Gecko Guard bot in Telegram. It works for about ${minutesLeft} more ${minutesLeft === 1 ? "minute" : "minutes"}.`);
+    const bot = deps.botUsername ? `@${deps.botUsername}` : "the Gecko Guard bot";
+    const expires = minutesLeft === undefined ? `in ${total} minutes` : `in about ${minutesLeft} ${minutesLeft === 1 ? "minute" : "minutes"}`;
+    input.responseBuilder.withSimpleCard("Gecko Guard pairing code", `Send this message to ${bot} in Telegram:\n/link ${code}\n\nThe code works once and expires ${expires}.`);
+    return converse(input, speech, ssml(SAY.codeReprompt), "code");
+  };
+
+  /** A brand new code. Any earlier code for the account stops working. */
+  const issueCode = (input: HandlerInput, userId: string, intro: string): Response => {
+    const issued = linker.issueCode(userId);
+    if (!issued.ok) return answer(input, SAY.tooManyCodes);
+    return speakCode(input, issued.code, intro);
+  };
+
+  /** "What's the code?": the code the user already has while it is still valid, and a new one only when it is not. */
+  const repeatCode = async (input: HandlerInput): Promise<Response> => {
+    const userId = userIdOf(input);
+    if (!userId) return answer(input, SAY.error);
+    const live = linker.liveCode(userId);
+    if (live) return speakCode(input, live.code, "", Math.max(1, Math.ceil((live.expiresAt - clock()) / 60_000)));
+    // No live code: it was used (so the account is linked), it ran out, or none was ever asked for.
+    if ((await chatFor(input)) !== null) return answer(input, SAY.codeNotNeeded);
+    return issueCode(input, userId, state(input).lastWasCode ? SAY.codeExpired : "");
+  };
+
   // ---------------------------------------------------------------- handlers
 
   const Launch: RequestHandler = {
@@ -224,6 +417,11 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     canHandle: (input) => isIntent(input, INTENTS.ask),
     handle: async (input) => {
       const deadline = clock() + deadlineMs;
+      // With a bare {token} sample in the model, Alexa sometimes files a whole sentence under the slot.
+      const heard = rawSlot(input, "token");
+      if (heard && !resolvedSlot(input, "token") && SEND_REPORT_RE.test(heard.toLowerCase())) {
+        return sendReport(input, reportTokenFromSpeech(heard));
+      }
       const token = tokenSlot(input);
       if (!token) return ask(input, SAY.whichToken, SAY.whichTokenReprompt);
 
@@ -233,9 +431,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
       if (looked.status === "timeout") {
         logger.warn("alexa: lookup passed the voice deadline", { deadlineMs, linked: chatId !== null });
+        noteToken(input, token);
         if (chatId !== null) {
           finishOnPhone(work, chatId, token);
-          return answer(input, `${SAY.slow(token.spoken)} I'll send the full report to your Telegram as soon as it's ready.`);
+          return answer(input, `${SAY.slow(token.spoken)} ${SAY.slowButComing}`);
         }
         work.catch(() => undefined);
         return answer(input, `${SAY.slow(token.spoken)} Please ask me again in a moment.`);
@@ -251,6 +450,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
       const shared = found.query !== null && found.ranked.length > 1;
       const verdict = voiceVerdict({ assessed: found.assessed, query: found.query, sameNameCount: found.ranked.length });
+      // Unlinked: the report waits a few minutes, and goes out by itself if the user links in that time.
+      noteToken(input, token, chatId === null);
       if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`);
 
       // The card goes out in the background (it may wait for Claude). Say "sent" only if it really was.
@@ -350,31 +551,34 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     handle: (input) => answer(input, SAY.portfolio),
   };
 
+  const SendReport: RequestHandler = {
+    canHandle: (input) => isIntent(input, INTENTS.sendReport),
+    handle: (input) => sendReport(input, tokenSlot(input)),
+  };
+
   const LinkAccount: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.link),
     handle: async (input) => {
       const userId = userIdOf(input);
       if (!userId) return answer(input, SAY.error);
       const alreadyLinked = (await chatFor(input)) !== null;
+      return issueCode(input, userId, alreadyLinked ? "Your Telegram is already linked. To move it to another chat, here is a new code. " : "");
+    },
+  };
 
-      const issued = linker.issueCode(userId);
-      if (!issued.ok) return answer(input, SAY.tooManyCodes);
+  const RepeatCode: RequestHandler = {
+    canHandle: (input) => isIntent(input, INTENTS.repeatCode),
+    handle: (input) => repeatCode(input),
+  };
 
-      const digits = `<say-as interpret-as="digits">${issued.code}</say-as>`;
-      const minutes = linker.codeTtlMinutes;
-      const intro = alreadyLinked ? "Your Telegram is already linked. To move it to another chat, here is a new code. " : "";
-      const speech =
-        ssml(`${intro}Open the Gecko Guard bot in Telegram and send: slash link, then the code `) +
-        `${digits}. <break time="400ms"/>` +
-        ssml("Again, the code is ") +
-        `${digits}. ` +
-        ssml(`It works once, for ${minutes} minutes.`);
-      const bot = deps.botUsername ? `@${deps.botUsername}` : "the Gecko Guard bot";
-      return input.responseBuilder
-        .speak(speech)
-        .withSimpleCard("Gecko Guard pairing code", `Send this message to ${bot} in Telegram:\n/link ${issued.code}\n\nThe code works once and expires in ${minutes} minutes.`)
-        .withShouldEndSession(true)
-        .getResponse();
+  const Repeat: RequestHandler = {
+    canHandle: (input) => isIntent(input, "AMAZON.RepeatIntent"),
+    handle: (input) => {
+      const { lastSpeech, lastReprompt, lastWasCode } = state(input);
+      if (lastWasCode) return repeatCode(input);
+      if (typeof lastSpeech !== "string" || lastSpeech === "") return ask(input, SAY.nothingToRepeat, SAY.whichTokenReprompt, "skip");
+      const reprompt = typeof lastReprompt === "string" && lastReprompt !== "" ? lastReprompt : ssml(SAY.anythingElseReprompt);
+      return converse(input, lastSpeech, reprompt, "skip");
     },
   };
 
@@ -391,9 +595,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     },
   };
 
+  /** Not understood: a short hint, and the session stays open. "Repeat" afterwards still means the last real answer. */
   const Fallback: RequestHandler = {
     canHandle: (input) => isIntent(input, "AMAZON.FallbackIntent"),
-    handle: (input) => ask(input, SAY.fallback, SAY.whichTokenReprompt),
+    handle: (input) => ask(input, SAY.fallback, SAY.fallbackReprompt, "skip"),
   };
 
   const SessionEnded: RequestHandler = {
@@ -411,7 +616,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     canHandle: () => true,
     handle: (input) =>
       getRequestType(input.requestEnvelope) === "IntentRequest"
-        ? ask(input, SAY.fallback, SAY.whichTokenReprompt)
+        ? ask(input, SAY.fallback, SAY.fallbackReprompt, "skip")
         : input.responseBuilder.getResponse(),
   };
 
@@ -424,7 +629,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   };
 
   const builder = SkillBuilders.custom()
-    .addRequestHandlers(Launch, AskToken, Trade, Yes, No, Portfolio, LinkAccount, Help, Stop, Fallback, SessionEnded, Unhandled)
+    .addRequestHandlers(Launch, AskToken, SendReport, Trade, Yes, No, Portfolio, LinkAccount, RepeatCode, Repeat, Help, Stop, Fallback, SessionEnded, Unhandled)
     .addRequestInterceptors((input) => {
       const type = getRequestType(input.requestEnvelope);
       logger.debug("alexa request", {

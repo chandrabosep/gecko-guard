@@ -54,8 +54,8 @@ const MAX_TOKEN_CHARS = 40;
 
 /**
  * Cleans a heard-but-unmatched token name: "the b. o. n. k. coin" -> ["bonk"],
- * "moo deng coin" -> ["moo deng", "moodeng", "moodengcoin"]. Only reshapes what
- * was said; never substitutes a different token.
+ * "token grass" -> ["grass", ...], "moo deng coin" -> ["moo deng", "moodeng",
+ * "moodengcoin"]. Only reshapes what was said; never substitutes a different token.
  */
 export function tokenFromSpeech(heard: string): SpokenToken | null {
   if (heard.trim().length > MAX_TOKEN_CHARS) return null;
@@ -63,8 +63,9 @@ export function tokenFromSpeech(heard: string): SpokenToken | null {
   // Spelled-out letters arrive as "b. o. n. k." or "b o n k".
   if (/^([a-z0-9]\.? )+[a-z0-9]\.?$/.test(text)) text = text.replace(/[. ]/g, "");
   text = speakable(text).replace(/[.,:;!?()]/g, " ").replace(/\s+/g, " ").trim();
-  text = text.replace(/^(the|a|an|some|my) /, "");
-  const withoutSuffix = text.replace(/ (coin|coins|token|tokens|crypto)$/, "");
+  text = text.replace(/^(the|a|an|some|my) /, "").replace(/^(coin|token|crypto) (called|named) /, "");
+  // The filler word comes after the name ("grass token") or before it ("token grass").
+  const withoutSuffix = text.replace(/^(coin|token|crypto) /, "").replace(/ (coin|coins|token|tokens|crypto)$/, "");
   if (withoutSuffix === "") return null;
 
   const queries = new Set<string>([withoutSuffix]);
