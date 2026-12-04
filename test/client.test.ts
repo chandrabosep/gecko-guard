@@ -154,6 +154,31 @@ describe("top holders by plan", () => {
   });
 });
 
+describe("supply breakdown by plan", () => {
+  it("demo plan skips the call entirely", async () => {
+    const fetchImpl = mockFetch(() => json({}));
+    const client = new CoinGeckoClient({ plan: "demo", fetchImpl });
+    await expect(client.getSupplyBreakdown("orca")).resolves.toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("pro plan calls it, and degrades to null if the plan does not include it or the coin is unknown", async () => {
+    const ok = mockFetch(() => json({ id: "orca", supply_data: {}, non_circulating_wallets: [] }));
+    await expect(new CoinGeckoClient({ plan: "pro", apiKey: "k", fetchImpl: ok }).getSupplyBreakdown("orca")).resolves.toMatchObject({ id: "orca" });
+    expect(new URL(String(ok.mock.calls[0]![0])).pathname).toBe("/api/v3/coins/orca/supply_breakdown");
+
+    const gated = mockFetch(() => json({ status: { error_code: 10005, error_message: "plan" } }, 401));
+    await expect(new CoinGeckoClient({ plan: "pro", apiKey: "k", fetchImpl: gated }).getSupplyBreakdown("orca")).resolves.toBeNull();
+    const missing = mockFetch(() => json({ error: "coin not found" }, 404));
+    await expect(new CoinGeckoClient({ plan: "pro", apiKey: "k", fetchImpl: missing, maxRetries: 0 }).getSupplyBreakdown("nope")).resolves.toBeNull();
+  });
+
+  it("other failures are raised, so the caller can say the list could not be loaded", async () => {
+    const broken = mockFetch(() => json({ error: "boom" }, 500));
+    await expect(new CoinGeckoClient({ plan: "pro", apiKey: "k", fetchImpl: broken, maxRetries: 0 }).getSupplyBreakdown("orca")).rejects.toBeInstanceOf(CoinGeckoError);
+  });
+});
+
 describe("tokens/multi", () => {
   it("chunks by the plan's address limit and merges the results", async () => {
     const mints = Array.from({ length: 35 }, (_, i) => `mint${i}`);

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CoinIndex } from "../src/coingecko/coinIndex.js";
 import {
   buildTokenFacts,
+  nonCirculatingWallets,
   num,
   poolFacts,
   stripHtml,
+  summarizeTopHolders,
   sumTrades,
   tokensFromPoolSearch,
   top10ExcludingLp,
@@ -14,6 +16,7 @@ import type {
   RawCoinListEntry,
   RawPool,
   RawPoolListResponse,
+  RawSupplyBreakdown,
   RawTopHoldersResponse,
 } from "../src/coingecko/types.js";
 import type { PoolFacts } from "../src/types.js";
@@ -180,6 +183,77 @@ describe("top holders (Analyst plan) with LP wallets removed", () => {
   });
 });
 
+describe("top holders with wallets CoinGecko lists as non-circulating removed", () => {
+  // Shapes follow the live responses of 4 Dec 2026 (top_holders and coins/{id}/supply_breakdown).
+  const holders: RawTopHoldersResponse = {
+    data: {
+      type: "top_holder",
+      attributes: {
+        holders: [
+          { rank: 1, address: "FoundationWallet", label: null, percentage: "21.6945" },
+          { rank: 2, address: "Whale", label: null, percentage: "12.4285" },
+          { rank: 3, address: "PoolVault", label: "LP", percentage: "5.5" },
+          { rank: 4, address: "ExchangeMaybe", label: "Wallet 3", percentage: "3.2863" },
+          { rank: 5, address: "TeamWallet", label: null, percentage: "2.5695" },
+          { rank: 6, address: "UnreliableRow", label: null, percentage: "0.4201" },
+        ],
+      },
+    },
+  };
+  const breakdown: RawSupplyBreakdown = {
+    id: "some-coin",
+    supply_data: { total_supply: 1_000_000_000, circulating_supply: 734_094_012.5, non_circulating_supply: 265_905_987.5 },
+    non_circulating_wallets: [
+      { address: "FoundationWallet", label: "Foundation wallet", percentage_of_total_supply: 21.695, anomaly: false },
+      { address: "TeamWallet", label: "Team ", percentage_of_total_supply: 2.57, anomaly: false },
+      { address: "NotInTheTopList", label: "Team", percentage_of_total_supply: 0.1, anomaly: false },
+      { address: "UnreliableRow", label: "Contributors", percentage_of_total_supply: 7.277, anomaly: true },
+    ],
+  };
+
+  it("leaves a wallet out only when its address is on CoinGecko's list", () => {
+    const summary = summarizeTopHolders(holders, breakdown);
+    // Counted: Whale 12.4285 + "Wallet 3" 3.2863 + UnreliableRow 0.4201. Left out: the pool, the foundation and the team wallet.
+    expect(summary?.pct).toBe(16.1349);
+    expect(summary?.nonCirculating).toEqual({ count: 2, pct: 24.264, labels: ["Foundation wallet", "Team"] });
+  });
+
+  it("keeps counting a wallet whose label says nothing about its owner", () => {
+    // "Wallet 3" is what the API returns for one large wallet on many tokens. It is not an exclusion reason.
+    const without = { data: { attributes: { holders: holders.data!.attributes!.holders!.filter((h) => h.address !== "ExchangeMaybe") } } };
+    expect(summarizeTopHolders(holders)!.pct).toBeGreaterThan(summarizeTopHolders(without)!.pct);
+  });
+
+  it("does not lean on rows CoinGecko flags as unreliable (anomaly)", () => {
+    expect(nonCirculatingWallets(breakdown).has("UnreliableRow")).toBe(false);
+    expect([...nonCirculatingWallets(breakdown).keys()]).toEqual(["FoundationWallet", "TeamWallet", "NotInTheTopList"]);
+  });
+
+  it("with no breakdown, or an empty one, only pool accounts are removed", () => {
+    const empty: RawSupplyBreakdown = { id: "x", supply_data: { total_supply: null, circulating_supply: null }, non_circulating_wallets: [] };
+    for (const b of [undefined, null, empty]) {
+      expect(summarizeTopHolders(holders, b)).toEqual({ pct: 40.3989, nonCirculating: null });
+    }
+    expect(top10ExcludingLp(holders)).toBe(40.3989);
+  });
+
+  it("records the excluded wallets on the token's facts", () => {
+    const facts = buildTokenFacts({ mint: MINT, topHolders: holders, supplyBreakdown: breakdown, fetchedAt: new Date("2026-12-04T16:00:00Z") });
+    expect(facts.top10HolderPct).toBe(16.1349);
+    expect(facts.top10Source).toBe("top_holders_ex_lp");
+    expect(facts.nonCirculatingHolders).toEqual({ count: 2, pct: 24.264, labels: ["Foundation wallet", "Team"] });
+  });
+
+  it("a breakdown without the holder list changes nothing (the Demo plan has neither)", () => {
+    const facts = buildTokenFacts({
+      mint: MINT,
+      info: { data: { id: `solana_${MINT}`, type: "token", attributes: { holders: { count: 100, distribution_percentage: { top_10: "42.3" } } } } },
+      supplyBreakdown: breakdown,
+    });
+    expect(facts).toMatchObject({ top10HolderPct: 42.3, top10Source: "token_info", nonCirculatingHolders: null });
+  });
+});
+
 describe("buildTokenFacts with nothing to go on", () => {
   it("leaves everything null/unknown", () => {
     const facts = buildTokenFacts({ mint: MINT, fetchedAt: new Date("2026-12-04T16:00:00Z") });
@@ -194,6 +268,9 @@ describe("buildTokenFacts with nothing to go on", () => {
       oldestPoolCreatedAt: null,
       trades24h: null,
       pools: [],
+      circulatingSupply: null,
+      totalSupply: null,
+      nonCirculatingHolders: null,
     });
   });
 });

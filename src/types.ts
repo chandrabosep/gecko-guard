@@ -46,6 +46,20 @@ export interface TradeFacts {
   poolsCounted: number;
 }
 
+/**
+ * Big holders that CoinGecko itself lists as "non-circulating" (team, treasury,
+ * vesting and similar wallets) in `/coins/{id}/supply_breakdown`. Only set when
+ * the wallet's address appears both there and in `top_holders`.
+ */
+export interface NonCirculatingHolders {
+  /** How many `top_holders` rows matched a non-circulating wallet by address. */
+  count: number;
+  /** Their combined share of supply, summed from `top_holders` `percentage`. */
+  pct: number;
+  /** CoinGecko's labels for them, as written, without duplicates. Can be empty: some wallets have no label. */
+  labels: string[];
+}
+
 export interface LaunchpadFacts {
   completed: boolean | null;
   graduationPct: number | null;
@@ -69,6 +83,9 @@ export interface TokenFacts {
   /** CoinGecko-reviewed description (listed coins only). */
   description: string | null;
   gtVerified: boolean | null;
+  /** `market_data.circulating_supply` and `total_supply` from coins/{id} (listed coins only). */
+  circulatingSupply: number | null;
+  totalSupply: number | null;
 
   // --- market (onchain token data) ---
   priceUsd: number | null;
@@ -86,8 +103,13 @@ export interface TokenFacts {
   freezeAuthority: TriState;
   holderCount: number | null;
   top10HolderPct: number | null;
-  /** token_info includes LP/exchange wallets; top_holders_ex_lp excludes rows labelled LP. */
+  /**
+   * token_info includes LP/exchange wallets; top_holders_ex_lp excludes rows
+   * labelled LP and the wallets counted in `nonCirculatingHolders`.
+   */
   top10Source: "token_info" | "top_holders_ex_lp" | null;
+  /** Wallets left out of `top10HolderPct` because CoinGecko lists them as non-circulating. Null when there are none or no data. */
+  nonCirculatingHolders: NonCirculatingHolders | null;
   devHoldingPct: number | null;
   /** GeckoTerminal score, 0-100. Minor input only. */
   gtScore: number | null;
@@ -119,6 +141,8 @@ export function emptyFacts(mint: string, fetchedAt: string): TokenFacts {
     categories: [],
     description: null,
     gtVerified: null,
+    circulatingSupply: null,
+    totalSupply: null,
     priceUsd: null,
     priceChange24hPct: null,
     priceChangeSource: null,
@@ -131,6 +155,7 @@ export function emptyFacts(mint: string, fetchedAt: string): TokenFacts {
     holderCount: null,
     top10HolderPct: null,
     top10Source: null,
+    nonCirculatingHolders: null,
     devHoldingPct: null,
     gtScore: null,
     launchpad: null,

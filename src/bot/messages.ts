@@ -164,7 +164,12 @@ function ageLine(facts: TokenFacts): string {
 
 function top10Line(facts: TokenFacts): string {
   if (facts.top10HolderPct === null) return "🐳 Top 10 wallets hold: unknown";
-  const scope = facts.top10Source === "top_holders_ex_lp" ? " (trading pools excluded)" : " (incl. exchange and pool wallets)";
+  const scope =
+    facts.top10Source !== "top_holders_ex_lp"
+      ? " (incl. exchange and pool wallets)"
+      : facts.nonCirculatingHolders
+        ? " (trading pools and wallets CoinGecko lists as not in circulation excluded)"
+        : " (trading pools excluded)";
   return `🐳 Top 10 wallets hold: ${formatSharePct(facts.top10HolderPct)}${scope}`;
 }
 

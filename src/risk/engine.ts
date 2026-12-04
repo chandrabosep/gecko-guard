@@ -105,21 +105,60 @@ function holders(f: TokenFacts): RiskReason[] {
     text: `${n} wallets hold this token.` })];
 }
 
-function top10(f: TokenFacts): RiskReason[] {
+/**
+ * A big, long-running, widely held token, judged only from API data (see
+ * `THRESHOLDS.established`). Any missing input means "not established".
+ */
+function isEstablished(f: TokenFacts, now: Date): boolean {
+  if (f.coingeckoListed !== true) return false;
+  if (f.marketCapRank === null || f.marketCapRank > T.established.maxRank) return false;
+  if (f.oldestPoolCreatedAt === null) return false;
+  const days = (now.getTime() - Date.parse(f.oldestPoolCreatedAt)) / DAY_MS;
+  if (!(days >= T.established.minAgeDays)) return false;
+  if (f.liquidityUsd === null || f.liquidityUsd < T.liquidityUsd.modest) return false;
+  if (f.holderCount === null || f.holderCount < T.holders.modest) return false;
+  return true;
+}
+
+/** Share of supply CoinGecko does not count as circulating, or null when it can't be read cleanly. */
+function notCirculatingPct(f: TokenFacts): number | null {
+  const { circulatingSupply: circulating, totalSupply: total } = f;
+  if (circulating === null || total === null || total <= 0 || circulating < 0 || circulating > total) return null;
+  return (1 - circulating / total) * 100;
+}
+
+function top10(f: TokenFacts, now: Date): RiskReason[] {
   const exLp = f.top10Source === "top_holders_ex_lp";
-  const field = exLp ? "top_holders: percentage (LP accounts removed)" : "token info: holders.distribution_percentage.top_10";
+  const held = exLp ? f.nonCirculatingHolders : null;
+  const field = !exLp
+    ? "token info: holders.distribution_percentage.top_10"
+    : held
+      ? "top_holders: percentage (LP accounts and supply_breakdown non-circulating wallets removed)"
+      : "top_holders: percentage (LP accounts removed)";
   const v = f.top10HolderPct;
   if (v === null) {
     return [reason({ id: "top10", level: "unknown", field, value: null, short: "biggest holders unknown",
       text: "Unknown: we couldn't see how much the biggest wallets hold." })];
   }
   const pct = formatSharePct(v);
-  const scope = exLp ? "trading-pool wallets are not counted" : "this count includes exchange and trading-pool wallets";
+  const scope = !exLp
+    ? "this count includes exchange and trading-pool wallets"
+    : held
+      ? `trading-pool wallets and ${held.count === 1 ? "one wallet" : `${formatCount(held.count)} wallets`} CoinGecko lists as not in circulation are not counted`
+      : "trading-pool wallets are not counted";
   const limits = exLp ? T.top10Pct.exLp : T.top10Pct.inclusive;
   if (v >= T.top10Pct.critical) {
     return [reason({ id: "top10", level: "critical", points: T.verdict.red, field, value: v,
       short: "10 wallets hold almost everything",
       text: `The 10 biggest wallets hold ${pct} of all tokens. A handful of holders control nearly everything and could crash the price by selling.` })];
+  }
+  if (v > limits.caution && isEstablished(f, now)) {
+    // The API does not say whose these wallets are, so we say exactly that. See THRESHOLDS.established.
+    const idle = held ? null : notCirculatingPct(f);
+    const supply = idle !== null && idle >= 1 ? ` CoinGecko counts ${formatSharePct(idle)} of all tokens as not in circulation.` : "";
+    return [reason({ id: "top10", level: "caution", points: T.top10Pct.points.established, field, value: v,
+      short: "big wallets hold a large share",
+      text: `The 10 biggest wallets hold ${pct} of all tokens (${scope}). On big, long-running projects these are often team, treasury or exchange wallets, but the data doesn't tell us whose they are.${supply} If large holders sell, the price can still fall.` })];
   }
   if (v > limits.danger) {
     return [reason({ id: "top10", level: "danger", points: T.top10Pct.points.danger, field, value: v,
@@ -133,6 +172,35 @@ function top10(f: TokenFacts): RiskReason[] {
   }
   return [reason({ id: "top10", level: "good", field, value: v, short: "ownership is spread out",
     text: `The 10 biggest wallets hold ${pct} of all tokens (${scope}).` })];
+}
+
+/** `"Team"`, `"Team" and "Vesting Vault"`, `"A", "B", "C" and others`. Labels are CoinGecko's own words. */
+function quotedList(labels: string[]): string {
+  const shown = labels.slice(0, 3).map((label) => `"${label.length > 40 ? `${label.slice(0, 39)}…` : label}"`);
+  if (labels.length > 3) return `${shown.join(", ")} and others`;
+  if (shown.length <= 1) return shown.join("");
+  return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+}
+
+/** Big wallets that were left out of the top-10 count because CoinGecko names them as non-circulating. */
+function nonCirculating(f: TokenFacts): RiskReason[] {
+  const held = f.top10Source === "top_holders_ex_lp" ? f.nonCirculatingHolders : null;
+  if (!held || held.count === 0) return [];
+  const field = "coins/{id}/supply_breakdown: non_circulating_wallets, matched by address to top_holders";
+  const pct = formatSharePct(held.pct);
+  const labelled = held.labels.length > 0 ? `, labelled ${quotedList(held.labels)}` : "";
+  const who =
+    held.count === 1
+      ? `CoinGecko lists one of the biggest wallets, holding ${pct} of all tokens, as not in circulation${labelled}. We left it out of the biggest-wallets count.`
+      : `CoinGecko lists ${formatCount(held.count)} of the biggest wallets, holding ${pct} of all tokens between them, as not in circulation${labelled}. We left them out of the biggest-wallets count.`;
+  if (held.pct > T.nonCirculating.largePct) {
+    return [reason({ id: "non_circulating", level: "caution", points: T.nonCirculating.points, field, value: held.pct,
+      short: "a large share is not in circulation yet",
+      text: `${who} That is a large part of all tokens, and if they are released later they could be sold.` })];
+  }
+  return [reason({ id: "non_circulating", level: "info", field, value: held.pct,
+    short: "some big wallets are not in circulation",
+    text: `${who} If those tokens are released later, they could be sold.` })];
 }
 
 function authority(f: TokenFacts, kind: "mint" | "freeze"): RiskReason[] {
@@ -445,7 +513,8 @@ export function assessRisk(facts: TokenFacts, options: AssessOptions = {}): Risk
   const reasons: RiskReason[] = [
     ...liquidity(facts),
     ...holders(facts),
-    ...top10(facts),
+    ...top10(facts, now),
+    ...nonCirculating(facts),
     ...authority(facts, "mint"),
     ...authority(facts, "freeze"),
     ...age(facts, now),

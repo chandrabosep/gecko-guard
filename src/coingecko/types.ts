@@ -180,6 +180,33 @@ export interface RawTopHoldersResponse {
   };
 }
 
+export interface RawNonCirculatingWallet {
+  address?: string | null;
+  /** CoinGecko's own label, e.g. "Foundation wallet", "Team", "Vesting Vault". Often null. */
+  label?: string | null;
+  balance?: NumLike;
+  percentage_of_total_supply?: NumLike;
+  /** true = CoinGecko considers the latest balance update unreliable. */
+  anomaly?: boolean | null;
+  last_updated?: string | null;
+}
+
+/**
+ * GET /coins/{id}/supply_breakdown (Analyst plan and up). Coins without a
+ * breakdown answer 200 with an empty wallet list and null supply numbers.
+ */
+export interface RawSupplyBreakdown {
+  id?: string;
+  supply_data?: {
+    total_supply?: NumLike;
+    circulating_supply?: NumLike;
+    outstanding_supply?: NumLike;
+    non_circulating_supply?: NumLike;
+    last_updated?: string | null;
+  } | null;
+  non_circulating_wallets?: RawNonCirculatingWallet[] | null;
+}
+
 /** One row of GET /coins/list?include_platform=true */
 export interface RawCoinListEntry {
   id: string;
@@ -200,12 +227,16 @@ export interface RawCoin {
   public_notice?: string | null;
   additional_notices?: (string | null)[] | null;
   description?: { en?: string | null } | null;
+  /** true when /coins/{id}/supply_breakdown has data for this coin. */
+  has_supply_breakdown?: boolean | null;
   market_cap_rank?: number | null;
   market_data?: {
     current_price?: { usd?: number | null } | null;
     market_cap?: { usd?: number | null } | null;
     fully_diluted_valuation?: { usd?: number | null } | null;
     total_volume?: { usd?: number | null } | null;
+    circulating_supply?: number | null;
+    total_supply?: number | null;
     price_change_percentage_24h?: number | null;
     price_change_percentage_7d?: number | null;
     price_change_percentage_30d?: number | null;

@@ -13,6 +13,7 @@ export type ReasonId =
   | "pool_mismatch"
   | "holders"
   | "top10"
+  | "non_circulating"
   | "mint_authority"
   | "freeze_authority"
   | "age"

@@ -11,14 +11,17 @@ export { CoinIndex, type CoinIndexLookup, type ListedCoin } from "./coinIndex.js
 export {
   buildTokenFacts,
   entriesFromMulti,
+  nonCirculatingWallets,
   num,
   stripHtml,
+  summarizeTopHolders,
   tokensFromPoolSearch,
   top10ExcludingLp,
   topPoolsOf,
   type FactSources,
   type MultiTokenEntry,
   type SearchToken,
+  type Top10Summary,
 } from "./normalize.js";
 export { fetchTokenFacts, TokenNotFoundError } from "./tokenFacts.js";
 export type * from "./types.js";

@@ -4,6 +4,7 @@ import type {
   RawCoin,
   RawCoinListEntry,
   RawPoolListResponse,
+  RawSupplyBreakdown,
   RawTokenInfoResponse,
   RawTokenResponse,
   RawTokensMultiResponse,
@@ -81,6 +82,7 @@ export const TTL = {
   tokenPools: 5 * 60_000,
   topHolders: 5 * 60_000,
   coin: 5 * 60_000,
+  supplyBreakdown: 30 * 60_000,
 } as const;
 
 interface RequestOptions {
@@ -123,6 +125,11 @@ export class CoinGeckoClient {
 
   /** Top holders needs the Analyst plan or higher. */
   get supportsTopHolders(): boolean {
+    return this.plan === "pro";
+  }
+
+  /** Supply breakdown (non-circulating wallets) needs the Analyst plan or higher. */
+  get supportsSupplyBreakdown(): boolean {
     return this.plan === "pro";
   }
 
@@ -232,6 +239,27 @@ export class CoinGeckoClient {
         `/onchain/networks/${SOLANA_NETWORK}/tokens/${encodeURIComponent(mint)}/top_holders`,
         { holders: String(holders) },
         { ttlMs: TTL.topHolders },
+      );
+    } catch (err) {
+      if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;
+      throw err;
+    }
+  }
+
+  /**
+   * GET /coins/{id}/supply_breakdown — Analyst plan and up. The wallets
+   * CoinGecko counts as non-circulating (team, treasury, vesting...), with its
+   * labels. Coins without a breakdown answer 200 with an empty list.
+   * Returns null without calling the API on the Demo plan, and null if the
+   * API says the endpoint is not on our plan or the coin is unknown.
+   */
+  async getSupplyBreakdown(coinId: string): Promise<RawSupplyBreakdown | null> {
+    if (!this.supportsSupplyBreakdown) return null;
+    try {
+      return await this.request<RawSupplyBreakdown>(
+        `/coins/${encodeURIComponent(coinId)}/supply_breakdown`,
+        {},
+        { ttlMs: TTL.supplyBreakdown },
       );
     } catch (err) {
       if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;

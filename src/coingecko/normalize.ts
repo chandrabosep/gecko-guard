@@ -1,4 +1,12 @@
-import { emptyFacts, type LaunchpadFacts, type PoolFacts, type TokenFacts, type TradeFacts, type TriState } from "../types.js";
+import {
+  emptyFacts,
+  type LaunchpadFacts,
+  type NonCirculatingHolders,
+  type PoolFacts,
+  type TokenFacts,
+  type TradeFacts,
+  type TriState,
+} from "../types.js";
 import type {
   NumLike,
   RawCoin,
@@ -7,6 +15,7 @@ import type {
   RawLaunchpadDetails,
   RawPool,
   RawPoolListResponse,
+  RawSupplyBreakdown,
   RawToken,
   RawTokenInfoResponse,
   RawTokensMultiResponse,
@@ -145,23 +154,73 @@ export function oldestPoolDate(pools: PoolFacts[]): string | null {
 }
 
 /**
- * Top-10 share from the top_holders endpoint with liquidity-pool accounts
- * (label "LP") removed. Returns null when the list is empty or unparsable.
+ * Addresses CoinGecko's supply breakdown lists as non-circulating, with its
+ * label for each (null when it gives none). Rows flagged `anomaly` are left
+ * out: CoinGecko marks those balances as unreliable, so we don't lean on them.
  */
-export function top10ExcludingLp(res: RawTopHoldersResponse | null | undefined): number | null {
+export function nonCirculatingWallets(res: RawSupplyBreakdown | null | undefined): Map<string, string | null> {
+  const wallets = new Map<string, string | null>();
+  for (const w of res?.non_circulating_wallets ?? []) {
+    if (!w.address || w.anomaly !== false) continue;
+    wallets.set(w.address, w.label?.trim() || null);
+  }
+  return wallets;
+}
+
+export interface Top10Summary {
+  /** Share of supply held by the 10 biggest wallets that are left after the exclusions. */
+  pct: number;
+  /** Excluded because CoinGecko lists the wallet as non-circulating. Null when none matched. */
+  nonCirculating: NonCirculatingHolders | null;
+}
+
+/**
+ * Top-10 share from the top_holders endpoint, leaving out two kinds of rows:
+ *
+ *  - liquidity-pool accounts (the endpoint's own label "LP")
+ *  - wallets whose ADDRESS is in CoinGecko's supply breakdown as non-circulating
+ *
+ * A wallet is only left out when the API names it. The endpoint's other labels
+ * ("Wallet 3", "1", "2" in live data) say nothing about who owns a wallet, so
+ * those rows are counted like any other.
+ * Returns null when the list is empty or unparsable.
+ */
+export function summarizeTopHolders(
+  res: RawTopHoldersResponse | null | undefined,
+  breakdown?: RawSupplyBreakdown | null,
+): Top10Summary | null {
   const holders = res?.data?.attributes?.holders;
   if (!Array.isArray(holders) || holders.length === 0) return null;
+  const nonCirculating = nonCirculatingWallets(breakdown);
   const shares: number[] = [];
+  const labels: string[] = [];
+  let excludedCount = 0;
+  let excludedPct = 0;
   for (const h of holders) {
     if (h.label && /\bLP\b/i.test(h.label)) continue;
     const pct = num(h.percentage);
     if (pct === null) return null;
+    if (h.address && nonCirculating.has(h.address)) {
+      excludedCount++;
+      excludedPct += pct;
+      const label = nonCirculating.get(h.address);
+      if (label && !labels.includes(label)) labels.push(label);
+      continue;
+    }
     shares.push(pct);
   }
-  if (shares.length === 0) return null;
+  if (shares.length === 0 && excludedCount === 0) return null;
   shares.sort((a, b) => b - a);
-  const total = shares.slice(0, 10).reduce((sum, p) => sum + p, 0);
-  return Math.min(100, Math.round(total * 10_000) / 10_000);
+  const round = (value: number) => Math.min(100, Math.round(value * 10_000) / 10_000);
+  return {
+    pct: round(shares.slice(0, 10).reduce((sum, p) => sum + p, 0)),
+    nonCirculating: excludedCount > 0 ? { count: excludedCount, pct: round(excludedPct), labels } : null,
+  };
+}
+
+/** Top-10 share with liquidity-pool accounts (label "LP") removed. Null when the list is empty or unparsable. */
+export function top10ExcludingLp(res: RawTopHoldersResponse | null | undefined): number | null {
+  return summarizeTopHolders(res)?.pct ?? null;
 }
 
 /** Pools attached to a token-data response, in the API's "top pools" order. */
@@ -241,6 +300,8 @@ export interface FactSources {
   coin?: RawCoin | null;
   /** tokens/{mint}/top_holders */
   topHolders?: RawTopHoldersResponse | null;
+  /** coins/{id}/supply_breakdown */
+  supplyBreakdown?: RawSupplyBreakdown | null;
   fetchedAt?: Date;
   dataGaps?: string[];
 }
@@ -275,6 +336,8 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
       .filter((n): n is string => n !== null);
     facts.categories = (coin.categories ?? []).filter((c): c is string => typeof c === "string");
     facts.description = stripHtml(coin.description?.en);
+    facts.circulatingSupply = num(coin.market_data?.circulating_supply);
+    facts.totalSupply = num(coin.market_data?.total_supply);
   }
 
   // Market data (onchain).
@@ -301,11 +364,13 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
   }
   facts.launchpad = launchpad(info?.launchpad_details ?? token?.launchpad_details);
 
-  // Analyst plan: top-10 share with LP accounts removed replaces the cruder number.
-  const exLp = top10ExcludingLp(src.topHolders);
-  if (exLp !== null) {
-    facts.top10HolderPct = exLp;
+  // Analyst plan: the top-10 share from the holder list replaces the cruder number.
+  // Pool accounts are removed, and so are wallets CoinGecko names as non-circulating.
+  const top10 = summarizeTopHolders(src.topHolders, src.supplyBreakdown);
+  if (top10 !== null) {
+    facts.top10HolderPct = top10.pct;
     facts.top10Source = "top_holders_ex_lp";
+    facts.nonCirculatingHolders = top10.nonCirculating;
   }
 
   // Pools: top pools first (API order), then the rest of the pool list.

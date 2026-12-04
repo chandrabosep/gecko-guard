@@ -46,8 +46,59 @@ export const THRESHOLDS = {
     inclusive: { danger: 70, caution: 50 },
     /** Number from top_holders with LP accounts removed (Analyst plan). */
     exLp: { danger: 60, caution: 40 },
-    points: { danger: 30, caution: 15 },
+    /**
+     * `established` is what an established token (see `established` below)
+     * gets for any share over a limit and under `critical`: the caution
+     * points, never the danger ones. See the note on `established`.
+     */
+    points: { danger: 30, caution: 15, established: 15 },
   },
+  /**
+   * "Established" token: every condition must hold, all from API data.
+   *   - listed on CoinGecko and ranked in its top 500 by market cap
+   *   - at least a year since its oldest visible pool was created
+   *   - token-side liquidity and holder count both at the level the checks
+   *     above already call good (`liquidityUsd.modest`, `holders.modest`)
+   * Our own choice. The kit has no such notion; it only separates tokenized
+   * stocks from other tokens.
+   *
+   * What it changes, and only for the top-10 concentration check:
+   *
+   * Live calls on 4 Dec 2026 (JUP, BONK, WIF, PYTH, JTO, RAY) showed that the
+   * API does not say who the big wallets of these tokens are. In 1,553
+   * top_holders rows across 46 tokens the labels were null (94%), "LP",
+   * "Pool Authority", and bare fragments such as "Wallet 3", "1" and "2";
+   * none says team, treasury, locked or exchange.
+   * /coins/{id}/supply_breakdown does name such wallets for some coins (PUMP,
+   * TRUMP, ORCA, DRIFT, ME, TNSR), and those are left out of the count by
+   * the normalizer, but it is empty for the six above. So for JUP (top 10
+   * hold 64.7%) we cannot confirm the usual explanation, and the engine does
+   * not pretend to. Details: docs/research/coingecko.md, section 7.1.
+   *
+   * Decision: on an established token an unexplained share over the limit
+   * stays a visible caution with honest wording ("the data doesn't tell us
+   * whose they are"), and still adds points, but only the caution amount
+   * (15). That is under the yellow line (20) on purpose: the scenario this
+   * check exists for, a few insiders dumping a token nobody else holds, is
+   * far less likely for a top-500 token with at least a year of trading,
+   * healthy liquidity and thousands of holders, and large holders selling
+   * there is ordinary market risk. Together with any other 5 points it
+   * still turns yellow, and 90% or more is still red for everyone.
+   */
+  established: {
+    maxRank: 500,
+    minAgeDays: 365,
+  },
+  /**
+   * Wallets left out of the top-10 count because CoinGecko's supply breakdown
+   * lists them as non-circulating. They are always shown. Above `largePct`
+   * of all tokens it becomes a caution, because that much supply may still
+   * come to market. The limit is the one at which unidentified wallets
+   * become a caution (`top10Pct.exLp.caution`); the points are lower than
+   * for those (10, which cannot turn a token yellow by itself) because
+   * CoinGecko has identified these wallets. Our own choice.
+   */
+  nonCirculating: { largePct: 40, points: 10 },
   authority: {
     /** Listed coins ranked this high are treated as issuer-run (stablecoin-like). */
     establishedRank: 300,
