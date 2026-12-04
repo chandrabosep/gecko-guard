@@ -696,6 +696,15 @@
           "name": "TOKEN",
           "values": [
             {
+              "id": "1win-token",
+              "name": {
+                "value": "one win token",
+                "synonyms": [
+                  "one win"
+                ]
+              }
+            },
+            {
               "id": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
               "name": {
                 "value": "so did jesus",
@@ -800,6 +809,30 @@
               }
             },
             {
+              "id": "ac-milan-fan-token",
+              "name": {
+                "value": "a. c. milan fan token",
+                "synonyms": [
+                  "acm",
+                  "acm coin",
+                  "acm token"
+                ]
+              }
+            },
+            {
+              "id": "access-protocol",
+              "name": {
+                "value": "access protocol",
+                "synonyms": [
+                  "acs",
+                  "access protocol coin",
+                  "access protocol token",
+                  "acs coin",
+                  "acs token"
+                ]
+              }
+            },
+            {
               "id": "act-i-the-ai-prophecy",
               "name": {
                 "value": "act i the a. i. prophecy",
@@ -860,6 +893,27 @@
               }
             },
             {
+              "id": "aism-faith-token",
+              "name": {
+                "value": "aism faith token",
+                "synonyms": [
+                  "aism",
+                  "aism coin",
+                  "aism token"
+                ]
+              }
+            },
+            {
+              "id": "aixbt",
+              "name": {
+                "value": "aixbt",
+                "synonyms": [
+                  "aixbt coin",
+                  "aixbt token"
+                ]
+              }
+            },
+            {
               "id": "alchemist-ai",
               "name": {
                 "value": "alchemist a. i.",
@@ -869,6 +923,19 @@
                   "alchemist a. i. token",
                   "alch coin",
                   "alch token"
+                ]
+              }
+            },
+            {
+              "id": "alethea-artificial-liquid-intelligence-token",
+              "name": {
+                "value": "artificial liquid intelligence",
+                "synonyms": [
+                  "ali",
+                  "artificial liquid intelligence coin",
+                  "artificial liquid intelligence token",
+                  "ali coin",
+                  "ali token"
                 ]
               }
             },
@@ -901,6 +968,20 @@
               }
             },
             {
+              "id": "alphabet-class-c-ondo-tokenized-stock",
+              "name": {
+                "value": "alphabet class c.",
+                "synonyms": [
+                  "googon",
+                  "alphabet class c. ondo tokenized stock",
+                  "alphabet class c. coin",
+                  "alphabet class c. token",
+                  "googon coin",
+                  "googon token"
+                ]
+              }
+            },
+            {
               "id": "alphabet-xstock",
               "name": {
                 "value": "alphabet xstock",
@@ -911,6 +992,63 @@
                   "alphabet xstock token",
                   "googlx coin",
                   "googlx token"
+                ]
+              }
+            },
+            {
+              "id": "alphablockai",
+              "name": {
+                "value": "alphablockai",
+                "synonyms": [
+                  "alpha",
+                  "alpha block a. i.",
+                  "alphablockai coin",
+                  "alphablockai token",
+                  "alpha coin",
+                  "alpha token"
+                ]
+              }
+            },
+            {
+              "id": "amazon-ondo-tokenized-stock",
+              "name": {
+                "value": "amazon",
+                "synonyms": [
+                  "amznon",
+                  "amazon ondo tokenized stock",
+                  "amazon coin",
+                  "amazon token",
+                  "amznon coin",
+                  "amznon token"
+                ]
+              }
+            },
+            {
+              "id": "amazon-xstock",
+              "name": {
+                "value": "amazon xstock",
+                "synonyms": [
+                  "amznx",
+                  "amazon x. stock",
+                  "amazon xstock coin",
+                  "amazon xstock token",
+                  "amznx coin",
+                  "amznx token"
+                ]
+              }
+            },
+            {
+              "id": "amd-xstock",
+              "name": {
+                "value": "amd xstock",
+                "synonyms": [
+                  "amdx",
+                  "a. m. d. x.",
+                  "amd x. stock",
+                  "amd xstock coin",
+                  "amd xstock token",
+                  "amdx coin",
+                  "amdx token"
                 ]
               }
             },
@@ -929,6 +1067,17 @@
               }
             },
             {
+              "id": "antfun",
+              "name": {
+                "value": "antfun",
+                "synonyms": [
+                  "ant fun",
+                  "antfun coin",
+                  "antfun token"
+                ]
+              }
+            },
+            {
               "id": "anthropic-ondo-tokenized-stock",
               "name": {
                 "value": "anthropic",
@@ -939,6 +1088,17 @@
                   "anthropic token",
                   "anton coin",
                   "anton token"
+                ]
+              }
+            },
+            {
+              "id": "anthropic-prestocks-2",
+              "name": {
+                "value": "anthropic prestocks",
+                "synonyms": [
+                  "anthropic pre stocks",
+                  "anthropic prestocks coin",
+                  "anthropic prestocks token"
                 ]
               }
             },
@@ -981,6 +1141,47 @@
               }
             },
             {
+              "id": "apple-ondo-tokenized-stock",
+              "name": {
+                "value": "apple",
+                "synonyms": [
+                  "aaplon",
+                  "apple ondo tokenized stock",
+                  "apple coin",
+                  "apple token",
+                  "aaplon coin",
+                  "aaplon token"
+                ]
+              }
+            },
+            {
+              "id": "apple-xstock",
+              "name": {
+                "value": "apple xstock",
+                "synonyms": [
+                  "aaplx",
+                  "apple x. stock",
+                  "apple xstock coin",
+                  "apple xstock token",
+                  "aaplx coin",
+                  "aaplx token"
+                ]
+              }
+            },
+            {
+              "id": "apu-s-club",
+              "name": {
+                "value": "apu apustaja",
+                "synonyms": [
+                  "apu",
+                  "apu apustaja coin",
+                  "apu apustaja token",
+                  "apu coin",
+                  "apu token"
+                ]
+              }
+            },
+            {
               "id": "apxusd",
               "name": {
                 "value": "apxusd",
@@ -1016,6 +1217,66 @@
               }
             },
             {
+              "id": "arsenal-fan-token",
+              "name": {
+                "value": "arsenal fan token",
+                "synonyms": [
+                  "afc",
+                  "afc coin",
+                  "afc token"
+                ]
+              }
+            },
+            {
+              "id": "as-roma-fan-token",
+              "name": {
+                "value": "a. s. roma fan token",
+                "synonyms": [
+                  "asr",
+                  "asr coin",
+                  "asr token"
+                ]
+              }
+            },
+            {
+              "id": "asml-holding-nv-ondo-tokenized-stock",
+              "name": {
+                "value": "asml holding n. v.",
+                "synonyms": [
+                  "asmlon",
+                  "asml holding n. v. ondo tokenized stock",
+                  "asml holding n. v. coin",
+                  "asml holding n. v. token",
+                  "asmlon coin",
+                  "asmlon token"
+                ]
+              }
+            },
+            {
+              "id": "aspecta",
+              "name": {
+                "value": "aspecta",
+                "synonyms": [
+                  "asp",
+                  "aspecta coin",
+                  "aspecta token",
+                  "asp coin",
+                  "asp token"
+                ]
+              }
+            },
+            {
+              "id": "atletico-madrid",
+              "name": {
+                "value": "atletico madrid fan token",
+                "synonyms": [
+                  "atm",
+                  "atm coin",
+                  "atm token"
+                ]
+              }
+            },
+            {
               "id": "audius",
               "name": {
                 "value": "audius",
@@ -1025,6 +1286,49 @@
                   "audius token",
                   "audio coin",
                   "audio token"
+                ]
+              }
+            },
+            {
+              "id": "aura-on-sol",
+              "name": {
+                "value": "aura",
+                "synonyms": [
+                  "aura coin",
+                  "aura token"
+                ]
+              }
+            },
+            {
+              "id": "autonolas",
+              "name": {
+                "value": "autonolas",
+                "synonyms": [
+                  "olas",
+                  "autonolas coin",
+                  "autonolas token",
+                  "olas coin",
+                  "olas token"
+                ]
+              }
+            },
+            {
+              "id": "ava-ai",
+              "name": {
+                "value": "ava a. i.",
+                "synonyms": [
+                  "ava a. i. coin",
+                  "ava a. i. token"
+                ]
+              }
+            },
+            {
+              "id": "avici",
+              "name": {
+                "value": "avici",
+                "synonyms": [
+                  "avici coin",
+                  "avici token"
                 ]
               }
             },
@@ -1047,6 +1351,26 @@
                   "b. p.",
                   "backpack coin",
                   "backpack token"
+                ]
+              }
+            },
+            {
+              "id": "bankroll-2",
+              "name": {
+                "value": "bankroll",
+                "synonyms": [
+                  "bankroll coin",
+                  "bankroll token"
+                ]
+              }
+            },
+            {
+              "id": "barking-puppy",
+              "name": {
+                "value": "barking puppy",
+                "synonyms": [
+                  "barking puppy coin",
+                  "barking puppy token"
                 ]
               }
             },
@@ -1093,6 +1417,59 @@
               }
             },
             {
+              "id": "bertram-the-pomeranian",
+              "name": {
+                "value": "bertram the pomeranian",
+                "synonyms": [
+                  "bert",
+                  "bertram the pomeranian coin",
+                  "bertram the pomeranian token",
+                  "bert coin",
+                  "bert token"
+                ]
+              }
+            },
+            {
+              "id": "big-dog-fink",
+              "name": {
+                "value": "big dog fink",
+                "synonyms": [
+                  "bink",
+                  "big dog fink coin",
+                  "big dog fink token",
+                  "bink coin",
+                  "bink token"
+                ]
+              }
+            },
+            {
+              "id": "bilira",
+              "name": {
+                "value": "bilira",
+                "synonyms": [
+                  "tryb",
+                  "bi lira",
+                  "bilira coin",
+                  "bilira token",
+                  "tryb coin",
+                  "tryb token"
+                ]
+              }
+            },
+            {
+              "id": "billions-network",
+              "name": {
+                "value": "billions network",
+                "synonyms": [
+                  "bill",
+                  "billions network coin",
+                  "billions network token",
+                  "bill coin",
+                  "bill token"
+                ]
+              }
+            },
+            {
               "id": "binance-staked-sol",
               "name": {
                 "value": "binance staked sol",
@@ -1115,6 +1492,69 @@
                   "bio protocol token",
                   "bio coin",
                   "bio token"
+                ]
+              }
+            },
+            {
+              "id": "bitget-staked-sol",
+              "name": {
+                "value": "bitget staked sol",
+                "synonyms": [
+                  "bgsol",
+                  "bitget staked sol coin",
+                  "bitget staked sol token",
+                  "bgsol coin",
+                  "bgsol token"
+                ]
+              }
+            },
+            {
+              "id": "bitmine-immersion-technologies-ondo-tokenized-stocks",
+              "name": {
+                "value": "bitmine immersion technologies",
+                "synonyms": [
+                  "bmnron",
+                  "bit mine immersion technologies",
+                  "bitmine immersion technologies ondo tokenized stock",
+                  "bitmine immersion technologies coin",
+                  "bitmine immersion technologies token",
+                  "bmnron coin",
+                  "bmnron token"
+                ]
+              }
+            },
+            {
+              "id": "bitmine-xstock",
+              "name": {
+                "value": "bitmine xstock",
+                "synonyms": [
+                  "b. m. n. r. x.",
+                  "bitmine x. stock",
+                  "bitmine xstock coin",
+                  "bitmine xstock token"
+                ]
+              }
+            },
+            {
+              "id": "bitrise-token",
+              "name": {
+                "value": "bitgert",
+                "synonyms": [
+                  "brise",
+                  "bitgert coin",
+                  "bitgert token",
+                  "brise coin",
+                  "brise token"
+                ]
+              }
+            },
+            {
+              "id": "blackcoin-3",
+              "name": {
+                "value": "blackcoin",
+                "synonyms": [
+                  "black coin",
+                  "blackcoin token"
                 ]
               }
             },
@@ -1167,12 +1607,48 @@
               }
             },
             {
+              "id": "bobo-coin-2",
+              "name": {
+                "value": "bobo",
+                "synonyms": [
+                  "bobo coin",
+                  "bobo token"
+                ]
+              }
+            },
+            {
+              "id": "bonfida",
+              "name": {
+                "value": "bonfida",
+                "synonyms": [
+                  "fida",
+                  "bonfida coin",
+                  "bonfida token",
+                  "fida coin",
+                  "fida token"
+                ]
+              }
+            },
+            {
               "id": "bonk",
               "name": {
                 "value": "bonk",
                 "synonyms": [
                   "bonk coin",
                   "bonk token"
+                ]
+              }
+            },
+            {
+              "id": "bonk-staked-sol",
+              "name": {
+                "value": "bonk staked sol",
+                "synonyms": [
+                  "bonksol",
+                  "bonk staked sol coin",
+                  "bonk staked sol token",
+                  "bonksol coin",
+                  "bonksol token"
                 ]
               }
             },
@@ -1190,6 +1666,34 @@
               }
             },
             {
+              "id": "broadcom-ondo-tokenized-stock",
+              "name": {
+                "value": "broadcom",
+                "synonyms": [
+                  "avgoon",
+                  "broadcom ondo tokenized stock",
+                  "broadcom coin",
+                  "broadcom token",
+                  "avgoon coin",
+                  "avgoon token"
+                ]
+              }
+            },
+            {
+              "id": "broadcom-xstock",
+              "name": {
+                "value": "broadcom xstock",
+                "synonyms": [
+                  "avgox",
+                  "broadcom x. stock",
+                  "broadcom xstock coin",
+                  "broadcom xstock token",
+                  "avgox coin",
+                  "avgox token"
+                ]
+              }
+            },
+            {
               "id": "brz",
               "name": {
                 "value": "brazilian digital",
@@ -1197,6 +1701,27 @@
                   "b. r. z.",
                   "brazilian digital coin",
                   "brazilian digital token"
+                ]
+              }
+            },
+            {
+              "id": "bubblemaps",
+              "name": {
+                "value": "bubblemaps",
+                "synonyms": [
+                  "b. m. t.",
+                  "bubblemaps coin",
+                  "bubblemaps token"
+                ]
+              }
+            },
+            {
+              "id": "buttcoin-7",
+              "name": {
+                "value": "buttcoin",
+                "synonyms": [
+                  "butt coin",
+                  "buttcoin token"
                 ]
               }
             },
@@ -1240,6 +1765,19 @@
               }
             },
             {
+              "id": "cartoon-money",
+              "name": {
+                "value": "cartoon money",
+                "synonyms": [
+                  "cbucks",
+                  "cartoon money coin",
+                  "cartoon money token",
+                  "cbucks coin",
+                  "cbucks token"
+                ]
+              }
+            },
+            {
               "id": "carv",
               "name": {
                 "value": "carv",
@@ -1272,6 +1810,32 @@
               }
             },
             {
+              "id": "catwifhat-2",
+              "name": {
+                "value": "catwifhat",
+                "synonyms": [
+                  "cwif",
+                  "c. wif",
+                  "catwifhat coin",
+                  "catwifhat token",
+                  "cwif coin",
+                  "cwif token"
+                ]
+              }
+            },
+            {
+              "id": "chaingpt",
+              "name": {
+                "value": "chaingpt",
+                "synonyms": [
+                  "c. g. p. t.",
+                  "chain g. p. t.",
+                  "chaingpt coin",
+                  "chaingpt token"
+                ]
+              }
+            },
+            {
               "id": "chainlink",
               "name": {
                 "value": "chainlink",
@@ -1284,6 +1848,33 @@
               }
             },
             {
+              "id": "chevron-ondo-tokenized-stock",
+              "name": {
+                "value": "chevron",
+                "synonyms": [
+                  "cvxon",
+                  "chevron ondo tokenized stock",
+                  "chevron coin",
+                  "chevron token",
+                  "cvxon coin",
+                  "cvxon token"
+                ]
+              }
+            },
+            {
+              "id": "chex-token",
+              "name": {
+                "value": "chintai",
+                "synonyms": [
+                  "chex",
+                  "chintai coin",
+                  "chintai token",
+                  "chex coin",
+                  "chex token"
+                ]
+              }
+            },
+            {
               "id": "chiliz",
               "name": {
                 "value": "chiliz",
@@ -1291,6 +1882,19 @@
                   "c. h. z.",
                   "chiliz coin",
                   "chiliz token"
+                ]
+              }
+            },
+            {
+              "id": "chill-guy",
+              "name": {
+                "value": "just a chill guy",
+                "synonyms": [
+                  "chillguy",
+                  "just a chill guy coin",
+                  "just a chill guy token",
+                  "chillguy coin",
+                  "chillguy token"
                 ]
               }
             },
@@ -1334,6 +1938,20 @@
               }
             },
             {
+              "id": "cisco-systems-ondo-tokenized-stock",
+              "name": {
+                "value": "cisco systems",
+                "synonyms": [
+                  "cscoon",
+                  "cisco systems ondo tokenized stock",
+                  "cisco systems coin",
+                  "cisco systems token",
+                  "cscoon coin",
+                  "cscoon token"
+                ]
+              }
+            },
+            {
               "id": "claudia-2",
               "name": {
                 "value": "claudia",
@@ -1344,11 +1962,63 @@
               }
             },
             {
+              "id": "clawpump-tech",
+              "name": {
+                "value": "clawpump dot tech",
+                "synonyms": [
+                  "claw",
+                  "clawpump dot tech coin",
+                  "clawpump dot tech token",
+                  "claw coin",
+                  "claw token"
+                ]
+              }
+            },
+            {
+              "id": "coin98",
+              "name": {
+                "value": "coin ninety eight",
+                "synonyms": [
+                  "c. ninety eight",
+                  "coin ninety eight coin",
+                  "coin ninety eight token"
+                ]
+              }
+            },
+            {
+              "id": "coinbase-ondo-tokenized-stock",
+              "name": {
+                "value": "coinbase",
+                "synonyms": [
+                  "coinon",
+                  "coinbase ondo tokenized stock",
+                  "coinbase coin",
+                  "coinbase token",
+                  "coinon coin",
+                  "coinon token"
+                ]
+              }
+            },
+            {
               "id": "coinbase-wrapped-btc",
               "name": {
                 "value": "coinbase wrapped b. t. c.",
                 "synonyms": [
                   "c. b. b. t. c."
+                ]
+              }
+            },
+            {
+              "id": "coinbase-xstock",
+              "name": {
+                "value": "coinbase xstock",
+                "synonyms": [
+                  "coinx",
+                  "coinbase x. stock",
+                  "coinbase xstock coin",
+                  "coinbase xstock token",
+                  "coinx coin",
+                  "coinx token"
                 ]
               }
             },
@@ -1379,6 +2049,17 @@
               }
             },
             {
+              "id": "compliant-naira",
+              "name": {
+                "value": "compliant naira",
+                "synonyms": [
+                  "c. n. g. n.",
+                  "compliant naira coin",
+                  "compliant naira token"
+                ]
+              }
+            },
+            {
               "id": "concierge-io",
               "name": {
                 "value": "ava",
@@ -1396,6 +2077,17 @@
                 "synonyms": [
                   "w. c. t.",
                   "wallet connect token"
+                ]
+              }
+            },
+            {
+              "id": "corgiai",
+              "name": {
+                "value": "corgiai",
+                "synonyms": [
+                  "corgi a. i.",
+                  "corgiai coin",
+                  "corgiai token"
                 ]
               }
             },
@@ -1431,6 +2123,82 @@
                   "vatreni",
                   "vatreni coin",
                   "vatreni token"
+                ]
+              }
+            },
+            {
+              "id": "crow-with-knife",
+              "name": {
+                "value": "crow with knife",
+                "synonyms": [
+                  "caw",
+                  "crow with knife coin",
+                  "crow with knife token",
+                  "caw coin",
+                  "caw token"
+                ]
+              }
+            },
+            {
+              "id": "crypto-com-staked-sol",
+              "name": {
+                "value": "crypto dot com staked sol",
+                "synonyms": [
+                  "cdcsol",
+                  "cdcsol coin",
+                  "cdcsol token"
+                ]
+              }
+            },
+            {
+              "id": "crypto-of-thrones",
+              "name": {
+                "value": "crypto of thrones",
+                "synonyms": [
+                  "cot",
+                  "crypto of thrones coin",
+                  "crypto of thrones token",
+                  "cot coin",
+                  "cot token"
+                ]
+              }
+            },
+            {
+              "id": "currenc-group-inc",
+              "name": {
+                "value": "currenc group inc",
+                "synonyms": [
+                  "curr",
+                  "currenc group inc coin",
+                  "currenc group inc token",
+                  "curr coin",
+                  "curr token"
+                ]
+              }
+            },
+            {
+              "id": "daddy-tate",
+              "name": {
+                "value": "daddy tate",
+                "synonyms": [
+                  "daddy",
+                  "daddy tate coin",
+                  "daddy tate token",
+                  "daddy coin",
+                  "daddy token"
+                ]
+              }
+            },
+            {
+              "id": "dao-maker",
+              "name": {
+                "value": "dao maker",
+                "synonyms": [
+                  "dao",
+                  "dao maker coin",
+                  "dao maker token",
+                  "dao coin",
+                  "dao token"
                 ]
               }
             },
@@ -1472,6 +2240,19 @@
               }
             },
             {
+              "id": "delysium",
+              "name": {
+                "value": "delysium",
+                "synonyms": [
+                  "agi",
+                  "delysium coin",
+                  "delysium token",
+                  "agi coin",
+                  "agi token"
+                ]
+              }
+            },
+            {
               "id": "dfdv-staked-sol",
               "name": {
                 "value": "d. f. d. v. staked sol",
@@ -1490,6 +2271,15 @@
                   "dog bitcoin",
                   "dog coin",
                   "dog token"
+                ]
+              }
+            },
+            {
+              "id": "doge-head-coin",
+              "name": {
+                "value": "doge head coin",
+                "synonyms": [
+                  "d. h. c."
                 ]
               }
             },
@@ -1522,6 +2312,32 @@
               }
             },
             {
+              "id": "dogwifjob",
+              "name": {
+                "value": "dogwifjob",
+                "synonyms": [
+                  "job",
+                  "dog wif job",
+                  "dogwifjob coin",
+                  "dogwifjob token",
+                  "job token"
+                ]
+              }
+            },
+            {
+              "id": "doodles",
+              "name": {
+                "value": "doodles",
+                "synonyms": [
+                  "dood",
+                  "doodles coin",
+                  "doodles token",
+                  "dood coin",
+                  "dood token"
+                ]
+              }
+            },
+            {
               "id": "doublezero",
               "name": {
                 "value": "doublezero",
@@ -1530,6 +2346,44 @@
                   "double zero",
                   "doublezero coin",
                   "doublezero token"
+                ]
+              }
+            },
+            {
+              "id": "doublezero-staked-sol",
+              "name": {
+                "value": "doublezero staked sol",
+                "synonyms": [
+                  "dzsol",
+                  "double zero staked sol",
+                  "doublezero staked sol coin",
+                  "doublezero staked sol token",
+                  "dzsol coin",
+                  "dzsol token"
+                ]
+              }
+            },
+            {
+              "id": "dowge",
+              "name": {
+                "value": "dowge",
+                "synonyms": [
+                  "dji six thousand nine hundred thirty",
+                  "dowge coin",
+                  "dowge token"
+                ]
+              }
+            },
+            {
+              "id": "drift-protocol",
+              "name": {
+                "value": "drift protocol",
+                "synonyms": [
+                  "drift",
+                  "drift protocol coin",
+                  "drift protocol token",
+                  "drift coin",
+                  "drift token"
                 ]
               }
             },
@@ -1544,6 +2398,30 @@
                   "drift staked sol token",
                   "dsol coin",
                   "dsol token"
+                ]
+              }
+            },
+            {
+              "id": "edel",
+              "name": {
+                "value": "edel",
+                "synonyms": [
+                  "edel coin",
+                  "edel token"
+                ]
+              }
+            },
+            {
+              "id": "elephant-money-trunk",
+              "name": {
+                "value": "elephant money",
+                "synonyms": [
+                  "trunk",
+                  "elephant money trunk",
+                  "elephant money coin",
+                  "elephant money token",
+                  "trunk coin",
+                  "trunk token"
                 ]
               }
             },
@@ -1611,12 +2489,44 @@
               }
             },
             {
+              "id": "eusd-2",
+              "name": {
+                "value": "eusd",
+                "synonyms": [
+                  "e. usd",
+                  "eusd coin",
+                  "eusd token"
+                ]
+              }
+            },
+            {
+              "id": "fartboy",
+              "name": {
+                "value": "fartboy",
+                "synonyms": [
+                  "fartboy coin",
+                  "fartboy token"
+                ]
+              }
+            },
+            {
               "id": "fartcoin",
               "name": {
                 "value": "fartcoin",
                 "synonyms": [
                   "fart coin",
                   "fartcoin token"
+                ]
+              }
+            },
+            {
+              "id": "fc-barcelona-fan-token",
+              "name": {
+                "value": "f. c. barcelona fan token",
+                "synonyms": [
+                  "bar",
+                  "bar coin",
+                  "bar token"
                 ]
               }
             },
@@ -1664,6 +2574,19 @@
               }
             },
             {
+              "id": "fluent-network",
+              "name": {
+                "value": "fluent",
+                "synonyms": [
+                  "blend",
+                  "fluent coin",
+                  "fluent token",
+                  "blend coin",
+                  "blend token"
+                ]
+              }
+            },
+            {
               "id": "frax-share",
               "name": {
                 "value": "frax",
@@ -1694,6 +2617,28 @@
                 "synonyms": [
                   "gala coin",
                   "gala token"
+                ]
+              }
+            },
+            {
+              "id": "galatasaray-fan-token",
+              "name": {
+                "value": "galatasaray fan token",
+                "synonyms": [
+                  "gal",
+                  "gal coin",
+                  "gal token"
+                ]
+              }
+            },
+            {
+              "id": "gamercoin",
+              "name": {
+                "value": "gamercoin",
+                "synonyms": [
+                  "g. h. x.",
+                  "gamer coin",
+                  "gamercoin token"
                 ]
               }
             },
@@ -1733,6 +2678,46 @@
               }
             },
             {
+              "id": "georgeplaysclashroyale",
+              "name": {
+                "value": "georgeplaysclashroyale",
+                "synonyms": [
+                  "clash",
+                  "george plays clash royale",
+                  "georgeplaysclashroyale coin",
+                  "georgeplaysclashroyale token",
+                  "clash coin",
+                  "clash token"
+                ]
+              }
+            },
+            {
+              "id": "gigachad-2",
+              "name": {
+                "value": "gigachad",
+                "synonyms": [
+                  "giga",
+                  "gigachad coin",
+                  "gigachad token",
+                  "giga coin",
+                  "giga token"
+                ]
+              }
+            },
+            {
+              "id": "giveback",
+              "name": {
+                "value": "giveback",
+                "synonyms": [
+                  "gback",
+                  "giveback coin",
+                  "giveback token",
+                  "gback coin",
+                  "gback token"
+                ]
+              }
+            },
+            {
               "id": "global-dollar",
               "name": {
                 "value": "global dollar",
@@ -1747,6 +2732,19 @@
               }
             },
             {
+              "id": "goatseus-maximus",
+              "name": {
+                "value": "goatseus maximus",
+                "synonyms": [
+                  "goat",
+                  "goatseus maximus coin",
+                  "goatseus maximus token",
+                  "goat coin",
+                  "goat token"
+                ]
+              }
+            },
+            {
               "id": "gohome",
               "name": {
                 "value": "gohome",
@@ -1757,12 +2755,79 @@
               }
             },
             {
+              "id": "gold-token-sa-dgld-tokenized-gold",
+              "name": {
+                "value": "digital gold",
+                "synonyms": [
+                  "d. g. l. d.",
+                  "digital gold coin",
+                  "digital gold token"
+                ]
+              }
+            },
+            {
+              "id": "gold-xstock",
+              "name": {
+                "value": "gold xstock",
+                "synonyms": [
+                  "g. l. d. x.",
+                  "gold x. stock",
+                  "gold xstock coin",
+                  "gold xstock token"
+                ]
+              }
+            },
+            {
+              "id": "graphite-protocol",
+              "name": {
+                "value": "graphite protocol",
+                "synonyms": [
+                  "g. p.",
+                  "graphite protocol coin",
+                  "graphite protocol token"
+                ]
+              }
+            },
+            {
               "id": "grass",
               "name": {
                 "value": "grass",
                 "synonyms": [
                   "grass coin",
                   "grass token"
+                ]
+              }
+            },
+            {
+              "id": "griffain",
+              "name": {
+                "value": "griffain",
+                "synonyms": [
+                  "griffain coin",
+                  "griffain token"
+                ]
+              }
+            },
+            {
+              "id": "gunz",
+              "name": {
+                "value": "gunz",
+                "synonyms": [
+                  "gun",
+                  "gunz coin",
+                  "gunz token",
+                  "gun coin",
+                  "gun token"
+                ]
+              }
+            },
+            {
+              "id": "haroldonsol",
+              "name": {
+                "value": "harold",
+                "synonyms": [
+                  "harold coin",
+                  "harold token"
                 ]
               }
             },
@@ -1830,6 +2895,19 @@
               }
             },
             {
+              "id": "helium-mobile",
+              "name": {
+                "value": "helium mobile",
+                "synonyms": [
+                  "mobile",
+                  "helium mobile coin",
+                  "helium mobile token",
+                  "mobile coin",
+                  "mobile token"
+                ]
+              }
+            },
+            {
               "id": "helius-staked-sol",
               "name": {
                 "value": "helius staked sol",
@@ -1849,6 +2927,19 @@
                 "value": "hex trust wrapped x. r. p.",
                 "synonyms": [
                   "w. x. r. p."
+                ]
+              }
+            },
+            {
+              "id": "heyanon",
+              "name": {
+                "value": "hey anon",
+                "synonyms": [
+                  "anon",
+                  "hey anon coin",
+                  "hey anon token",
+                  "anon coin",
+                  "anon token"
                 ]
               }
             },
@@ -1889,6 +2980,60 @@
               }
             },
             {
+              "id": "huma-finance",
+              "name": {
+                "value": "huma finance",
+                "synonyms": [
+                  "huma",
+                  "huma finance coin",
+                  "huma finance token",
+                  "huma coin",
+                  "huma token"
+                ]
+              }
+            },
+            {
+              "id": "humidifi",
+              "name": {
+                "value": "humidifi",
+                "synonyms": [
+                  "wet",
+                  "humidi fi",
+                  "humidifi coin",
+                  "humidifi token",
+                  "wet coin",
+                  "wet token"
+                ]
+              }
+            },
+            {
+              "id": "hylo-leveraged-sol",
+              "name": {
+                "value": "hylo leveraged sol",
+                "synonyms": [
+                  "xsol",
+                  "x. sol",
+                  "hylo leveraged sol coin",
+                  "hylo leveraged sol token",
+                  "xsol coin",
+                  "xsol token"
+                ]
+              }
+            },
+            {
+              "id": "hylo-staked-sol",
+              "name": {
+                "value": "hylo staked sol",
+                "synonyms": [
+                  "hylosol",
+                  "hylo staked sol coin",
+                  "hylo staked sol token",
+                  "hylosol coin",
+                  "hylosol token"
+                ]
+              }
+            },
+            {
               "id": "hylo-usd",
               "name": {
                 "value": "hylo usd",
@@ -1902,11 +3047,62 @@
               }
             },
             {
+              "id": "ibm-ondo-tokenized-stock",
+              "name": {
+                "value": "ibm",
+                "synonyms": [
+                  "ibmon",
+                  "ibm ondo tokenized stock",
+                  "ibm coin",
+                  "ibm token",
+                  "ibmon coin",
+                  "ibmon token"
+                ]
+              }
+            },
+            {
+              "id": "idlemine",
+              "name": {
+                "value": "idlemine",
+                "synonyms": [
+                  "idle",
+                  "idle mine",
+                  "idlemine coin",
+                  "idlemine token",
+                  "idle coin",
+                  "idle token"
+                ]
+              }
+            },
+            {
               "id": "ignition-fbtc",
               "name": {
                 "value": "function f. b. t. c.",
                 "synonyms": [
                   "f. b. t. c."
+                ]
+              }
+            },
+            {
+              "id": "imo",
+              "name": {
+                "value": "imo",
+                "synonyms": [
+                  "imo coin",
+                  "imo token"
+                ]
+              }
+            },
+            {
+              "id": "infinex-2",
+              "name": {
+                "value": "infinex",
+                "synonyms": [
+                  "inx",
+                  "infinex coin",
+                  "infinex token",
+                  "inx coin",
+                  "inx token"
                 ]
               }
             },
@@ -1941,6 +3137,20 @@
                 "synonyms": [
                   "fluid coin",
                   "fluid token"
+                ]
+              }
+            },
+            {
+              "id": "intel-ondo-tokenized-stock",
+              "name": {
+                "value": "intel",
+                "synonyms": [
+                  "intcon",
+                  "intel ondo tokenized stock",
+                  "intel coin",
+                  "intel token",
+                  "intcon coin",
+                  "intcon token"
                 ]
               }
             },
@@ -2009,6 +3219,48 @@
               }
             },
             {
+              "id": "ishares-a-i-innovation-and-tech-active-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares a. i. innovation and tech active etf",
+                "synonyms": [
+                  "baion",
+                  "i shares a. i. innovation and tech active etf",
+                  "ishares a. i. innovation and tech active etf ondo tokenized",
+                  "baion coin",
+                  "baion token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-bitcoin-trust-ondo-tokenized",
+              "name": {
+                "value": "ishares bitcoin trust",
+                "synonyms": [
+                  "ibiton",
+                  "i shares bitcoin trust",
+                  "ishares bit coin trust",
+                  "ishares bitcoin trust ondo tokenized",
+                  "ishares bitcoin trust coin",
+                  "ishares bitcoin trust token",
+                  "ibiton coin",
+                  "ibiton token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-china-large-cap-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares china large cap etf",
+                "synonyms": [
+                  "fxion",
+                  "i shares china large cap etf",
+                  "ishares china large cap etf ondo tokenized",
+                  "fxion coin",
+                  "fxion token"
+                ]
+              }
+            },
+            {
               "id": "ishares-core-msci-eafe-etf-ondo-tokenized-etf",
               "name": {
                 "value": "ishares core msci eafe etf",
@@ -2018,6 +3270,19 @@
                   "ishares core msci eafe etf ondo tokenized etf",
                   "iefaon coin",
                   "iefaon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-core-msci-emerging-markets-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares core msci emerging markets etf",
+                "synonyms": [
+                  "iemgon",
+                  "i shares core msci emerging markets etf",
+                  "ishares core msci emerging markets etf ondo tokenized etf",
+                  "iemgon coin",
+                  "iemgon token"
                 ]
               }
             },
@@ -2035,6 +3300,31 @@
               }
             },
             {
+              "id": "ishares-core-s-p-midcap-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares core s. and p. midcap etf",
+                "synonyms": [
+                  "ijhon",
+                  "i shares core s. and p. mid cap etf",
+                  "ishares core s. and p. midcap etf ondo tokenized etf",
+                  "ijhon coin",
+                  "ijhon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-core-s-p-total-us-stock-market-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares core s. and p. total u. s. stock market etf",
+                "synonyms": [
+                  "itoton",
+                  "i shares core s. and p. total u. s. stock market etf",
+                  "itoton coin",
+                  "itoton token"
+                ]
+              }
+            },
+            {
               "id": "ishares-core-us-aggregate-bond-etf-ondo-tokenized-etf",
               "name": {
                 "value": "ishares core u. s. aggregate bond etf",
@@ -2044,6 +3334,99 @@
                   "ishares core u. s. aggregate bond etf ondo tokenized etf",
                   "aggon coin",
                   "aggon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-international-country-rotation-active-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares international country rotation active etf",
+                "synonyms": [
+                  "coroon",
+                  "i shares international country rotation active etf",
+                  "ishares international country rotation active etf ondo tokenized",
+                  "coroon coin",
+                  "coroon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-large-cap-core-active-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares large cap core active etf",
+                "synonyms": [
+                  "blcron",
+                  "i shares large cap core active etf",
+                  "ishares large cap core active etf ondo tokenized",
+                  "blcron coin",
+                  "blcron token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-msci-eafe-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares msci eafe etf",
+                "synonyms": [
+                  "efaon",
+                  "i shares msci eafe etf",
+                  "ishares msci eafe etf ondo tokenized etf",
+                  "ishares msci eafe etf coin",
+                  "ishares msci eafe etf token",
+                  "efaon coin",
+                  "efaon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-msci-emerging-markets-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares msci emerging markets etf",
+                "synonyms": [
+                  "eemon",
+                  "i shares msci emerging markets etf",
+                  "ishares msci emerging markets etf ondo tokenized etf",
+                  "eemon coin",
+                  "eemon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-russell-1000-growth-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares russell one thousand growth etf",
+                "synonyms": [
+                  "iwfon",
+                  "i shares russell one thousand growth etf",
+                  "ishares russell one thousand growth etf ondo tokenized etf",
+                  "iwfon coin",
+                  "iwfon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-russell-2000-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares russell two thousand etf",
+                "synonyms": [
+                  "iwmon",
+                  "i shares russell two thousand etf",
+                  "ishares russell two thousand etf ondo tokenized etf",
+                  "iwmon coin",
+                  "iwmon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-russell-2000-value-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares russell two thousand value etf",
+                "synonyms": [
+                  "iwnon",
+                  "i shares russell two thousand value etf",
+                  "ishares russell two thousand value etf ondo tokenized etf",
+                  "iwnon coin",
+                  "iwnon token"
                 ]
               }
             },
@@ -2063,6 +3446,34 @@
               }
             },
             {
+              "id": "ishares-tips-bond-etf-ondo-tokenized-etf",
+              "name": {
+                "value": "ishares tips bond etf",
+                "synonyms": [
+                  "tipon",
+                  "i shares tips bond etf",
+                  "ishares tips bond etf ondo tokenized etf",
+                  "ishares tips bond etf coin",
+                  "ishares tips bond etf token",
+                  "tipon coin",
+                  "tipon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-total-return-active-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares total return active etf",
+                "synonyms": [
+                  "brtron",
+                  "i shares total return active etf",
+                  "ishares total return active etf ondo tokenized",
+                  "brtron coin",
+                  "brtron token"
+                ]
+              }
+            },
+            {
               "id": "ishares-us-equity-factor-rotation-active-etf-ondo-tokenized",
               "name": {
                 "value": "ishares u. s. equity factor rotation active etf",
@@ -2072,6 +3483,19 @@
                   "ishares u. s. equity factor rotation active etf ondo tokenized",
                   "dynfon coin",
                   "dynfon token"
+                ]
+              }
+            },
+            {
+              "id": "ishares-us-industry-rotation-active-etf-ondo-tokenized",
+              "name": {
+                "value": "ishares u. s. industry rotation active etf",
+                "synonyms": [
+                  "inroon",
+                  "i shares u. s. industry rotation active etf",
+                  "ishares u. s. industry rotation active etf ondo tokenized",
+                  "inroon coin",
+                  "inroon token"
                 ]
               }
             },
@@ -2123,6 +3547,30 @@
                   "jito staked sol token",
                   "jitosol coin",
                   "jitosol token"
+                ]
+              }
+            },
+            {
+              "id": "jobcoin-2",
+              "name": {
+                "value": "jobcoin",
+                "synonyms": [
+                  "job coin",
+                  "jobcoin token"
+                ]
+              }
+            },
+            {
+              "id": "jpmorgan-chase-ondo-tokenized-stock",
+              "name": {
+                "value": "jpmorgan chase",
+                "synonyms": [
+                  "jpmon",
+                  "jpmorgan chase ondo tokenized stock",
+                  "jpmorgan chase coin",
+                  "jpmorgan chase token",
+                  "jpmon coin",
+                  "jpmon token"
                 ]
               }
             },
@@ -2187,6 +3635,17 @@
               }
             },
             {
+              "id": "juventus-fan-token",
+              "name": {
+                "value": "juventus fan token",
+                "synonyms": [
+                  "juv",
+                  "juv coin",
+                  "juv token"
+                ]
+              }
+            },
+            {
               "id": "kamino",
               "name": {
                 "value": "kamino",
@@ -2197,6 +3656,81 @@
                   "kamino token",
                   "kmno coin",
                   "kmno token"
+                ]
+              }
+            },
+            {
+              "id": "kled-ai",
+              "name": {
+                "value": "kled a. i.",
+                "synonyms": [
+                  "kled",
+                  "kled a. i. coin",
+                  "kled a. i. token",
+                  "kled coin",
+                  "kled token"
+                ]
+              }
+            },
+            {
+              "id": "kyros-restaked-sol",
+              "name": {
+                "value": "kyros restaked sol",
+                "synonyms": [
+                  "kysol",
+                  "kyros restaked sol coin",
+                  "kyros restaked sol token",
+                  "kysol coin",
+                  "kysol token"
+                ]
+              }
+            },
+            {
+              "id": "lido-staked-sol",
+              "name": {
+                "value": "lido staked sol",
+                "synonyms": [
+                  "stsol",
+                  "lido staked sol coin",
+                  "lido staked sol token",
+                  "stsol coin",
+                  "stsol token"
+                ]
+              }
+            },
+            {
+              "id": "lingo",
+              "name": {
+                "value": "lingo",
+                "synonyms": [
+                  "lingo coin",
+                  "lingo token"
+                ]
+              }
+            },
+            {
+              "id": "liquid-mercury",
+              "name": {
+                "value": "liquid mercury",
+                "synonyms": [
+                  "merc",
+                  "liquid mercury coin",
+                  "liquid mercury token",
+                  "merc coin",
+                  "merc token"
+                ]
+              }
+            },
+            {
+              "id": "liquid-staked-sol",
+              "name": {
+                "value": "liquid staked sol",
+                "synonyms": [
+                  "lssol",
+                  "liquid staked sol coin",
+                  "liquid staked sol token",
+                  "lssol coin",
+                  "lssol token"
                 ]
               }
             },
@@ -2236,6 +3770,31 @@
               }
             },
             {
+              "id": "magic-internet-money-runes",
+              "name": {
+                "value": "magic internet money",
+                "synonyms": [
+                  "mim",
+                  "magic internet money bitcoin",
+                  "magic internet money coin",
+                  "magic internet money token",
+                  "mim coin",
+                  "mim token"
+                ]
+              }
+            },
+            {
+              "id": "manchester-city-fan-token",
+              "name": {
+                "value": "manchester city fan token",
+                "synonyms": [
+                  "city",
+                  "city coin",
+                  "city token"
+                ]
+              }
+            },
+            {
               "id": "mango-markets",
               "name": {
                 "value": "mango",
@@ -2246,6 +3805,68 @@
                   "mango token",
                   "mngo coin",
                   "mngo token"
+                ]
+              }
+            },
+            {
+              "id": "mansory-token",
+              "name": {
+                "value": "mansory token",
+                "synonyms": [
+                  "mnsry",
+                  "mnsry coin",
+                  "mnsry token"
+                ]
+              }
+            },
+            {
+              "id": "marinade",
+              "name": {
+                "value": "marinade",
+                "synonyms": [
+                  "mnde",
+                  "m. n. d. e.",
+                  "marinade coin",
+                  "marinade token",
+                  "mnde coin",
+                  "mnde token"
+                ]
+              }
+            },
+            {
+              "id": "marsmi",
+              "name": {
+                "value": "marsmi",
+                "synonyms": [
+                  "mars mi",
+                  "marsmi coin",
+                  "marsmi token"
+                ]
+              }
+            },
+            {
+              "id": "marvell-technology-ondo-tokenized-stock",
+              "name": {
+                "value": "marvell technology",
+                "synonyms": [
+                  "mrvlon",
+                  "marvell technology ondo tokenized stock",
+                  "marvell technology coin",
+                  "marvell technology token",
+                  "mrvlon coin",
+                  "mrvlon token"
+                ]
+              }
+            },
+            {
+              "id": "marvell-xstock",
+              "name": {
+                "value": "marvell xstock",
+                "synonyms": [
+                  "m. r. v. l. x.",
+                  "marvell x. stock",
+                  "marvell xstock coin",
+                  "marvell xstock token"
                 ]
               }
             },
@@ -2263,6 +3884,21 @@
               }
             },
             {
+              "id": "mcdonald-s-ondo-tokenized-stock",
+              "name": {
+                "value": "mcdonald's",
+                "synonyms": [
+                  "mcdon",
+                  "mc donald's",
+                  "mcdonald's ondo tokenized stock",
+                  "mcdonald's coin",
+                  "mcdonald's token",
+                  "mcdon coin",
+                  "mcdon token"
+                ]
+              }
+            },
+            {
               "id": "mcdonald-s-xstock",
               "name": {
                 "value": "mcdonald's xstock",
@@ -2271,6 +3907,18 @@
                   "mc donald's x. stock",
                   "mcdonald's xstock coin",
                   "mcdonald's xstock token"
+                ]
+              }
+            },
+            {
+              "id": "mcdull",
+              "name": {
+                "value": "mcdull",
+                "synonyms": [
+                  "mc dull",
+                  "mcdull meme",
+                  "mcdull coin",
+                  "mcdull token"
                 ]
               }
             },
@@ -2298,6 +3946,34 @@
                   "metadao token",
                   "meta coin",
                   "meta token"
+                ]
+              }
+            },
+            {
+              "id": "meta-platforms-ondo-tokenized-stock",
+              "name": {
+                "value": "meta platforms",
+                "synonyms": [
+                  "metaon",
+                  "meta platforms ondo tokenized stock",
+                  "meta platforms coin",
+                  "meta platforms token",
+                  "metaon coin",
+                  "metaon token"
+                ]
+              }
+            },
+            {
+              "id": "meta-xstock",
+              "name": {
+                "value": "meta xstock",
+                "synonyms": [
+                  "metax",
+                  "meta x. stock",
+                  "meta xstock coin",
+                  "meta xstock token",
+                  "metax coin",
+                  "metax token"
                 ]
               }
             },
@@ -2339,6 +4015,15 @@
               }
             },
             {
+              "id": "micron-technology-backpack-securities",
+              "name": {
+                "value": "m. u.",
+                "synonyms": [
+                  "micron technology backpack securities"
+                ]
+              }
+            },
+            {
               "id": "micron-technology-ondo-tokenized-stock",
               "name": {
                 "value": "micron technology",
@@ -2349,6 +4034,32 @@
                   "micron technology token",
                   "muon coin",
                   "muon token"
+                ]
+              }
+            },
+            {
+              "id": "microsoft-ondo-tokenized-stock",
+              "name": {
+                "value": "microsoft",
+                "synonyms": [
+                  "msfton",
+                  "microsoft ondo tokenized stock",
+                  "microsoft coin",
+                  "microsoft token",
+                  "msfton coin",
+                  "msfton token"
+                ]
+              }
+            },
+            {
+              "id": "microsoft-xstock",
+              "name": {
+                "value": "microsoft xstock",
+                "synonyms": [
+                  "m. s. f. t. x.",
+                  "microsoft x. stock",
+                  "microsoft xstock coin",
+                  "microsoft xstock token"
                 ]
               }
             },
@@ -2376,6 +4087,16 @@
                   "micro strategy x. stock",
                   "microstrategy xstock coin",
                   "microstrategy xstock token"
+                ]
+              }
+            },
+            {
+              "id": "mil",
+              "name": {
+                "value": "mil",
+                "synonyms": [
+                  "mil coin",
+                  "mil token"
                 ]
               }
             },
@@ -2432,6 +4153,33 @@
               }
             },
             {
+              "id": "natix-network",
+              "name": {
+                "value": "natix network",
+                "synonyms": [
+                  "natix",
+                  "natix network coin",
+                  "natix network token",
+                  "natix coin",
+                  "natix token"
+                ]
+              }
+            },
+            {
+              "id": "nebius-group-ondo-tokenized",
+              "name": {
+                "value": "nebius group",
+                "synonyms": [
+                  "nbison",
+                  "nebius group ondo tokenized",
+                  "nebius group coin",
+                  "nebius group token",
+                  "nbison coin",
+                  "nbison token"
+                ]
+              }
+            },
+            {
               "id": "neet",
               "name": {
                 "value": "not in employment education or training",
@@ -2479,6 +4227,15 @@
               }
             },
             {
+              "id": "ninja-squad",
+              "name": {
+                "value": "ninja squad token",
+                "synonyms": [
+                  "n. s. t."
+                ]
+              }
+            },
+            {
               "id": "non-playable-coin",
               "name": {
                 "value": "non playable coin",
@@ -2497,6 +4254,44 @@
                   "nosana token",
                   "nos coin",
                   "nos token"
+                ]
+              }
+            },
+            {
+              "id": "novatti-australian-digital-dollar",
+              "name": {
+                "value": "australian digital dollar",
+                "synonyms": [
+                  "audd",
+                  "australian digital dollar coin",
+                  "australian digital dollar token",
+                  "audd coin",
+                  "audd token"
+                ]
+              }
+            },
+            {
+              "id": "nullmask",
+              "name": {
+                "value": "nullmask",
+                "synonyms": [
+                  "mask",
+                  "nullmask coin",
+                  "nullmask token",
+                  "mask coin",
+                  "mask token"
+                ]
+              }
+            },
+            {
+              "id": "nvidia-backpack-securities",
+              "name": {
+                "value": "nvda",
+                "synonyms": [
+                  "n. v. d. a.",
+                  "nvidia backpack securities",
+                  "nvda coin",
+                  "nvda token"
                 ]
               }
             },
@@ -2539,6 +4334,15 @@
               }
             },
             {
+              "id": "o-intelligence-coin",
+              "name": {
+                "value": "o. intelligence coin",
+                "synonyms": [
+                  "o. i."
+                ]
+              }
+            },
+            {
               "id": "obligate-trade-finance-yield",
               "name": {
                 "value": "obligate trade finance yield",
@@ -2552,6 +4356,17 @@
               }
             },
             {
+              "id": "official-fo",
+              "name": {
+                "value": "official f. o.",
+                "synonyms": [
+                  "f. o.",
+                  "official f. o. coin",
+                  "official f. o. token"
+                ]
+              }
+            },
+            {
               "id": "official-trump",
               "name": {
                 "value": "official trump",
@@ -2561,6 +4376,15 @@
                   "official trump token",
                   "trump coin",
                   "trump token"
+                ]
+              }
+            },
+            {
+              "id": "og-fan-token",
+              "name": {
+                "value": "o. g. fan token",
+                "synonyms": [
+                  "o. g."
                 ]
               }
             },
@@ -2602,6 +4426,15 @@
               }
             },
             {
+              "id": "ondo-5-targeted-income-tr-portfolio",
+              "name": {
+                "value": "ondo five targeted income t. r. portfolio",
+                "synonyms": [
+                  "yld five on"
+                ]
+              }
+            },
+            {
               "id": "ondo-ai-leaders-portfolio",
               "name": {
                 "value": "ondo a. i. leaders portfolio",
@@ -2609,6 +4442,27 @@
                   "brainon",
                   "brainon coin",
                   "brainon token"
+                ]
+              }
+            },
+            {
+              "id": "ondo-big-5-core-allocation-portfolio",
+              "name": {
+                "value": "ondo big five core allocation portfolio",
+                "synonyms": [
+                  "big five on"
+                ]
+              }
+            },
+            {
+              "id": "ondo-diversified-growrth-powered-by-blackrock",
+              "name": {
+                "value": "ondo diversified growth powered by blackrock",
+                "synonyms": [
+                  "blkdigon",
+                  "ondo diversified growth powered by black rock",
+                  "blkdigon coin",
+                  "blkdigon token"
                 ]
               }
             },
@@ -2621,6 +4475,18 @@
                   "ondo high growth powered by black rock",
                   "blkgrwon coin",
                   "blkgrwon token"
+                ]
+              }
+            },
+            {
+              "id": "ondo-high-income-powered-by-blackrock",
+              "name": {
+                "value": "ondo high income powered by blackrock",
+                "synonyms": [
+                  "blkhion",
+                  "ondo high income powered by black rock",
+                  "blkhion coin",
+                  "blkhion token"
                 ]
               }
             },
@@ -2687,12 +4553,80 @@
               }
             },
             {
+              "id": "openeden-open-dollar",
+              "name": {
+                "value": "openeden opendollar",
+                "synonyms": [
+                  "usdo",
+                  "open eden open dollar",
+                  "openeden opendollar coin",
+                  "openeden opendollar token",
+                  "usdo coin",
+                  "usdo token"
+                ]
+              }
+            },
+            {
+              "id": "oracle-ondo-tokenized-stock",
+              "name": {
+                "value": "oracle",
+                "synonyms": [
+                  "orclon",
+                  "oracle ondo tokenized stock",
+                  "oracle coin",
+                  "oracle token",
+                  "orclon coin",
+                  "orclon token"
+                ]
+              }
+            },
+            {
+              "id": "oracle-xstock",
+              "name": {
+                "value": "oracle xstock",
+                "synonyms": [
+                  "orclx",
+                  "oracle x. stock",
+                  "oracle xstock coin",
+                  "oracle xstock token",
+                  "orclx coin",
+                  "orclx token"
+                ]
+              }
+            },
+            {
+              "id": "oraichain-token",
+              "name": {
+                "value": "oraichain",
+                "synonyms": [
+                  "orai",
+                  "oraichain coin",
+                  "oraichain token",
+                  "orai coin",
+                  "orai token"
+                ]
+              }
+            },
+            {
               "id": "orca",
               "name": {
                 "value": "orca",
                 "synonyms": [
                   "orca coin",
                   "orca token"
+                ]
+              }
+            },
+            {
+              "id": "orderly-network",
+              "name": {
+                "value": "orderly",
+                "synonyms": [
+                  "order",
+                  "orderly coin",
+                  "orderly token",
+                  "order coin",
+                  "order token"
                 ]
               }
             },
@@ -2713,6 +4647,19 @@
                 "synonyms": [
                   "ore coin",
                   "ore token"
+                ]
+              }
+            },
+            {
+              "id": "osaka-protocol",
+              "name": {
+                "value": "osaka protocol",
+                "synonyms": [
+                  "osak",
+                  "osaka protocol coin",
+                  "osaka protocol token",
+                  "osak coin",
+                  "osak token"
                 ]
               }
             },
@@ -2741,6 +4688,56 @@
               }
             },
             {
+              "id": "p2p-protocol",
+              "name": {
+                "value": "p. two p. protocol",
+                "synonyms": [
+                  "p. two p.",
+                  "p. two p. protocol coin",
+                  "p. two p. protocol token"
+                ]
+              }
+            },
+            {
+              "id": "paal-ai",
+              "name": {
+                "value": "paal ai",
+                "synonyms": [
+                  "paal",
+                  "paal ai coin",
+                  "paal ai token",
+                  "paal coin",
+                  "paal token"
+                ]
+              }
+            },
+            {
+              "id": "palantir-technologies-ondo-tokenized-stock",
+              "name": {
+                "value": "palantir technologies",
+                "synonyms": [
+                  "pltron",
+                  "palantir technologies ondo tokenized stock",
+                  "palantir technologies coin",
+                  "palantir technologies token",
+                  "pltron coin",
+                  "pltron token"
+                ]
+              }
+            },
+            {
+              "id": "palantir-xstock",
+              "name": {
+                "value": "palantir xstock",
+                "synonyms": [
+                  "p. l. t. r. x.",
+                  "palantir x. stock",
+                  "palantir xstock coin",
+                  "palantir xstock token"
+                ]
+              }
+            },
+            {
               "id": "pancakeswap-token",
               "name": {
                 "value": "pancakeswap",
@@ -2751,6 +4748,39 @@
                   "pancakeswap token",
                   "cake coin",
                   "cake token"
+                ]
+              }
+            },
+            {
+              "id": "paradex",
+              "name": {
+                "value": "paradex",
+                "synonyms": [
+                  "dime",
+                  "paradex coin",
+                  "paradex token",
+                  "dime coin",
+                  "dime token"
+                ]
+              }
+            },
+            {
+              "id": "parcl",
+              "name": {
+                "value": "parcl",
+                "synonyms": [
+                  "p. r. c. l.",
+                  "parcl coin",
+                  "parcl token"
+                ]
+              }
+            },
+            {
+              "id": "paris-saint-germain-fan-token",
+              "name": {
+                "value": "paris saint germain fan token",
+                "synonyms": [
+                  "p. s. g."
                 ]
               }
             },
@@ -2778,6 +4808,20 @@
                   "pax dollar token",
                   "usdp coin",
                   "usdp token"
+                ]
+              }
+            },
+            {
+              "id": "payai-network-2",
+              "name": {
+                "value": "payai network",
+                "synonyms": [
+                  "payai",
+                  "pay a. i. network",
+                  "payai network coin",
+                  "payai network token",
+                  "payai coin",
+                  "payai token"
                 ]
               }
             },
@@ -2810,6 +4854,20 @@
               }
             },
             {
+              "id": "pdd-holdings-ondo-tokenized",
+              "name": {
+                "value": "p. d. d. holdings",
+                "synonyms": [
+                  "pddon",
+                  "p. d. d. holdings ondo tokenized",
+                  "p. d. d. holdings coin",
+                  "p. d. d. holdings token",
+                  "pddon coin",
+                  "pddon token"
+                ]
+              }
+            },
+            {
               "id": "peanut-the-squirrel",
               "name": {
                 "value": "peanut the squirrel",
@@ -2835,6 +4893,47 @@
               }
             },
             {
+              "id": "pepecat-2",
+              "name": {
+                "value": "pepecat",
+                "synonyms": [
+                  "pepecat coin",
+                  "pepecat token"
+                ]
+              }
+            },
+            {
+              "id": "pepecoin-2",
+              "name": {
+                "value": "pepecoin",
+                "synonyms": [
+                  "pepe coin",
+                  "pepecoin token"
+                ]
+              }
+            },
+            {
+              "id": "pepper",
+              "name": {
+                "value": "pepper",
+                "synonyms": [
+                  "pepper coin",
+                  "pepper token"
+                ]
+              }
+            },
+            {
+              "id": "perle",
+              "name": {
+                "value": "perle",
+                "synonyms": [
+                  "p. r. l.",
+                  "perle coin",
+                  "perle token"
+                ]
+              }
+            },
+            {
               "id": "phantom-staked-sol",
               "name": {
                 "value": "phantom staked sol",
@@ -2849,6 +4948,29 @@
               }
             },
             {
+              "id": "pippin",
+              "name": {
+                "value": "pippin",
+                "synonyms": [
+                  "pippin coin",
+                  "pippin token"
+                ]
+              }
+            },
+            {
+              "id": "pocket-network",
+              "name": {
+                "value": "pocket network",
+                "synonyms": [
+                  "pokt",
+                  "pocket network coin",
+                  "pocket network token",
+                  "pokt coin",
+                  "pokt token"
+                ]
+              }
+            },
+            {
               "id": "pois",
               "name": {
                 "value": "pois",
@@ -2859,12 +4981,32 @@
               }
             },
             {
+              "id": "ponke",
+              "name": {
+                "value": "ponke",
+                "synonyms": [
+                  "ponke coin",
+                  "ponke token"
+                ]
+              }
+            },
+            {
               "id": "popcat",
               "name": {
                 "value": "popcat",
                 "synonyms": [
                   "popcat coin",
                   "popcat token"
+                ]
+              }
+            },
+            {
+              "id": "portal-2",
+              "name": {
+                "value": "portal",
+                "synonyms": [
+                  "portal coin",
+                  "portal token"
                 ]
               }
             },
@@ -2887,6 +5029,34 @@
                   "prize protocol token",
                   "prize coin",
                   "prize token"
+                ]
+              }
+            },
+            {
+              "id": "procter-gamble-ondo-tokenized-stock",
+              "name": {
+                "value": "procter and gamble",
+                "synonyms": [
+                  "pgon",
+                  "p. gon",
+                  "procter and gamble ondo tokenized stock",
+                  "procter and gamble coin",
+                  "procter and gamble token",
+                  "pgon coin",
+                  "pgon token"
+                ]
+              }
+            },
+            {
+              "id": "proshares-ultrapro-qqq-ondo-tokenized",
+              "name": {
+                "value": "proshares ultrapro q. q. q.",
+                "synonyms": [
+                  "tqqqon",
+                  "pro shares ultra pro q. q. q.",
+                  "proshares ultrapro q. q. q. ondo tokenized",
+                  "tqqqon coin",
+                  "tqqqon token"
                 ]
               }
             },
@@ -2914,6 +5084,43 @@
                   "pump dot fun token",
                   "pump coin",
                   "pump token"
+                ]
+              }
+            },
+            {
+              "id": "pumpcade",
+              "name": {
+                "value": "pumpcade",
+                "synonyms": [
+                  "pumpcade coin",
+                  "pumpcade token"
+                ]
+              }
+            },
+            {
+              "id": "pumpstop",
+              "name": {
+                "value": "pumpstop",
+                "synonyms": [
+                  "xcat",
+                  "x. cat",
+                  "pumpstop coin",
+                  "pumpstop token",
+                  "xcat coin",
+                  "xcat token"
+                ]
+              }
+            },
+            {
+              "id": "purple-pepe",
+              "name": {
+                "value": "purple pepe",
+                "synonyms": [
+                  "purpe",
+                  "purple pepe coin",
+                  "purple pepe token",
+                  "purpe coin",
+                  "purpe token"
                 ]
               }
             },
@@ -2993,6 +5200,26 @@
               }
             },
             {
+              "id": "real-4",
+              "name": {
+                "value": "real coin",
+                "synonyms": [
+                  "real token"
+                ]
+              }
+            },
+            {
+              "id": "realio-network",
+              "name": {
+                "value": "realio network token",
+                "synonyms": [
+                  "rio",
+                  "rio coin",
+                  "rio token"
+                ]
+              }
+            },
+            {
               "id": "rekt-4",
               "name": {
                 "value": "rekt",
@@ -3013,6 +5240,17 @@
               }
             },
             {
+              "id": "rhea-2",
+              "name": {
+                "value": "rhea",
+                "synonyms": [
+                  "r. hea",
+                  "rhea coin",
+                  "rhea token"
+                ]
+              }
+            },
+            {
               "id": "rif-token",
               "name": {
                 "value": "rootstock infrastructure framework",
@@ -3022,6 +5260,79 @@
                   "rootstock infrastructure framework token",
                   "rif coin",
                   "rif token"
+                ]
+              }
+            },
+            {
+              "id": "rip-cars",
+              "name": {
+                "value": "rip cars",
+                "synonyms": [
+                  "cars",
+                  "rip cars coin",
+                  "rip cars token",
+                  "cars coin",
+                  "cars token"
+                ]
+              }
+            },
+            {
+              "id": "riv-coin",
+              "name": {
+                "value": "riv coin",
+                "synonyms": [
+                  "riv",
+                  "riv token"
+                ]
+              }
+            },
+            {
+              "id": "roam-token",
+              "name": {
+                "value": "roam token",
+                "synonyms": [
+                  "roam",
+                  "roam coin"
+                ]
+              }
+            },
+            {
+              "id": "robinhood-markets-ondo-tokenized-stock",
+              "name": {
+                "value": "robinhood markets",
+                "synonyms": [
+                  "hoodon",
+                  "robinhood markets ondo tokenized stock",
+                  "robinhood markets coin",
+                  "robinhood markets token",
+                  "hoodon coin",
+                  "hoodon token"
+                ]
+              }
+            },
+            {
+              "id": "robinhood-xstock",
+              "name": {
+                "value": "robinhood xstock",
+                "synonyms": [
+                  "hoodx",
+                  "robinhood x. stock",
+                  "robinhood xstock coin",
+                  "robinhood xstock token",
+                  "hoodx coin",
+                  "hoodx token"
+                ]
+              }
+            },
+            {
+              "id": "rootstock",
+              "name": {
+                "value": "bitcoin on rootstock",
+                "synonyms": [
+                  "r. b. t. c.",
+                  "bit coin on rootstock",
+                  "bitcoin on rootstock coin",
+                  "bitcoin on rootstock token"
                 ]
               }
             },
@@ -3047,6 +5358,31 @@
                   "sandisk corporation x. stock",
                   "sandisk corporation xstock coin",
                   "sandisk corporation xstock token"
+                ]
+              }
+            },
+            {
+              "id": "sandisk-ondo-tokenized",
+              "name": {
+                "value": "sandisk",
+                "synonyms": [
+                  "sndkon",
+                  "san disk",
+                  "sandisk ondo tokenized",
+                  "sandisk coin",
+                  "sandisk token",
+                  "sndkon coin",
+                  "sndkon token"
+                ]
+              }
+            },
+            {
+              "id": "save",
+              "name": {
+                "value": "save",
+                "synonyms": [
+                  "save coin",
+                  "save token"
                 ]
               }
             },
@@ -3096,6 +5432,87 @@
               }
             },
             {
+              "id": "simon-s-cat",
+              "name": {
+                "value": "simon's cat",
+                "synonyms": [
+                  "cat",
+                  "simon's cat coin",
+                  "simon's cat token",
+                  "cat coin",
+                  "cat token"
+                ]
+              }
+            },
+            {
+              "id": "sk-hynix-backpack-securities",
+              "name": {
+                "value": "s. k. hynix",
+                "synonyms": [
+                  "skhy",
+                  "s. k. h. y.",
+                  "s. k. hynix backpack securities",
+                  "s. k. hynix coin",
+                  "s. k. hynix token",
+                  "skhy coin",
+                  "skhy token"
+                ]
+              }
+            },
+            {
+              "id": "sk-hynix-xstock",
+              "name": {
+                "value": "s. k. hynix xstock",
+                "synonyms": [
+                  "skhyx",
+                  "s. k. hynix x. stock",
+                  "s. k. hynix xstock coin",
+                  "s. k. hynix xstock token",
+                  "skhyx coin",
+                  "skhyx token"
+                ]
+              }
+            },
+            {
+              "id": "slerf",
+              "name": {
+                "value": "slerf old",
+                "synonyms": [
+                  "slerf",
+                  "slerf old coin",
+                  "slerf old token",
+                  "slerf coin",
+                  "slerf token"
+                ]
+              }
+            },
+            {
+              "id": "smardex",
+              "name": {
+                "value": "smardex",
+                "synonyms": [
+                  "sdex",
+                  "s. dex",
+                  "smardex coin",
+                  "smardex token",
+                  "sdex coin",
+                  "sdex token"
+                ]
+              }
+            },
+            {
+              "id": "smolecoin",
+              "name": {
+                "value": "smolecoin",
+                "synonyms": [
+                  "smole",
+                  "smole coin",
+                  "smolecoin token",
+                  "smole token"
+                ]
+              }
+            },
+            {
               "id": "socean-staked-sol",
               "name": {
                 "value": "sanctum infinity",
@@ -3119,6 +5536,34 @@
                   "eur coinvertible token",
                   "eurcv coin",
                   "eurcv token"
+                ]
+              }
+            },
+            {
+              "id": "sodax",
+              "name": {
+                "value": "sodax",
+                "synonyms": [
+                  "soda",
+                  "sodax coin",
+                  "sodax token",
+                  "soda coin",
+                  "soda token"
+                ]
+              }
+            },
+            {
+              "id": "sofi-technologies-ondo-tokenized-stock",
+              "name": {
+                "value": "sofi technologies",
+                "synonyms": [
+                  "sofion",
+                  "so fi technologies",
+                  "sofi technologies ondo tokenized stock",
+                  "sofi technologies coin",
+                  "sofi technologies token",
+                  "sofion coin",
+                  "sofion token"
                 ]
               }
             },
@@ -3160,6 +5605,82 @@
               }
             },
             {
+              "id": "solayer",
+              "name": {
+                "value": "solayer",
+                "synonyms": [
+                  "layer",
+                  "solayer coin",
+                  "solayer token",
+                  "layer coin",
+                  "layer token"
+                ]
+              }
+            },
+            {
+              "id": "solayer-staked-sol",
+              "name": {
+                "value": "solayer staked sol",
+                "synonyms": [
+                  "ssol",
+                  "s. sol",
+                  "solayer staked sol coin",
+                  "solayer staked sol token",
+                  "ssol coin",
+                  "ssol token"
+                ]
+              }
+            },
+            {
+              "id": "solcasino-token",
+              "name": {
+                "value": "solcasino token",
+                "synonyms": [
+                  "s. c. s."
+                ]
+              }
+            },
+            {
+              "id": "solidus-aitech",
+              "name": {
+                "value": "aitech cloud network",
+                "synonyms": [
+                  "acn",
+                  "aitech cloud network coin",
+                  "aitech cloud network token",
+                  "acn coin",
+                  "acn token"
+                ]
+              }
+            },
+            {
+              "id": "solomon",
+              "name": {
+                "value": "solomon",
+                "synonyms": [
+                  "solo",
+                  "solomon coin",
+                  "solomon token",
+                  "solo coin",
+                  "solo token"
+                ]
+              }
+            },
+            {
+              "id": "solomon-usdv",
+              "name": {
+                "value": "solomon usdv",
+                "synonyms": [
+                  "usdv",
+                  "u. s. d. v.",
+                  "solomon usdv coin",
+                  "solomon usdv token",
+                  "usdv coin",
+                  "usdv token"
+                ]
+              }
+            },
+            {
               "id": "solstice",
               "name": {
                 "value": "solstice",
@@ -3193,12 +5714,35 @@
               }
             },
             {
+              "id": "sonic-svm",
+              "name": {
+                "value": "sonic s. v. m.",
+                "synonyms": [
+                  "sonic",
+                  "sonic s. v. m. coin",
+                  "sonic s. v. m. token",
+                  "sonic coin",
+                  "sonic token"
+                ]
+              }
+            },
+            {
               "id": "soon-2",
               "name": {
                 "value": "soon",
                 "synonyms": [
                   "soon coin",
                   "soon token"
+                ]
+              }
+            },
+            {
+              "id": "sosana",
+              "name": {
+                "value": "sosana",
+                "synonyms": [
+                  "sosana coin",
+                  "sosana token"
                 ]
               }
             },
@@ -3239,6 +5783,17 @@
               }
             },
             {
+              "id": "spacex-republic-pre-ipo",
+              "name": {
+                "value": "prespcx",
+                "synonyms": [
+                  "spacex republic pre ipo",
+                  "prespcx coin",
+                  "prespcx token"
+                ]
+              }
+            },
+            {
               "id": "spacex-xstocks",
               "name": {
                 "value": "spacex xstock",
@@ -3247,6 +5802,18 @@
                   "space x. x. stock",
                   "spacex xstock coin",
                   "spacex xstock token"
+                ]
+              }
+            },
+            {
+              "id": "spdr-gold-shares-ondo-tokenized",
+              "name": {
+                "value": "s. p. d. r. gold shares",
+                "synonyms": [
+                  "gldon",
+                  "s. p. d. r. gold shares ondo tokenized",
+                  "gldon coin",
+                  "gldon token"
                 ]
               }
             },
@@ -3282,6 +5849,55 @@
               }
             },
             {
+              "id": "stader",
+              "name": {
+                "value": "stader",
+                "synonyms": [
+                  "s. d.",
+                  "stader coin",
+                  "stader token"
+                ]
+              }
+            },
+            {
+              "id": "stairway-to-gold",
+              "name": {
+                "value": "stairway to gold",
+                "synonyms": [
+                  "gold",
+                  "stairway to gold coin",
+                  "stairway to gold token",
+                  "gold coin",
+                  "gold token"
+                ]
+              }
+            },
+            {
+              "id": "staked-usd-infra",
+              "name": {
+                "value": "staked usd dot infra",
+                "synonyms": [
+                  "susd dot infra",
+                  "staked usd dot infra coin",
+                  "staked usd dot infra token"
+                ]
+              }
+            },
+            {
+              "id": "standx-dusd",
+              "name": {
+                "value": "standx dusd",
+                "synonyms": [
+                  "dusd",
+                  "stand x. dusd",
+                  "standx dusd coin",
+                  "standx dusd token",
+                  "dusd coin",
+                  "dusd token"
+                ]
+              }
+            },
+            {
               "id": "starknet",
               "name": {
                 "value": "starknet",
@@ -3289,6 +5905,19 @@
                   "s. t. r. k.",
                   "starknet coin",
                   "starknet token"
+                ]
+              }
+            },
+            {
+              "id": "starpower",
+              "name": {
+                "value": "starpower",
+                "synonyms": [
+                  "star",
+                  "starpower coin",
+                  "starpower token",
+                  "star coin",
+                  "star token"
                 ]
               }
             },
@@ -3409,6 +6038,16 @@
               }
             },
             {
+              "id": "swarms",
+              "name": {
+                "value": "swarms",
+                "synonyms": [
+                  "swarms coin",
+                  "swarms token"
+                ]
+              }
+            },
+            {
               "id": "swissborg",
               "name": {
                 "value": "swissborg",
@@ -3444,12 +6083,59 @@
               }
             },
             {
+              "id": "taiwan-semiconductor-manufacturing-ondo-tokenized-stock",
+              "name": {
+                "value": "taiwan semiconductor manufacturing",
+                "synonyms": [
+                  "tsmon",
+                  "taiwan semiconductor manufacturing ondo tokenized stock",
+                  "taiwan semiconductor manufacturing coin",
+                  "taiwan semiconductor manufacturing token",
+                  "tsmon coin",
+                  "tsmon token"
+                ]
+              }
+            },
+            {
+              "id": "take-two-interactive-software-backpack-securities",
+              "name": {
+                "value": "take two interactive software",
+                "synonyms": [
+                  "ttwo",
+                  "t. two",
+                  "take two interactive software backpack securities",
+                  "take two interactive software coin",
+                  "take two interactive software token",
+                  "ttwo coin",
+                  "ttwo token"
+                ]
+              }
+            },
+            {
               "id": "tbtc",
               "name": {
                 "value": "t. b. t. c.",
                 "synonyms": [
                   "t. b. t. c. coin",
                   "t. b. t. c. token"
+                ]
+              }
+            },
+            {
+              "id": "tdccp",
+              "name": {
+                "value": "t. d. c. c. p.",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "tensor",
+              "name": {
+                "value": "tensor",
+                "synonyms": [
+                  "t. n. s. r.",
+                  "tensor coin",
+                  "tensor token"
                 ]
               }
             },
@@ -3518,6 +6204,16 @@
               }
             },
             {
+              "id": "the-doge-nft",
+              "name": {
+                "value": "own the doge",
+                "synonyms": [
+                  "own the doge coin",
+                  "own the doge token"
+                ]
+              }
+            },
+            {
               "id": "the-vault-staked-sol",
               "name": {
                 "value": "the vault staked sol",
@@ -3528,6 +6224,16 @@
                   "the vault staked sol token",
                   "vsol coin",
                   "vsol token"
+                ]
+              }
+            },
+            {
+              "id": "theros",
+              "name": {
+                "value": "theros",
+                "synonyms": [
+                  "theros coin",
+                  "theros token"
                 ]
               }
             },
@@ -3543,6 +6249,16 @@
               }
             },
             {
+              "id": "tina",
+              "name": {
+                "value": "tina",
+                "synonyms": [
+                  "tina coin",
+                  "tina token"
+                ]
+              }
+            },
+            {
               "id": "tokenised-gbp",
               "name": {
                 "value": "tokenised g. b. p.",
@@ -3550,6 +6266,16 @@
                   "t. g. b. p.",
                   "tokenised g. b. p. coin",
                   "tokenised g. b. p. token"
+                ]
+              }
+            },
+            {
+              "id": "tqqq-xstock",
+              "name": {
+                "value": "t. q. q. q. xstock",
+                "synonyms": [
+                  "t. q. q. q. x.",
+                  "t. q. q. q. x. stock"
                 ]
               }
             },
@@ -3574,6 +6300,39 @@
               }
             },
             {
+              "id": "tsmc-xstock",
+              "name": {
+                "value": "t. s. m. c. xstock",
+                "synonyms": [
+                  "t. s. m. x.",
+                  "t. s. m. c. x. stock"
+                ]
+              }
+            },
+            {
+              "id": "umbra",
+              "name": {
+                "value": "umbra",
+                "synonyms": [
+                  "umbra coin",
+                  "umbra token"
+                ]
+              }
+            },
+            {
+              "id": "unicorn-fart-dust",
+              "name": {
+                "value": "unicorn fart dust",
+                "synonyms": [
+                  "ufd",
+                  "unicorn fart dust coin",
+                  "unicorn fart dust token",
+                  "ufd coin",
+                  "ufd token"
+                ]
+              }
+            },
+            {
               "id": "unitas",
               "name": {
                 "value": "unitas",
@@ -3581,6 +6340,20 @@
                   "u. p.",
                   "unitas coin",
                   "unitas token"
+                ]
+              }
+            },
+            {
+              "id": "united-states-oil-fund-ondo-tokenized",
+              "name": {
+                "value": "united states oil fund",
+                "synonyms": [
+                  "usoon",
+                  "united states oil fund ondo tokenized",
+                  "united states oil fund coin",
+                  "united states oil fund token",
+                  "usoon coin",
+                  "usoon token"
                 ]
               }
             },
@@ -3729,11 +6502,24 @@
               }
             },
             {
+              "id": "verse-world",
+              "name": {
+                "value": "verse world",
+                "synonyms": [
+                  "verse",
+                  "verse world coin",
+                  "verse world token",
+                  "verse coin",
+                  "verse token"
+                ]
+              }
+            },
+            {
               "id": "vine",
               "name": {
-                "value": "vine coin",
+                "value": "vine",
                 "synonyms": [
-                  "vine",
+                  "vine coin",
                   "vine token"
                 ]
               }
@@ -3748,6 +6534,95 @@
                   "virtuals protocol token",
                   "virtual coin",
                   "virtual token"
+                ]
+              }
+            },
+            {
+              "id": "vitadao",
+              "name": {
+                "value": "vitadao",
+                "synonyms": [
+                  "vita",
+                  "vita dao",
+                  "vitadao coin",
+                  "vitadao token",
+                  "vita coin",
+                  "vita token"
+                ]
+              }
+            },
+            {
+              "id": "vnx",
+              "name": {
+                "value": "v. n. x.",
+                "synonyms": [
+                  "v. n. x. coin",
+                  "v. n. x. token"
+                ]
+              }
+            },
+            {
+              "id": "vnx-gold",
+              "name": {
+                "value": "v. n. x. gold",
+                "synonyms": [
+                  "vnxau",
+                  "v. n. x. gold coin",
+                  "v. n. x. gold token",
+                  "vnxau coin",
+                  "vnxau token"
+                ]
+              }
+            },
+            {
+              "id": "vnx-swiss-franc",
+              "name": {
+                "value": "v. n. x. swiss franc",
+                "synonyms": [
+                  "v. c. h. f."
+                ]
+              }
+            },
+            {
+              "id": "wecan",
+              "name": {
+                "value": "wecan",
+                "synonyms": [
+                  "wecan coin",
+                  "wecan token"
+                ]
+              }
+            },
+            {
+              "id": "wen-4",
+              "name": {
+                "value": "wen",
+                "synonyms": [
+                  "wen coin",
+                  "wen token"
+                ]
+              }
+            },
+            {
+              "id": "wilder-world",
+              "name": {
+                "value": "wilder world",
+                "synonyms": [
+                  "wild",
+                  "wilder world coin",
+                  "wilder world token",
+                  "wild coin",
+                  "wild token"
+                ]
+              }
+            },
+            {
+              "id": "wolf-2",
+              "name": {
+                "value": "wolf",
+                "synonyms": [
+                  "wolf coin",
+                  "wolf token"
                 ]
               }
             },
@@ -3809,6 +6684,15 @@
               }
             },
             {
+              "id": "would",
+              "name": {
+                "value": "would coin",
+                "synonyms": [
+                  "would token"
+                ]
+              }
+            },
+            {
               "id": "wrapped-bitcoin",
               "name": {
                 "value": "wrapped bitcoin",
@@ -3830,6 +6714,33 @@
                   "wrapped ethereum token",
                   "soeth coin",
                   "soeth token"
+                ]
+              }
+            },
+            {
+              "id": "wrapped-frax",
+              "name": {
+                "value": "wrapped frax",
+                "synonyms": [
+                  "wfrax",
+                  "wrapped frax coin",
+                  "wrapped frax token",
+                  "wfrax coin",
+                  "wfrax token"
+                ]
+              }
+            },
+            {
+              "id": "wrapped-monad",
+              "name": {
+                "value": "wrapped mon",
+                "synonyms": [
+                  "wmon",
+                  "w. mon",
+                  "wrapped mon coin",
+                  "wrapped mon token",
+                  "wmon coin",
+                  "wmon token"
                 ]
               }
             },
@@ -3874,12 +6785,59 @@
               }
             },
             {
+              "id": "xborg",
+              "name": {
+                "value": "xborg",
+                "synonyms": [
+                  "x. b. g.",
+                  "xborg coin",
+                  "xborg token"
+                ]
+              }
+            },
+            {
+              "id": "xeriscoin",
+              "name": {
+                "value": "xeriscoin",
+                "synonyms": [
+                  "xeris",
+                  "xeris coin",
+                  "xeriscoin token",
+                  "xeris token"
+                ]
+              }
+            },
+            {
+              "id": "xmaquina",
+              "name": {
+                "value": "xmaquina",
+                "synonyms": [
+                  "deus",
+                  "xmaquina coin",
+                  "xmaquina token",
+                  "deus coin",
+                  "deus token"
+                ]
+              }
+            },
+            {
               "id": "xsgd",
               "name": {
                 "value": "x. s. g. d.",
                 "synonyms": [
                   "x. s. g. d. coin",
                   "x. s. g. d. token"
+                ]
+              }
+            },
+            {
+              "id": "yu",
+              "name": {
+                "value": "yala stablecoin",
+                "synonyms": [
+                  "y. u.",
+                  "yala stable coin",
+                  "yala stablecoin token"
                 ]
               }
             },
@@ -3905,6 +6863,19 @@
               }
             },
             {
+              "id": "zarp-stablecoin",
+              "name": {
+                "value": "zarp stablecoin",
+                "synonyms": [
+                  "zarp",
+                  "zarp stable coin",
+                  "zarp stablecoin token",
+                  "zarp coin",
+                  "zarp token"
+                ]
+              }
+            },
+            {
               "id": "zebec-network",
               "name": {
                 "value": "zebec network",
@@ -3922,6 +6893,19 @@
                 "synonyms": [
                   "zerebro coin",
                   "zerebro token"
+                ]
+              }
+            },
+            {
+              "id": "zeus-network",
+              "name": {
+                "value": "zeus network",
+                "synonyms": [
+                  "zeus",
+                  "zeus network coin",
+                  "zeus network token",
+                  "zeus coin",
+                  "zeus token"
                 ]
               }
             },
