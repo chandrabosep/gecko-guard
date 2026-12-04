@@ -202,7 +202,7 @@ Adds to the pool object: `base_token_balance`, `base_token_liquidity_usd`, `quot
   {"rank":5,"address":"HBfk...pMUt","label":"LP","amount":"9805896379.7129","percentage":"2.7731","value":"31346.88"}]}}}
 ```
 
-`label` is `"LP"` for liquidity pool accounts, otherwise mostly `null`. The kit's screener computes "top 10 excluding LP" by dropping rows whose label matches `LP`. Beta data.
+`label` is `"LP"` for liquidity pool accounts, otherwise mostly `null`. The kit's screener computes "top 10 excluding LP" by dropping rows whose label matches `LP`. Beta data. Section 7.1 lists every label seen with our own key: none identifies a team, treasury, locked or exchange wallet.
 
 **`GET .../tokens/{mint}/holders_chart?days=7|30|max` [live]** — `data.attributes.token_holders_list` = `[["2026-11-28T01:03:17.625Z", 29717], ...]`. Good for "holders are leaving" and, with `days=max`, a rough first-seen date.
 
@@ -397,6 +397,8 @@ Site: `https://faint-thicket-5vqq.here.now/`. Source: `https://github.com/cg-gro
 
 - **Consumer recipe = "Wallet interface"** (`site/recipes/consumer-wallet/`). `wallet.js` is a DOM-free data pipeline: wallet balances → tokens/multi (logos, top pool) → wallet PnL → token info for a safety badge. Its `safetyView()` is the closest thing to our verdict: colour from GT Score (70+ green, 40 to 69 amber, under 40 red), flags for `mint_authority == "yes"`, `freeze_authority == "yes"`, top 10 > 50%, honeypot `"yes"`; tokens under $10K liquidity are excluded from totals. The README states these thresholds are the recipe's own choices.
 - **Trading recipe `score.js` / `config.json`** has a fuller, tunable risk model worth reading: safety weights (GT Score 35 / authorities 25 / top-10 ex-LP 25 / holder count 15), hard gates (mint or freeze active, top 10 > 60% ex-LP, dev holding > 20%), liquidity scored on a log scale, high volume-to-liquidity marked down as possible wash trading, and separate rules for tokenized stocks (active authorities are normal there).
+  - The volume-to-liquidity rule, read from `score.js` (`liquidityScore`, repo HEAD `9576a25` on 4 Dec 2026): `turnover = pool volume_usd.h24 / pool reserve_in_usd`. Under 0.2x is marked down as too quiet, 0.2x to 5x gets full marks, and above 5x the score falls in a straight line until 20x, where it stops at 40 out of 100. The reason line reads "24h volume is N x liquidity (high, may include wash trading)" above 5x. It is one pool's two-sided reserve, not the token-side number we use. It has no rule about how many wallets did the trading; the megafilter screen only asks for `tx_count_min: 500`.
+  - For tokenized stocks the kit relaxes concentration by rule ("often custody or protocol wallets", gate at 95% instead of 60%), keyed on the token being in the xStocks issuer list. It does not identify wallets either.
 - **Key-hiding pattern:** browser → `/api/cg/*` → server adds the key (`dev/server.mjs`, `.herenow/proxy.json` allowlist). Same idea applies to our bot backend: the key lives only server-side in `.env`.
 - **Each recipe has `xray.json`** mapping UI elements to endpoints, and recorded sample responses under `data/` (e.g. `consumer-wallet/data/sample.json`) that work as fixtures for tests without spending credits.
 - Kit notes confirmed above: megafilter `no_honeypot` is not supported on Solana; top traders only cover tokens created after 1 Sep 2023; webhooks are not part of hackathon access.
@@ -407,6 +409,82 @@ Hackathon rules that shape the build (from the listing):
 - Judging: usefulness, CoinGecko data at work, execution (a judge can run it from the README), Solana integration, design and demo. Track lens: "could someone new to crypto use it without help?"
 - Submit by **15 Dec 23:59 UTC**: public GitHub repo, demo video up to 3 minutes, README with setup steps, `.env.example`, "How Coingecko API is used" and "How Solana is used" sections, 2 to 4 screenshots or GIFs, attribution wherever data is shown.
 - Disqualifiers: leaked API keys, fabricated results, a reskinned kit recipe.
+
+---
+
+## 7. Checked with the hackathon Pro key (4 Dec 2026)
+
+Everything here was called live on `pro-api.coingecko.com` with our own key. It answers two questions for the risk engine: can the API tell us who the big holders are, and what does fake-looking volume look like in the data.
+
+### 7.1 Who are the big holders? What the API says
+
+**`top_holders` labels [live].** 46 tokens, 1,553 holder rows (majors, trending tokens, new pools, look-alikes):
+
+| `label` | Rows | What it tells us |
+|---|---|---|
+| `null` | 1,456 | nothing |
+| `"LP"` | 71 | a liquidity-pool account (we already leave these out) |
+| `"Wallet 3"` | 11 | nothing. Always the same address (`9WzD…AWWM`), which holds 10.9% of WIF, 9.5% of BONK and 41% of ACT. The label does not name an owner |
+| `"1"`, `"2"`, `"Wallet 1"`, `"Wallet 2"` | 14 | nothing |
+| `"Pool Authority"` | 1 | one row on wrapped SOL (0.6%). Left counted |
+
+No row is labelled team, treasury, locked, vesting or exchange. `include_pnl_details=true` adds PnL columns (all null for JUP's two biggest wallets) and an `explorer_url`, and no owner field.
+
+**Token info and token data [live].** The same attribute set on all 46 tokens (section 2.4): no lock, vesting, treasury or allocation field. `developer_holding_percentage` is `"0.0"` for JUP. `launchpad_details` is null for JUP, BONK, WIF, PYTH and JTO.
+
+**Pool detail [live].** `locked_liquidity_percentage` is about a pool's own liquidity being locked, not about holders: null for JUP/SOL and BONK's top pool, `"100.0"` for a pump.fun AMM pool, `"0.0"` for the fake PEPE pool. Not used yet.
+
+**`GET /coins/{id}` [live].** `market_data.circulating_supply` and `total_supply` give a total with no wallets attached (JUP: 3.32 billion of 6.86 billion, so 51.6% is not in circulation). `has_supply_breakdown` (boolean) says whether the next endpoint has data. `categories` describe the project's sector, not its holders.
+
+**`GET /coins/{id}/supply_breakdown` [live], Analyst plan and up.** This is the only place where the API names wallets:
+
+```json
+{"id":"orca","symbol":"orca","name":"Orca",
+ "supply_data":{"total_supply":74999495.63821,"circulating_supply":60798727.301071,"outstanding_supply":null,"non_circulating_supply":14200768.337139,"last_updated":"2026-12-04T17:53:50.000Z"},
+ "non_circulating_wallets":[{"address":"GwH3Hiv5mACLX3ufTw1pFsrhSPon5tdw252DBs4Rx4PV","label":"Orca Community Treasury Wallet ","balance":14200768.337139,"percentage_of_total_supply":18.934485113929398,"anomaly":false,"last_updated":"2026-12-04T17:00:00.000Z"}]}
+```
+
+- The `address` values are the same addresses `top_holders` returns, so the two lists can be joined exactly. Checked on TRUMP, DRIFT, ORCA, ME, PUMP and TNSR.
+- `label` is CoinGecko's own text and can be null: "Foundation wallet", "Team", "Community campaigns" (DRIFT); "Token custodian", "Vesting Vault" (PUMP); "Ecosystem", "Strategic Participants", "Contributors" (ME); "Community", "Investors", "Reserve", "Team/Advisors" (TNSR); null (TRUMP's one wallet with 70.6%).
+- `anomaly: true` means CoinGecko considers the balance unreliable (seen on one ME wallet: 7.3% here, 0.4% in `top_holders`). We do not use those rows.
+- Percentages can differ from `top_holders` (TNSR: 15.7% here, 20.0% there), so we take shares from `top_holders` and only the wallet's identity from here.
+- A coin without a breakdown answers 200 with `"non_circulating_wallets": []` and null supply numbers.
+
+Coverage, 40 Solana-listed coins checked:
+
+| Has a breakdown (7) | No breakdown: empty list (33) |
+|---|---|
+| TRUMP, PUMP, ORCA, DRIFT, ME, TNSR, ANSEM (the-black-bull) | **JUP, BONK, WIF, PYTH, JTO**, RAY, PENGU, W, KMNO, RENDER, HNT, POPCAT, FARTCOIN, MEW, GRASS, MOODENG, LAYER, ZEUS, IO, JLP, JitoSOL, USDC, pepe-sol, wrapped SOL, cbBTC, WETH (Wormhole), bridged ZEC, ACT, STONK, QI, Pois, FIONA, BB84 |
+
+**What that allows.** Where the breakdown names a wallet, we leave it out of the top-10 share and show it separately with CoinGecko's label. For JUP, BONK, WIF, PYTH and JTO the API gives nothing that identifies a holder, so the engine does not relax anything on the claim that those wallets are locked. It changes the wording to say that we cannot tell whose they are (reasoning in `src/risk/thresholds.ts`, `established`).
+
+### 7.2 Fake-looking volume: what the data shows
+
+**`transactions.h24.unique_traders` [live]** is on every pool object (token pools, `include=top_pools`, pool search) on the Pro host and in the GeckoTerminal public API. It is null on pools with 0 buys and 0 sells.
+
+**Volume against token-side liquidity** (`volume_usd.h24 / total_reserve_in_usd` of the token):
+
+| Group | Tokens (ratio) |
+|---|---|
+| Solana majors | BONK 0.5, WIF 0.2, JUP 2.2, PYTH 0.8, JTO 0.5, RAY 0.7, TRUMP 1.1, PUMP 1.5, JitoSOL 1.5, wrapped SOL 0.2, USDC 3.1, TSLAx 3.4 |
+| Bridged majors in concentrated pools | cbBTC 14.3, WETH 12.3, WBTC 10.9, ZEC 10.4, HYPE 10.3 |
+| Trending, weeks old or older | QI 39, Pois 39, Warren 9.6, FIONA 4.3 |
+| Trending, about a day old | SQI 82, QEPE 85, Jesus 98, OPCAT 126, Jordglob 412 |
+| Look-alike tokens found by pool search | fake PEPE 1,972, fake DOGE 1,966, TOAD 1,856, "SOL-USDT" 3,237 |
+
+The kit's 5x line would flag cbBTC and WETH, so our caution line is 20x and the warning line 50x.
+
+**Wallets behind the volume.** 387 pools from ten pool searches (`pepe`, `trump`, `usdc`, `bonk`, `wif`, `doge`, `elon`, `sol`, `ai`, `cat`), 180 of them with $10K or more of 24h volume:
+
+- 50 pools had 2 to 10 wallets and $155K to $673K of volume ($42K to $164K per wallet), nearly all named like majors ("SOL-USDT / USDC", "DOGE / USDC", "PEPE / USDC"), most with 11 to 28 trades. One more had 8 wallets making 800 trades for $43K ($5.4K per wallet).
+- All 127 pools with more than 30 wallets stayed under $22.1K per wallet (the highest was cbBTC/USDC: $33.1M from 1,501 wallets). The two pools in between had 11 and 15 wallets at $4.7K and $1.2K per wallet.
+- Trades per wallet does not separate the groups: RAY 16.5, PYTH 14.3 and JitoSOL 13.7 are as high as the suspicious pools, because of arbitrage bots. Not used.
+
+### 7.3 Seen along the way, not changed
+
+- PUMP (rank 69) returns `launchpad_details: {"completed": false, "graduation_percentage": null, "completed_at": null}`, so the engine says it is "still in its launch phase". That is the API's answer for a token that never had a bonding curve; the launch-phase check should probably require a graduation percentage.
+- On the Pro plan the fake PEPE's top-10 share is 6.9%, because the wallet holding 93% is labelled `LP`. The token is red for other reasons, but the "ownership is spread out" line is misleading there.
+- Bridged tokens (cbBTC, WETH, ZEC) have `market_cap_rank: null`, so rank-based rules never apply to them.
 
 ---
 
