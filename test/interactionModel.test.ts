@@ -1,0 +1,241 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { INTENTS } from "../src/alexa/skill.js";
+
+/**
+ * Checks the Alexa interaction model files the way the developer console's
+ * build step would, so a broken model is caught here and not after pasting it
+ * into the console: well-formed JSON, every {slot} in a sample exists on its
+ * intent, every slot type is defined, no duplicate samples, allowed characters.
+ */
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SKILL_PACKAGE = join(here, "..", "alexa", "skill-package");
+const MODELS = join(SKILL_PACKAGE, "interactionModels", "custom");
+const LOCALES = ["en-US", "en-IN"] as const;
+
+interface Slot {
+  name: string;
+  type: string;
+}
+interface Intent {
+  name: string;
+  slots?: Slot[];
+  samples?: string[];
+}
+interface SlotValue {
+  id?: string;
+  name: { value: string; synonyms?: string[] };
+}
+interface SlotType {
+  name: string;
+  values: SlotValue[];
+}
+interface Model {
+  interactionModel: { languageModel: { invocationName: string; intents: Intent[]; types: SlotType[] } };
+}
+
+function read(locale: string): string {
+  return readFileSync(join(MODELS, `${locale}.json`), "utf8");
+}
+
+function load(locale: string): Model["interactionModel"]["languageModel"] {
+  return (JSON.parse(read(locale)) as Model).interactionModel.languageModel;
+}
+
+const slotRefs = (sample: string) => [...sample.matchAll(/\{([^}]*)\}/g)].map((m) => m[1] ?? "");
+/** Sample utterances: lower-case words, apostrophes, and periods for spelled letters; slots in braces; no digits. */
+const SAMPLE_RE = /^(\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?)( (\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?))*$/;
+/** Slot values and synonyms: the same alphabet, no braces. */
+const VALUE_RE = /^[a-z]+('[a-z]+)?\.?( [a-z]+('[a-z]+)?\.?)*$/;
+
+describe.each(LOCALES)("interaction model %s", (locale) => {
+  const model = load(locale);
+  const intents = new Map(model.intents.map((i) => [i.name, i]));
+  const types = new Map(model.types.map((t) => [t.name, t]));
+  const custom = model.intents.filter((i) => !i.name.startsWith("AMAZON."));
+
+  it("is well-formed JSON with the expected top-level shape", () => {
+    expect(() => JSON.parse(read(locale))).not.toThrow();
+    expect(Object.keys(JSON.parse(read(locale)) as object)).toEqual(["interactionModel"]);
+    expect(Array.isArray(model.intents)).toBe(true);
+    expect(Array.isArray(model.types)).toBe(true);
+  });
+
+  it('has the invocation name "gecko guard", which follows Alexa\'s naming rules', () => {
+    expect(model.invocationName).toBe("gecko guard");
+    expect(model.invocationName).toMatch(/^[a-z][a-z'. ]*$/);
+    const words = model.invocationName.split(" ");
+    expect(words.length).toBeGreaterThanOrEqual(2);
+    for (const banned of ["alexa", "amazon", "echo", "computer", "skill", "app", "ask", "tell", "open", "launch", "the", "a", "an", "to", "for"]) {
+      expect(words).not.toContain(banned);
+    }
+  });
+
+  it("has an intent for every handler in the skill, and the built-ins the handlers rely on", () => {
+    for (const name of Object.values(INTENTS)) expect(intents.has(name), name).toBe(true);
+    for (const name of ["AMAZON.HelpIntent", "AMAZON.CancelIntent", "AMAZON.StopIntent", "AMAZON.FallbackIntent", "AMAZON.YesIntent", "AMAZON.NoIntent", "AMAZON.NavigateHomeIntent"]) {
+      expect(intents.has(name), name).toBe(true);
+    }
+    expect(new Set(model.intents.map((i) => i.name)).size).toBe(model.intents.length);
+  });
+
+  it("has no intent the skill does not handle", () => {
+    const handled = new Set<string>(Object.values(INTENTS));
+    expect(custom.map((i) => i.name).filter((name) => !handled.has(name))).toEqual([]);
+  });
+
+  it("every {slot} used in a sample utterance is declared on that intent", () => {
+    const problems: string[] = [];
+    for (const intent of model.intents) {
+      const declared = new Set((intent.slots ?? []).map((s) => s.name));
+      for (const sample of intent.samples ?? []) {
+        for (const ref of slotRefs(sample)) {
+          if (!declared.has(ref)) problems.push(`${intent.name}: "${sample}" uses {${ref}}, which the intent does not declare`);
+        }
+        if ((sample.match(/[{}]/g)?.length ?? 0) !== slotRefs(sample).length * 2) problems.push(`${intent.name}: "${sample}" has unbalanced braces`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("every declared slot is used by at least one sample, and never twice in the same sample", () => {
+    const problems: string[] = [];
+    for (const intent of custom) {
+      const used = new Set<string>();
+      for (const sample of intent.samples ?? []) {
+        const refs = slotRefs(sample);
+        if (new Set(refs).size !== refs.length) problems.push(`${intent.name}: "${sample}" repeats a slot`);
+        refs.forEach((r) => used.add(r));
+      }
+      for (const slot of intent.slots ?? []) if (!used.has(slot.name)) problems.push(`${intent.name}: slot {${slot.name}} is never used`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("every slot type is a built-in or is defined in the model, and every defined type is used", () => {
+    const usedTypes = new Set<string>();
+    for (const intent of model.intents) {
+      for (const slot of intent.slots ?? []) {
+        usedTypes.add(slot.type);
+        expect(slot.type.startsWith("AMAZON.") || types.has(slot.type), `${intent.name}.${slot.name}: ${slot.type}`).toBe(true);
+        expect(slot.name).toMatch(/^[A-Za-z_]+$/);
+      }
+    }
+    for (const type of types.keys()) expect(usedTypes.has(type), `slot type ${type} is unused`).toBe(true);
+    expect(new Set(model.types.map((t) => t.name)).size).toBe(model.types.length);
+  });
+
+  it("uses the slots the handlers read: token (TOKEN), amount (AMAZON.NUMBER), currency (CURRENCY), portion (PORTION)", () => {
+    const slotsOf = (name: string) => Object.fromEntries((intents.get(name)?.slots ?? []).map((s) => [s.name, s.type]));
+    expect(slotsOf(INTENTS.ask)).toEqual({ token: "TOKEN" });
+    expect(slotsOf(INTENTS.buy)).toEqual({ amount: "AMAZON.NUMBER", currency: "CURRENCY", token: "TOKEN" });
+    expect(slotsOf(INTENTS.sell)).toEqual({ amount: "AMAZON.NUMBER", currency: "CURRENCY", portion: "PORTION", token: "TOKEN" });
+    expect(slotsOf(INTENTS.portfolio)).toEqual({});
+    expect(slotsOf(INTENTS.link)).toEqual({});
+  });
+
+  it("does not use AMAZON.SearchQuery, which cannot share an utterance with another slot", () => {
+    expect(model.intents.flatMap((i) => i.slots ?? []).map((s) => s.type)).not.toContain("AMAZON.SearchQuery");
+  });
+
+  it("sample utterances use only allowed characters: lower-case words, no digits, no punctuation", () => {
+    const bad = model.intents.flatMap((i) => (i.samples ?? []).filter((s) => !SAMPLE_RE.test(s)).map((s) => `${i.name}: "${s}"`));
+    expect(bad).toEqual([]);
+  });
+
+  it("no sample utterance appears twice, within or across intents", () => {
+    // Two samples that differ only in slot names are the same utterance to Alexa.
+    const shape = (sample: string, intent: Intent) =>
+      sample.replace(/\{([^}]*)\}/g, (_, name: string) => `{${intent.slots?.find((s) => s.name === name)?.type ?? name}}`);
+    const seen = new Map<string, string>();
+    const dupes: string[] = [];
+    for (const intent of model.intents) {
+      for (const sample of intent.samples ?? []) {
+        const key = shape(sample, intent);
+        const first = seen.get(key);
+        if (first) dupes.push(`"${sample}" in ${intent.name} duplicates ${first}`);
+        else seen.set(key, `"${sample}" in ${intent.name}`);
+      }
+    }
+    expect(dupes).toEqual([]);
+  });
+
+  it("custom intents have sample utterances, including the ones the brief names", () => {
+    for (const intent of custom) expect(intent.samples?.length ?? 0, intent.name).toBeGreaterThanOrEqual(5);
+    const ask = intents.get(INTENTS.ask)?.samples ?? [];
+    for (const sample of ["is {token} safe", "tell me about {token}", "what is {token}"]) expect(ask).toContain(sample);
+    expect(intents.get(INTENTS.buy)?.samples).toContain("buy {amount} {currency} of {token}");
+    expect(intents.get(INTENTS.sell)?.samples).toContain("sell {amount} {currency} of {token}");
+    expect(intents.get(INTENTS.link)?.samples).toContain("link my telegram");
+  });
+
+  it("slot values have unique ids, and no two values of a type share a spoken form", () => {
+    const problems: string[] = [];
+    for (const type of model.types) {
+      const ids = new Set<string>();
+      const spoken = new Map<string, string>();
+      for (const value of type.values) {
+        const id = value.id ?? "";
+        if (!/^[A-Z0-9_]+$/.test(id)) problems.push(`${type.name}: id "${id}" should be upper-case letters, digits or underscores`);
+        if (ids.has(id)) problems.push(`${type.name}: duplicate id ${id}`);
+        ids.add(id);
+        for (const form of [value.name.value, ...(value.name.synonyms ?? [])]) {
+          if (!VALUE_RE.test(form)) problems.push(`${type.name}/${id}: "${form}" has characters Alexa does not accept`);
+          if (form.length > 140) problems.push(`${type.name}/${id}: "${form}" is longer than 140 characters`);
+          const other = spoken.get(form);
+          if (other) problems.push(`${type.name}: "${form}" is listed under both ${other} and ${id}`);
+          spoken.set(form, id);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("TOKEN is seeded with common Solana tokens and how people say them", () => {
+    const token = types.get("TOKEN");
+    const ids = token?.values.map((v) => v.id) ?? [];
+    for (const id of ["BONK", "WIF", "JUP", "PEPE", "POPCAT", "RAY", "JTO", "PYTH", "USDC", "SOL", "TRUMP"]) expect(ids, id).toContain(id);
+    const forms = (id: string) => {
+      const value = token?.values.find((v) => v.id === id);
+      return [value?.name.value, ...(value?.name.synonyms ?? [])];
+    };
+    expect(forms("BONK")).toContain("bonk coin");
+    expect(forms("WIF")).toContain("dog wif hat");
+    expect(forms("USDC")).toContain("u. s. d. c.");
+  });
+
+  it("CURRENCY covers rupees, dollars, USDC and SOL with the ids the handlers map", () => {
+    const currency = types.get("CURRENCY");
+    expect(currency?.values.map((v) => v.id).sort()).toEqual(["INR", "SOL", "USD", "USDC"]);
+    expect(currency?.values.find((v) => v.id === "INR")?.name.value).toBe("rupees");
+    expect(types.get("PORTION")?.values.map((v) => v.id).sort()).toEqual(["ALL", "HALF", "QUARTER"]);
+  });
+});
+
+describe("skill package", () => {
+  it("en-IN is an exact copy of en-US", () => {
+    expect(read("en-IN")).toBe(read("en-US"));
+  });
+
+  it("skill.json is a manifest template with a placeholder endpoint and no real host or id", () => {
+    const text = readFileSync(join(SKILL_PACKAGE, "skill.json"), "utf8");
+    const manifest = (JSON.parse(text) as { manifest: Record<string, any> }).manifest;
+    expect(manifest["apis"].custom.endpoint).toEqual({ uri: "https://YOUR-PUBLIC-HOST/alexa", sslCertificateType: "Wildcard" });
+    expect(Object.keys(manifest["publishingInformation"].locales).sort()).toEqual(["en-IN", "en-US"]);
+    expect(text).not.toMatch(/amzn1\.ask\.skill\./);
+    // Example phrases must be real sample utterances behind the invocation name.
+    const model = load("en-US");
+    const samples = new Set(model.intents.flatMap((i) => i.samples ?? []));
+    for (const locale of Object.values(manifest["publishingInformation"].locales) as Array<{ examplePhrases: string[] }>) {
+      expect(locale.examplePhrases[0]).toBe("Alexa, open gecko guard");
+      for (const phrase of locale.examplePhrases.slice(1)) {
+        const said = phrase.replace(/^Alexa, ask gecko guard /, "");
+        const matches = [...samples].some((s) => new RegExp(`^${s.replace(/\{[^}]+\}/g, "[a-z ]+")}$`).test(said));
+        expect(matches, phrase).toBe(true);
+      }
+    }
+  });
+});

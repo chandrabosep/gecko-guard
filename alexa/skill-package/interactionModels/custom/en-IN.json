@@ -1,0 +1,613 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "gecko guard",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AskTokenIntent",
+          "slots": [
+            {
+              "name": "token",
+              "type": "TOKEN"
+            }
+          ],
+          "samples": [
+            "is {token} safe",
+            "is {token} safe to buy",
+            "is {token} a scam",
+            "is {token} a rug",
+            "is {token} risky",
+            "is {token} legit",
+            "if {token} is safe",
+            "whether {token} is safe",
+            "how safe is {token}",
+            "how risky is {token}",
+            "tell me about {token}",
+            "about {token}",
+            "what is {token}",
+            "what's {token}",
+            "check {token}",
+            "to check {token}",
+            "look up {token}",
+            "what do you think of {token}",
+            "what do you think about {token}",
+            "should i buy {token}",
+            "can i trust {token}",
+            "{token}"
+          ]
+        },
+        {
+          "name": "BuyIntent",
+          "slots": [
+            {
+              "name": "amount",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "currency",
+              "type": "CURRENCY"
+            },
+            {
+              "name": "token",
+              "type": "TOKEN"
+            }
+          ],
+          "samples": [
+            "buy {amount} {currency} of {token}",
+            "buy {amount} {currency} worth of {token}",
+            "to buy {amount} {currency} of {token}",
+            "to buy {amount} {currency} worth of {token}",
+            "i want to buy {amount} {currency} of {token}",
+            "get me {amount} {currency} of {token}",
+            "buy {token} for {amount} {currency}",
+            "buy {token} with {amount} {currency}",
+            "buy {token} worth {amount} {currency}",
+            "invest {amount} {currency} in {token}",
+            "put {amount} {currency} into {token}",
+            "buy {amount} {token}",
+            "to buy {amount} {token}",
+            "buy {token}",
+            "buy some {token}",
+            "to buy {token}",
+            "i want to buy {token}"
+          ]
+        },
+        {
+          "name": "SellIntent",
+          "slots": [
+            {
+              "name": "amount",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "currency",
+              "type": "CURRENCY"
+            },
+            {
+              "name": "portion",
+              "type": "PORTION"
+            },
+            {
+              "name": "token",
+              "type": "TOKEN"
+            }
+          ],
+          "samples": [
+            "sell {amount} {currency} of {token}",
+            "sell {amount} {currency} worth of {token}",
+            "sell {amount} {currency} of my {token}",
+            "sell {amount} {currency} worth of my {token}",
+            "to sell {amount} {currency} of {token}",
+            "to sell {amount} {currency} of my {token}",
+            "i want to sell {amount} {currency} of {token}",
+            "sell {amount} {token}",
+            "sell {amount} of my {token}",
+            "to sell {amount} {token}",
+            "sell {portion} my {token}",
+            "sell {portion} of my {token}",
+            "to sell {portion} my {token}",
+            "to sell {portion} of my {token}",
+            "sell my {token}",
+            "sell {token}",
+            "to sell {token}",
+            "to sell my {token}",
+            "i want to sell {token}",
+            "i want to sell my {token}"
+          ]
+        },
+        {
+          "name": "PortfolioIntent",
+          "slots": [],
+          "samples": [
+            "what's in my wallet",
+            "what is in my wallet",
+            "how is my portfolio",
+            "show my portfolio",
+            "for my portfolio",
+            "what do i hold",
+            "what do i own",
+            "what's my balance",
+            "how are my bags"
+          ]
+        },
+        {
+          "name": "LinkAccountIntent",
+          "slots": [],
+          "samples": [
+            "link my telegram",
+            "to link my telegram",
+            "link telegram",
+            "link my phone",
+            "to link my phone",
+            "link my account",
+            "connect my telegram",
+            "to connect my telegram",
+            "connect telegram",
+            "pair my phone",
+            "pair my telegram",
+            "give me a pairing code",
+            "for a pairing code",
+            "give me a code",
+            "set up telegram"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "TOKEN",
+          "values": [
+            {
+              "id": "BONK",
+              "name": {
+                "value": "bonk",
+                "synonyms": [
+                  "bonk coin",
+                  "bonk token",
+                  "bonk inu"
+                ]
+              }
+            },
+            {
+              "id": "WIF",
+              "name": {
+                "value": "dogwifhat",
+                "synonyms": [
+                  "wif",
+                  "dog wif hat",
+                  "dog with hat",
+                  "dog with a hat",
+                  "wif coin"
+                ]
+              }
+            },
+            {
+              "id": "JUP",
+              "name": {
+                "value": "jupiter",
+                "synonyms": [
+                  "jup",
+                  "jupiter token",
+                  "jupiter exchange"
+                ]
+              }
+            },
+            {
+              "id": "PEPE",
+              "name": {
+                "value": "pepe",
+                "synonyms": [
+                  "pepe coin",
+                  "pepe token",
+                  "pepe the frog"
+                ]
+              }
+            },
+            {
+              "id": "POPCAT",
+              "name": {
+                "value": "popcat",
+                "synonyms": [
+                  "pop cat",
+                  "pop cat coin"
+                ]
+              }
+            },
+            {
+              "id": "RAY",
+              "name": {
+                "value": "raydium",
+                "synonyms": [
+                  "ray",
+                  "raydium token"
+                ]
+              }
+            },
+            {
+              "id": "JTO",
+              "name": {
+                "value": "jito",
+                "synonyms": [
+                  "j. t. o.",
+                  "jito token"
+                ]
+              }
+            },
+            {
+              "id": "PYTH",
+              "name": {
+                "value": "pyth",
+                "synonyms": [
+                  "pyth network",
+                  "pyth token"
+                ]
+              }
+            },
+            {
+              "id": "USDC",
+              "name": {
+                "value": "usdc",
+                "synonyms": [
+                  "u. s. d. c.",
+                  "usd coin",
+                  "u. s. d. coin"
+                ]
+              }
+            },
+            {
+              "id": "USDT",
+              "name": {
+                "value": "tether",
+                "synonyms": [
+                  "usdt",
+                  "u. s. d. t."
+                ]
+              }
+            },
+            {
+              "id": "SOL",
+              "name": {
+                "value": "solana",
+                "synonyms": [
+                  "sol",
+                  "wrapped sol"
+                ]
+              }
+            },
+            {
+              "id": "TRUMP",
+              "name": {
+                "value": "trump",
+                "synonyms": [
+                  "official trump",
+                  "trump coin",
+                  "trump token"
+                ]
+              }
+            },
+            {
+              "id": "MELANIA",
+              "name": {
+                "value": "melania",
+                "synonyms": [
+                  "melania coin",
+                  "melania meme"
+                ]
+              }
+            },
+            {
+              "id": "FARTCOIN",
+              "name": {
+                "value": "fartcoin",
+                "synonyms": [
+                  "fart coin"
+                ]
+              }
+            },
+            {
+              "id": "PENGU",
+              "name": {
+                "value": "pengu",
+                "synonyms": [
+                  "pudgy penguins",
+                  "pudgy penguin",
+                  "penguin coin"
+                ]
+              }
+            },
+            {
+              "id": "MEW",
+              "name": {
+                "value": "mew",
+                "synonyms": [
+                  "mew coin",
+                  "cat in a dogs world"
+                ]
+              }
+            },
+            {
+              "id": "BOME",
+              "name": {
+                "value": "book of meme",
+                "synonyms": [
+                  "bome",
+                  "book of memes"
+                ]
+              }
+            },
+            {
+              "id": "ORCA",
+              "name": {
+                "value": "orca",
+                "synonyms": [
+                  "orca token"
+                ]
+              }
+            },
+            {
+              "id": "RENDER",
+              "name": {
+                "value": "render",
+                "synonyms": [
+                  "render token",
+                  "render network"
+                ]
+              }
+            },
+            {
+              "id": "HNT",
+              "name": {
+                "value": "helium",
+                "synonyms": [
+                  "h. n. t.",
+                  "helium token"
+                ]
+              }
+            },
+            {
+              "id": "W",
+              "name": {
+                "value": "wormhole",
+                "synonyms": [
+                  "wormhole token"
+                ]
+              }
+            },
+            {
+              "id": "MOODENG",
+              "name": {
+                "value": "moo deng",
+                "synonyms": [
+                  "moodeng",
+                  "moo deng coin"
+                ]
+              }
+            },
+            {
+              "id": "GOAT",
+              "name": {
+                "value": "goatseus maximus",
+                "synonyms": [
+                  "goat",
+                  "goat coin"
+                ]
+              }
+            },
+            {
+              "id": "PNUT",
+              "name": {
+                "value": "peanut the squirrel",
+                "synonyms": [
+                  "peanut",
+                  "pnut",
+                  "peanut coin"
+                ]
+              }
+            },
+            {
+              "id": "SAMO",
+              "name": {
+                "value": "samoyedcoin",
+                "synonyms": [
+                  "samo",
+                  "samoyed coin"
+                ]
+              }
+            },
+            {
+              "id": "DRIFT",
+              "name": {
+                "value": "drift",
+                "synonyms": [
+                  "drift protocol",
+                  "drift token"
+                ]
+              }
+            },
+            {
+              "id": "KMNO",
+              "name": {
+                "value": "kamino",
+                "synonyms": [
+                  "k. m. n. o.",
+                  "kamino finance"
+                ]
+              }
+            },
+            {
+              "id": "PUMP",
+              "name": {
+                "value": "pump fun",
+                "synonyms": [
+                  "pump",
+                  "pump token",
+                  "pump dot fun"
+                ]
+              }
+            },
+            {
+              "id": "GIGA",
+              "name": {
+                "value": "gigachad",
+                "synonyms": [
+                  "giga",
+                  "giga chad"
+                ]
+              }
+            },
+            {
+              "id": "MYRO",
+              "name": {
+                "value": "myro",
+                "synonyms": [
+                  "myro coin"
+                ]
+              }
+            },
+            {
+              "id": "WEN",
+              "name": {
+                "value": "wen",
+                "synonyms": [
+                  "wen token",
+                  "wen coin"
+                ]
+              }
+            },
+            {
+              "id": "PONKE",
+              "name": {
+                "value": "ponke",
+                "synonyms": [
+                  "ponke coin"
+                ]
+              }
+            },
+            {
+              "id": "SLERF",
+              "name": {
+                "value": "slerf",
+                "synonyms": [
+                  "slerf coin"
+                ]
+              }
+            },
+            {
+              "id": "MICHI",
+              "name": {
+                "value": "michi",
+                "synonyms": [
+                  "michi coin"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CURRENCY",
+          "values": [
+            {
+              "id": "INR",
+              "name": {
+                "value": "rupees",
+                "synonyms": [
+                  "rupee",
+                  "indian rupees",
+                  "i. n. r."
+                ]
+              }
+            },
+            {
+              "id": "USD",
+              "name": {
+                "value": "dollars",
+                "synonyms": [
+                  "dollar",
+                  "bucks",
+                  "u. s. dollars",
+                  "u. s. d."
+                ]
+              }
+            },
+            {
+              "id": "USDC",
+              "name": {
+                "value": "usdc",
+                "synonyms": [
+                  "u. s. d. c.",
+                  "usd coin"
+                ]
+              }
+            },
+            {
+              "id": "SOL",
+              "name": {
+                "value": "sol",
+                "synonyms": [
+                  "solana"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PORTION",
+          "values": [
+            {
+              "id": "ALL",
+              "name": {
+                "value": "all",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "HALF",
+              "name": {
+                "value": "half",
+                "synonyms": [
+                  "one half"
+                ]
+              }
+            },
+            {
+              "id": "QUARTER",
+              "name": {
+                "value": "a quarter",
+                "synonyms": [
+                  "one quarter"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

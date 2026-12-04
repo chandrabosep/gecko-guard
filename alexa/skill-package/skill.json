@@ -1,0 +1,63 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-US": {
+          "name": "Gecko Guard",
+          "summary": "Ask how risky a Solana token looks, in plain English.",
+          "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
+          "examplePhrases": [
+            "Alexa, open gecko guard",
+            "Alexa, ask gecko guard is bonk safe",
+            "Alexa, ask gecko guard to link my telegram"
+          ],
+          "keywords": [
+            "solana",
+            "crypto",
+            "token",
+            "safety",
+            "coingecko"
+          ]
+        },
+        "en-IN": {
+          "name": "Gecko Guard",
+          "summary": "Ask how risky a Solana token looks, in plain English.",
+          "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
+          "examplePhrases": [
+            "Alexa, open gecko guard",
+            "Alexa, ask gecko guard is bonk safe",
+            "Alexa, ask gecko guard to link my telegram"
+          ],
+          "keywords": [
+            "solana",
+            "crypto",
+            "token",
+            "safety",
+            "coingecko"
+          ]
+        }
+      },
+      "isAvailableWorldwide": true,
+      "distributionCountries": [],
+      "category": "BUSINESS_AND_FINANCE",
+      "testingInstructions": "Say 'Alexa, open gecko guard', then 'is bonk safe'. To test linking, say 'link my telegram' and send the spoken code to the Telegram bot as /link 123456. No account or purchase is needed."
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "https://YOUR-PUBLIC-HOST/alexa",
+          "sslCertificateType": "Wildcard"
+        },
+        "interfaces": []
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false
+    }
+  }
+}
