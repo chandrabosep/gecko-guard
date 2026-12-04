@@ -1,0 +1,215 @@
+/**
+ * Raw CoinGecko API response shapes (only the fields we read).
+ *
+ * `/onchain/*` endpoints are JSON:API and return most numbers as strings,
+ * sometimes with 40+ decimal digits, and many fields can be null. Everything
+ * is typed as optional/nullable on purpose: parse defensively.
+ */
+
+export type CoinGeckoPlan = "demo" | "pro";
+
+export type NumLike = string | number | null | undefined;
+
+export interface JsonApiRef {
+  id: string;
+  type: string;
+}
+
+export interface TxWindow {
+  buys?: number | null;
+  sells?: number | null;
+  buyers?: number | null;
+  sellers?: number | null;
+  unique_traders?: number | null;
+}
+
+export interface RawLaunchpadDetails {
+  graduation_percentage?: NumLike;
+  completed?: boolean | null;
+  completed_at?: string | null;
+  migrated_destination_pool_address?: string | null;
+}
+
+export interface RawPoolAttributes {
+  address?: string;
+  name?: string | null;
+  pool_created_at?: string | null;
+  reserve_in_usd?: NumLike;
+  token_price_usd?: NumLike;
+  fdv_usd?: NumLike;
+  market_cap_usd?: NumLike;
+  volume_usd?: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", NumLike>> | null;
+  price_change_percentage?: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", NumLike>> | null;
+  transactions?: Partial<Record<"m5" | "m15" | "m30" | "h1" | "h6" | "h24", TxWindow | null>> | null;
+}
+
+export interface RawPool {
+  id: string;
+  type: "pool";
+  attributes: RawPoolAttributes;
+  relationships?: {
+    base_token?: { data?: JsonApiRef | null };
+    quote_token?: { data?: JsonApiRef | null };
+    dex?: { data?: JsonApiRef | null };
+  };
+}
+
+/** Token object embedded in `included[]` of pool searches. */
+export interface RawIncludedToken {
+  id: string;
+  type: "token";
+  attributes: {
+    address?: string;
+    name?: string | null;
+    symbol?: string | null;
+    decimals?: number | null;
+    image_url?: string | null;
+    coingecko_coin_id?: string | null;
+  };
+}
+
+export interface RawIncludedDex {
+  id: string;
+  type: "dex";
+  attributes?: { name?: string | null };
+}
+
+export type RawIncluded = RawPool | RawIncludedToken | RawIncludedDex;
+
+/** GET /onchain/search/pools and GET /onchain/networks/solana/tokens/{mint}/pools */
+export interface RawPoolListResponse {
+  data?: RawPool[];
+  included?: RawIncluded[];
+}
+
+export interface RawTokenAttributes {
+  address?: string;
+  name?: string | null;
+  symbol?: string | null;
+  decimals?: number | null;
+  image_url?: string | null;
+  coingecko_coin_id?: string | null;
+  price_usd?: NumLike;
+  fdv_usd?: NumLike;
+  market_cap_usd?: NumLike;
+  total_reserve_in_usd?: NumLike;
+  volume_usd?: { h24?: NumLike } | null;
+  total_supply?: NumLike;
+  normalized_total_supply?: NumLike;
+  launchpad_details?: RawLaunchpadDetails | null;
+}
+
+export interface RawToken {
+  id: string;
+  type: "token";
+  attributes: RawTokenAttributes;
+  relationships?: {
+    top_pools?: { data?: JsonApiRef[] | null };
+  };
+}
+
+/** GET /onchain/networks/solana/tokens/{mint}?include=top_pools */
+export interface RawTokenResponse {
+  data?: RawToken;
+  included?: RawIncluded[];
+}
+
+/** GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools */
+export interface RawTokensMultiResponse {
+  data?: RawToken[];
+  included?: RawIncluded[];
+}
+
+export interface RawTokenInfoAttributes {
+  address?: string;
+  name?: string | null;
+  symbol?: string | null;
+  decimals?: number | null;
+  coingecko_coin_id?: string | null;
+  description?: string | null;
+  websites?: string[] | null;
+  twitter_handle?: string | null;
+  telegram_handle?: string | null;
+  gt_score?: NumLike;
+  gt_score_details?: Partial<Record<"pool" | "transaction" | "creation" | "info" | "holders", NumLike>> | null;
+  gt_verified?: boolean | null;
+  categories?: string[] | null;
+  holders?: {
+    count?: NumLike;
+    distribution_percentage?: Partial<Record<"top_10" | "11_20" | "21_40" | "rest", NumLike>> | null;
+    last_updated?: string | null;
+  } | null;
+  /** "yes" | "no" | null */
+  mint_authority?: string | null;
+  /** "yes" | "no" | null */
+  freeze_authority?: string | null;
+  /** Always "unknown" on Solana in testing; we do not use it. */
+  is_honeypot?: string | boolean | null;
+  is_nsfw?: boolean | null;
+  developer_address?: string | null;
+  developer_holding_percentage?: NumLike;
+  launchpad_details?: RawLaunchpadDetails | null;
+}
+
+/** GET /onchain/networks/solana/tokens/{mint}/info */
+export interface RawTokenInfoResponse {
+  data?: {
+    id: string;
+    type: "token";
+    attributes: RawTokenInfoAttributes;
+  };
+}
+
+export interface RawTopHolder {
+  rank?: number | null;
+  address?: string | null;
+  label?: string | null;
+  amount?: NumLike;
+  percentage?: NumLike;
+  value?: NumLike;
+}
+
+/** GET /onchain/networks/solana/tokens/{mint}/top_holders (Analyst plan and up) */
+export interface RawTopHoldersResponse {
+  data?: {
+    type?: string;
+    attributes?: {
+      last_updated_at?: string | null;
+      holders?: RawTopHolder[] | null;
+    };
+  };
+}
+
+/** One row of GET /coins/list?include_platform=true */
+export interface RawCoinListEntry {
+  id: string;
+  symbol: string;
+  name: string;
+  platforms?: Record<string, string | null> | null;
+}
+
+/** GET /coins/{id} (CoinGecko side: plain JSON with real numbers) */
+export interface RawCoin {
+  id: string;
+  symbol?: string | null;
+  name?: string | null;
+  web_slug?: string | null;
+  asset_platform_id?: string | null;
+  platforms?: Record<string, string | null> | null;
+  categories?: (string | null)[] | null;
+  public_notice?: string | null;
+  additional_notices?: (string | null)[] | null;
+  description?: { en?: string | null } | null;
+  market_cap_rank?: number | null;
+  market_data?: {
+    current_price?: { usd?: number | null } | null;
+    market_cap?: { usd?: number | null } | null;
+    fully_diluted_valuation?: { usd?: number | null } | null;
+    total_volume?: { usd?: number | null } | null;
+    price_change_percentage_24h?: number | null;
+    price_change_percentage_7d?: number | null;
+    price_change_percentage_30d?: number | null;
+    last_updated?: string | null;
+  } | null;
+  last_updated?: string | null;
+}

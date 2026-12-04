@@ -1,0 +1,74 @@
+import type { TokenFacts } from "../types.js";
+import { CoinGeckoError, type CoinGeckoClient } from "./client.js";
+import { buildTokenFacts, topPoolsOf } from "./normalize.js";
+import type { RawCoin, RawTopHoldersResponse } from "./types.js";
+
+export class TokenNotFoundError extends Error {
+  override readonly name = "TokenNotFoundError";
+  constructor(readonly mint: string) {
+    super(`No trading data found on Solana for ${mint}`);
+  }
+}
+
+/** Errors that mean "our data access is broken", as opposed to "this token has no data". */
+function isAccessError(err: unknown): err is CoinGeckoError {
+  return err instanceof CoinGeckoError && (err.kind === "auth" || err.kind === "rate_limit");
+}
+
+/**
+ * "Explain token X" call sequence from docs/research/coingecko.md, section 3(a):
+ *
+ *   in parallel:  1. tokens/{mint}/info            security, holders, listing
+ *                 2. tokens/{mint}?include=top_pools  price, token-side liquidity, volume
+ *                 3. tokens/{mint}/pools            up to 20 pools, for pool age and trades
+ *   then:         4. coins/{id}                     only if CoinGecko-listed: notices, rank
+ *                 5. tokens/{mint}/top_holders      only on the Analyst plan
+ *
+ * A failed optional call becomes a note in `dataGaps`; its values stay null.
+ */
+export async function fetchTokenFacts(client: CoinGeckoClient, mint: string, now: () => Date = () => new Date()): Promise<TokenFacts> {
+  const gaps: string[] = [];
+  const [infoR, tokenR, poolsR] = await Promise.allSettled([
+    client.getTokenInfo(mint),
+    client.getToken(mint),
+    client.getTokenPools(mint),
+  ]);
+
+  // If the two core calls both failed because of our key or rate limit, say that
+  // instead of producing a report full of unknowns.
+  if (infoR.status === "rejected" && tokenR.status === "rejected") {
+    throw isAccessError(infoR.reason) ? infoR.reason : tokenR.reason;
+  }
+
+  const info = infoR.status === "fulfilled" ? infoR.value : null;
+  const tokenRes = tokenR.status === "fulfilled" ? tokenR.value : null;
+  const poolList = poolsR.status === "fulfilled" ? poolsR.value : null;
+
+  if (infoR.status === "rejected") gaps.push("Safety details (holders, creator permissions) could not be loaded.");
+  if (tokenR.status === "rejected") gaps.push("Price and liquidity could not be loaded.");
+  if (poolsR.status === "rejected") gaps.push("The full list of trading pools could not be loaded, so the age may be understated.");
+
+  const token = tokenRes?.data ?? null;
+  if (!token && !info?.data) throw new TokenNotFoundError(mint);
+
+  const coinId = token?.attributes.coingecko_coin_id ?? info?.data?.attributes.coingecko_coin_id ?? null;
+
+  const [coinR, holdersR] = await Promise.allSettled([
+    coinId ? client.getCoin(coinId) : Promise.resolve<RawCoin | null>(null),
+    client.supportsTopHolders ? client.getTopHolders(mint) : Promise.resolve<RawTopHoldersResponse | null>(null),
+  ]);
+  if (coinR.status === "rejected") gaps.push("CoinGecko's listing details (notices, rank) could not be loaded.");
+  if (holdersR.status === "rejected") gaps.push("The detailed top-holder list could not be loaded.");
+
+  return buildTokenFacts({
+    mint,
+    info,
+    token,
+    topPools: token ? topPoolsOf(token, tokenRes?.included) : [],
+    poolList,
+    coin: coinR.status === "fulfilled" ? coinR.value : null,
+    topHolders: holdersR.status === "fulfilled" ? holdersR.value : null,
+    fetchedAt: now(),
+    dataGaps: gaps,
+  });
+}

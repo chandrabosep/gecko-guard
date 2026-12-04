@@ -1,0 +1,133 @@
+/**
+ * Normalized token facts. This is the only shape the risk engine, the
+ * resolver ranking and the message formatter see. Every value here comes
+ * straight from a CoinGecko API response; `null` (or "unknown") means the
+ * API did not give us the value. Nothing is guessed or filled in.
+ */
+
+/** "unknown" = the API returned null / the call failed. Never assumed. */
+export type TriState = "yes" | "no" | "unknown";
+
+export interface PoolFacts {
+  address: string;
+  name: string | null;
+  dex: string | null;
+  /** ISO timestamp of pool creation (`pool_created_at`). */
+  createdAt: string | null;
+  /** Whole-pool reserve (both sides). NOT the token-side liquidity. */
+  reserveUsd: number | null;
+  volume24hUsd: number | null;
+  priceChange24hPct: number | null;
+  /** 24h buys/sells of OUR token (swapped when the token is the pool's quote token). */
+  buys24h: number | null;
+  sells24h: number | null;
+  buyers24h: number | null;
+  sellers24h: number | null;
+}
+
+export interface TradeFacts {
+  /** Sum over the pools listed in `scope`. */
+  buys24h: number;
+  sells24h: number;
+  /** Summed per pool, so a wallet active in two pools is counted twice. */
+  buyers24h: number | null;
+  sellers24h: number | null;
+  /** How many pools the sums cover. */
+  poolsCounted: number;
+}
+
+export interface LaunchpadFacts {
+  completed: boolean | null;
+  graduationPct: number | null;
+  completedAt: string | null;
+}
+
+export interface TokenFacts {
+  mint: string;
+  name: string | null;
+  symbol: string | null;
+
+  // --- CoinGecko listing (coins/{id}, coingecko_coin_id) ---
+  /** true/false from `coingecko_coin_id`; null if no onchain call succeeded. */
+  coingeckoListed: boolean | null;
+  coingeckoCoinId: string | null;
+  marketCapRank: number | null;
+  /** `public_notice` with HTML stripped. */
+  publicNotice: string | null;
+  additionalNotices: string[];
+  categories: string[];
+  /** CoinGecko-reviewed description (listed coins only). */
+  description: string | null;
+  gtVerified: boolean | null;
+
+  // --- market (onchain token data) ---
+  priceUsd: number | null;
+  priceChange24hPct: number | null;
+  /** Where priceChange24hPct came from. */
+  priceChangeSource: "coingecko_market_data" | "top_pool" | null;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  /** Token-side liquidity: `total_reserve_in_usd` of the token, not a pool's reserve. */
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+
+  // --- security (onchain token info) ---
+  mintAuthority: TriState;
+  freezeAuthority: TriState;
+  holderCount: number | null;
+  top10HolderPct: number | null;
+  /** token_info includes LP/exchange wallets; top_holders_ex_lp excludes rows labelled LP. */
+  top10Source: "token_info" | "top_holders_ex_lp" | null;
+  devHoldingPct: number | null;
+  /** GeckoTerminal score, 0-100. Minor input only. */
+  gtScore: number | null;
+  launchpad: LaunchpadFacts | null;
+
+  // --- pools ---
+  pools: PoolFacts[];
+  /** Oldest `pool_created_at` among the pools we could see. A lower bound on token age. */
+  oldestPoolCreatedAt: string | null;
+  trades24h: TradeFacts | null;
+
+  // --- bookkeeping ---
+  /** ISO time the facts were assembled. */
+  fetchedAt: string;
+  /** Human-readable notes about data we could not get (failed or plan-gated calls). */
+  dataGaps: string[];
+}
+
+export function emptyFacts(mint: string, fetchedAt: string): TokenFacts {
+  return {
+    mint,
+    name: null,
+    symbol: null,
+    coingeckoListed: null,
+    coingeckoCoinId: null,
+    marketCapRank: null,
+    publicNotice: null,
+    additionalNotices: [],
+    categories: [],
+    description: null,
+    gtVerified: null,
+    priceUsd: null,
+    priceChange24hPct: null,
+    priceChangeSource: null,
+    fdvUsd: null,
+    marketCapUsd: null,
+    liquidityUsd: null,
+    volume24hUsd: null,
+    mintAuthority: "unknown",
+    freezeAuthority: "unknown",
+    holderCount: null,
+    top10HolderPct: null,
+    top10Source: null,
+    devHoldingPct: null,
+    gtScore: null,
+    launchpad: null,
+    pools: [],
+    oldestPoolCreatedAt: null,
+    trades24h: null,
+    fetchedAt,
+    dataGaps: [],
+  };
+}
