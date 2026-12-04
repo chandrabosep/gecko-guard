@@ -1,0 +1,44 @@
+# Fly.io deployment: one small always-on machine serving the Telegram bot (long
+# polling) and the Alexa endpoint (https://<app>.fly.dev/alexa) from one process.
+# Steps are in docs/alexa-setup.md. This file has not been deployed yet.
+#
+# Change `app` to a name that is free on Fly, and `primary_region` to one near you
+# (bom = Mumbai, sin = Singapore, iad = Virginia).
+app = "gecko-guard"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3000"
+  DATA_DIR = "/data"
+  # Everything else (COINGECKO_API_KEY, COINGECKO_PLAN, TELEGRAM_BOT_TOKEN, ANTHROPIC_API_KEY,
+  # ALEXA_SKILL_ID, PUBLIC_BASE_URL) is set with `fly secrets set`, never in this file.
+
+# Alexa-to-Telegram links. Create it once: fly volumes create gecko_guard_data --size 1
+[mounts]
+  source = "gecko_guard_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Both front-ends need the process up all the time: Alexa must be answered within
+  # about 8 seconds, and long polling stops when the machine sleeps.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+# Keep exactly one machine (fly scale count 1): two would both poll Telegram and
+# each would also keep its own copy of the pairing codes.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,238 @@
+# Alexa skill setup
+
+How to get "Alexa, open Gecko Guard" working on your own Echo or Alexa app, how to let judges try it, and how to host it.
+
+The skill is a voice front-end on the same process as the Telegram bot. Alexa sends each request to `POST /alexa` on that process, so the process needs a public HTTPS address. Everything else (token lookup, verdict, Telegram delivery) is the code the bot already uses.
+
+**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests, and the spoken answers were run against the live CoinGecko API. The steps below that involve Amazon's console, a tunnel, a real device or Fly.io have **not** been run for this project yet. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
+
+## What you need
+
+| Thing | Notes |
+|---|---|
+| `.env` with `COINGECKO_API_KEY` and `TELEGRAM_BOT_TOKEN` | The same file the Telegram bot uses. Without the CoinGecko key Alexa can greet you but cannot check a token. Without the Telegram token the app does not start. |
+| An Amazon developer account | Free, at <https://developer.amazon.com/alexa/console/ask>. **Sign in with the same Amazon account your Echo or Alexa app uses**, or the skill will not appear on your device. |
+| A tunnel (`cloudflared` or `ngrok`) or a host (Fly.io) | Alexa only calls public HTTPS URLs on port 443. |
+
+## Part 1: run the backend
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Wait for both of these log lines:
+
+```
+HTTP server listening on port 3000 (POST /alexa, GET /healthz)
+Bot @your_bot is running (long polling). Press Ctrl+C to stop.
+```
+
+Check it from a second terminal:
+
+```bash
+curl http://localhost:3000/healthz          # {"ok":true}
+```
+
+`ALEXA_SKILL_ID is not set` in the log is expected at this point. You fill it in at Part 4.
+
+## Part 2: give it a public HTTPS address
+
+See which tunnel you have:
+
+```bash
+command -v cloudflared ngrok
+```
+
+### Option A (default): Cloudflare quick tunnel, no account
+
+Install `cloudflared` if the command above did not list it (macOS: `brew install cloudflared`). Then, with `pnpm dev` still running:
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+It prints a box containing a URL like `https://random-words-here.trycloudflare.com`. Leave it running and check the URL from another terminal:
+
+```bash
+curl https://random-words-here.trycloudflare.com/healthz     # {"ok":true}
+```
+
+The URL is new every time you start `cloudflared`. After a restart you must paste the new one into the console (Part 3, step 9).
+
+### Option B: ngrok, if you already use it
+
+```bash
+ngrok http 3000
+```
+
+Use the `https://….ngrok-free.app` address it shows under **Forwarding**. A free ngrok account keeps the same address between runs, which saves re-entering it. It needs an ngrok account and `ngrok config add-authtoken …` once.
+
+### Then
+
+Put the address in `.env` so the log shows the exact endpoint to paste:
+
+```
+PUBLIC_BASE_URL=https://random-words-here.trycloudflare.com
+```
+
+Your skill endpoint is that address plus `/alexa`.
+
+Whether Alexa accepts `*.trycloudflare.com` and `*.ngrok-free.app` certificates under the wildcard option is expected (both are issued by public certificate authorities) but has not been confirmed for this project. If the Test tab reports an SSL problem with one, try the other, or deploy to Fly.io (Part 7).
+
+## Part 3: create the skill in the Alexa developer console
+
+1. Open <https://developer.amazon.com/alexa/console/ask> and sign in. On the **Skills** tab click **Create Skill** *(verified)*.
+2. **Name, Locale** page *(verified)*: under "1. Name your Skill" type `Gecko Guard`. Under "2. Choose a primary locale" pick the language your Echo or Alexa app is set to: **English (IN)** if it is set to English (India), otherwise **English (US)**. Click **Next**.
+3. **Experience, Model, Hosting service** page *(verified)*:
+   - "1. Choose a type of experience": **Other**.
+   - "2. Choose a model": **Custom**.
+   - "3. Hosting services": **Provision your own**.
+   - Click **Next**.
+4. **Templates** page *(verified)*: choose **Start from Scratch** (that label is from memory), click **Next**.
+5. **Review** page *(verified)*: click **Create Skill** and wait until the build page opens.
+6. Add the second English locale so the skill works whichever of the two your device uses: open the language drop-down at the top left of the **Build** tab, choose **Language settings**, add **English (US)** or **English (IN)** (whichever you did not pick in step 2), and **Save**.
+7. Load the interaction model. In the left menu open **Interaction Model**, then **JSON Editor** *(verified: "CUSTOM > JSON Editor" in Amazon's docs)*.
+   - Delete everything in the editor.
+   - Paste the whole of [`alexa/skill-package/interactionModels/custom/en-US.json`](../alexa/skill-package/interactionModels/custom/en-US.json) (or drag the file onto the editor).
+   - Click **Save**, then **Build skill** (older screens call it **Build Model**).
+   - Switch the language drop-down to the other locale and repeat with [`en-IN.json`](../alexa/skill-package/interactionModels/custom/en-IN.json). The two files are identical.
+   - Wait for the "build successful" notice for each. If the build reports an utterance conflict it is a warning, not an error. If it reports an error on the sample `{token}`, delete that one sample from `AskTokenIntent` and build again.
+8. Check the invocation name: left menu **Invocations**, then **Skill Invocation Name**. It should read `gecko guard`.
+9. Set the endpoint. Left menu **Endpoint**:
+   - Service Endpoint Type: **HTTPS**.
+   - **Default Region**: paste your address with `/alexa` on the end, for example `https://random-words-here.trycloudflare.com/alexa`.
+   - In the certificate drop-down beside it choose **"My development endpoint is a sub-domain of a domain that has a wildcard certificate from a certificate authority"** *(verified wording)*. This is the right choice for `trycloudflare.com`, `ngrok-free.app` and `fly.dev` addresses.
+   - Click **Save** (the button may read **Save Endpoints**).
+10. Copy the skill ID. It is shown on the Endpoint page as **Your Skill ID**, and on the skills list under the skill's name (**Copy Skill ID**). It looks like `amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+
+## Part 4: tell the backend which skill it serves
+
+Add the ID to `.env` and restart `pnpm dev`:
+
+```
+ALEXA_SKILL_ID=amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+From then on the endpoint refuses requests addressed to any other skill. Leave `ALEXA_VERIFY_SIGNATURE` alone (it defaults to `true`): every request is checked for Alexa's signature and a fresh timestamp.
+
+## Part 5: test it
+
+### In the console
+
+1. Open the **Test** tab.
+2. Set the drop-down next to **"Test is disabled for this skill"** to **Development** *(verified)*. It then reads "Skill testing is enabled in: Development".
+3. In the **Alexa Simulator**, type (or hold the microphone and say) each line and press Enter:
+
+| Say | Expect |
+|---|---|
+| `open gecko guard` | "Welcome to Gecko Guard. Ask me about any Solana token…" |
+| `is bonk safe` | A verdict such as "… Bonk looks medium risk. Main concerns: …", then a hint to link Telegram |
+| `link my telegram` | A six-digit code, read twice. The same code is in the JSON output and on a card in the Alexa app. |
+
+4. In Telegram, send the code to your bot: `/link 123456`. The bot answers "Alexa is linked to this chat."
+5. Back in the simulator:
+
+| Say | Expect |
+|---|---|
+| `ask gecko guard is pepe safe` | Something like "17 Solana tokens are called pepe. The most established one, Pepe on SOL, looks medium risk. … I've sent the full report and the ranked list to your Telegram." The card and the list arrive in Telegram. |
+| `ask gecko guard to buy five hundred rupees of bonk` | "You want to buy 500 rupees of bonk. Should I send it to your phone for approval?" |
+| `yes` | "I've sent it to your Telegram…" and a **Trade request** message arrives in Telegram. Nothing is bought. |
+
+The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard for the `{token}` slot.
+
+### On a real Echo or the Alexa app
+
+A skill in the Development stage is available on every device signed in to the **same Amazon account** as the developer console. Nothing to install.
+
+1. On the Echo, or in the Alexa app (tap the Alexa button), say: **"Alexa, open gecko guard."**
+2. Then: **"Is bonk safe?"**
+3. One-shot form: **"Alexa, ask gecko guard is jupiter safe."**
+4. **"Alexa, ask gecko guard to link my telegram."** Send the code to the bot.
+
+If Alexa says she cannot find the skill, see Troubleshooting below.
+
+### Without Alexa at all (local only)
+
+To post a hand-made request at your own machine, start the app with verification off. Never do this on a public URL.
+
+```bash
+ALEXA_VERIFY_SIGNATURE=false ALEXA_SKILL_ID= pnpm dev
+curl -s -X POST http://localhost:3000/alexa -H 'content-type: application/json' --data @alexa/sample-requests/launch.json
+curl -s -X POST http://localhost:3000/alexa -H 'content-type: application/json' --data @alexa/sample-requests/ask-token.json
+```
+
+With verification on (the default), the same `curl` returns `400 … Missing Certificate for the skill request`. That is the endpoint working correctly.
+
+## Part 6: let judges try it (beta test)
+
+A Development-stage skill only works for your own account. Certification is not needed for a hackathon; a beta test is. Judges can always use the Telegram bot without any of this, so treat the skill as the extra.
+
+1. **Distribution** tab, **Skill Preview**: fill in the public name, one-sentence and full descriptions, three example phrases, and upload the small and large icons. Text for these is in [`alexa/skill-package/skill.json`](../alexa/skill-package/skill.json). Do this for each language.
+2. **Distribution**, **Privacy & Compliance**: answer the questions (no purchases, no personal information collected, not directed at children, no advertising) and tick the export-compliance box.
+3. **Distribution**, **Availability**: leave "Public" and "all countries and regions" selected.
+4. **Certification** tab, **Validation**: click **Run** and fix anything it flags.
+5. Back on **Distribution**, **Availability**: expand **Beta Test** and click **Start Test** (it stays greyed out until steps 1 to 4 pass).
+6. Under **Manage link access**, add each judge's **Amazon account email** (the one their Alexa is signed in with) and click **Add**. Up to 500 testers.
+7. Copy the link under **Share link** and send it to them yourself. Amazon does not email testers.
+8. The judge opens the link **on a phone**, signs in, accepts the terms, then says "Alexa, open gecko guard".
+
+A beta runs for at most 90 days. The endpoint must stay reachable the whole time, so host it (Part 7) rather than leaving a laptop tunnel up.
+
+## Part 7: host it on Fly.io
+
+[`fly.toml`](../fly.toml) describes one small always-on machine with a 1 GB volume for the link file. It has not been deployed yet. Install the CLI yourself (<https://fly.io/docs/flyctl/install/>), then from the project folder:
+
+```bash
+fly auth login
+fly apps create gecko-guard-yourname          # pick a free name and put it in fly.toml as `app`
+fly volumes create gecko_guard_data --size 1 --region bom
+fly secrets set \
+  COINGECKO_API_KEY=... COINGECKO_PLAN=demo \
+  TELEGRAM_BOT_TOKEN=... \
+  ALEXA_SKILL_ID=amzn1.ask.skill.... \
+  PUBLIC_BASE_URL=https://gecko-guard-yourname.fly.dev
+fly deploy
+fly scale count 1
+curl https://gecko-guard-yourname.fly.dev/healthz
+```
+
+Then set the skill's endpoint (Part 3, step 9) to `https://gecko-guard-yourname.fly.dev/alexa`, same certificate option.
+
+Two things to keep in mind:
+
+- **One machine only.** Two machines would both long-poll Telegram (Telegram rejects the second) and would not share pairing codes.
+- **Stop the copy on your laptop first.** The same bot token cannot be polled from two places.
+
+With Docker instead: `docker compose up --build` publishes port 3000 and keeps links in the `gecko-guard-data` volume. Put any HTTPS reverse proxy or tunnel in front of port 3000.
+
+## How it behaves
+
+| You say | What happens |
+|---|---|
+| "is BONK safe", "tell me about BONK", "what is BONK" | Verdict first, then the top one or two concerns from the risk engine, in under about 40 words. Linked: the full verdict card goes to Telegram. |
+| a name several tokens share | Says how many Solana tokens use the name, describes the most established one, and sends the ranked list to Telegram. |
+| "link my telegram" | Speaks a six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` removes it. |
+| "buy 500 rupees of BONK", "sell half my BONK" | Reads the order back and asks. On "yes" it sends a trade request to Telegram. **Alexa never executes a trade.** Wallet approval arrives in the next phase. |
+| "what's in my wallet" | "Coming soon." |
+
+Design points worth knowing when you demo it:
+
+- **Time limit.** Alexa drops a response after about 8 seconds. The skill answers by 6.5 seconds no matter what: if the lookup is still running it says so and finishes the report on Telegram.
+- **No model writes the spoken answer.** It is assembled from the risk engine's own phrases and numbers taken from CoinGecko API data, rounded and written as words ("130 thousand dollars"). Claude, when configured, only writes the longer explanation on the Telegram card, where the existing number guard applies.
+- **Voice is not authority.** Anyone in the room can talk to a speaker, so voice can only *ask* for a trade to be sent to the linked phone.
+- **Linking.** The code is spoken by Alexa and typed into Telegram, never the other way round, so speech recognition cannot garble it. Links are stored in `DATA_DIR/links.json`. If you disable and re-enable the skill, Amazon gives you a new user ID and you link again.
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Test tab: "There was a problem with the requested skill's response" | Alexa could not reach the endpoint or got a non-200. Check the tunnel is running, the endpoint ends in `/alexa`, and look at the app's log for `alexa: request refused`. |
+| App log: `alexa: request refused {"status":400}` on real Alexa requests | `ALEXA_SKILL_ID` in `.env` is not this skill's ID, or the computer's clock is more than 150 seconds off. |
+| Test tab mentions SSL or certificate | Wrong option in the certificate drop-down (Part 3, step 9), or Alexa does not trust the tunnel's certificate. Try the other tunnel or Fly.io. |
+| "Alexa, open gecko guard" on the device: "I don't know that" | The device is on a different Amazon account from the developer console, or its language is not one the skill has. Add the device's English locale (Part 3, step 6) and rebuild. If you have separate amazon.com and amazon.in accounts under one email, the console and the device may be on different ones. |
+| Device upgraded to Alexa+ | Amazon says existing skills remain available to customers on the original Alexa experience. Whether a development-stage skill opens on an Alexa+ account is unconfirmed. Test in the console simulator and on a device that is not on Alexa+. |
+| Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Add the missing name or a spoken form of it to the `TOKEN` type in both model files, paste, and rebuild. Unknown names still come through as raw text and are looked up as heard. |
+| `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
+| "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |
+| HTTP server could not start: port 3000 is already in use | Set `PORT=3001` in `.env` and point the tunnel at that port. The Telegram bot keeps working either way. |

@@ -1,8 +1,24 @@
 # Usage:  cp .env.example .env   (fill in your keys)   then   docker compose up --build
-# The bot uses Telegram long polling, so it needs outbound internet only: no ports, no tunnel.
+#
+# The Telegram bot uses long polling, so it needs outbound internet only.
+# The published port is for the Alexa skill (POST /alexa) and GET /healthz. Alexa can
+# only reach it through a public https address: see docs/alexa-setup.md.
 name: gecko-guard
 services:
   bot:
     build: .
     env_file: .env
+    environment:
+      # Fixed inside the container, whatever .env says.
+      PORT: "3000"
+      DATA_DIR: /data
+    ports:
+      # Change the host side with HOST_PORT if 3000 is taken on your machine.
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      # Alexa-to-Telegram links survive restarts and rebuilds.
+      - gecko-guard-data:/data
     restart: unless-stopped
+
+volumes:
+  gecko-guard-data:

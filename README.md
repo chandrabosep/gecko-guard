@@ -1,12 +1,12 @@
 # Gecko Guard
 
-A Telegram bot that tells someone new to crypto, in plain English, how risky a Solana token looks.
+A Telegram bot and an Alexa skill that tell someone new to crypto, in plain English, how risky a Solana token looks.
 
-Ask about a token by name, ticker or contract address. You get a 🟢 / 🟡 / 🔴 verdict, a short explanation, and the numbers behind it. Lots of tokens share a name, so for a ticker like `PEPE` the bot picks the most established one, shows its contract address, and lists the look-alikes.
+Ask about a token by name, ticker or contract address (or out loud: "Alexa, ask Gecko Guard is BONK safe"). You get a 🟢 / 🟡 / 🔴 verdict, a short explanation, and the numbers behind it. Lots of tokens share a name, so for a ticker like `PEPE` the bot picks the most established one, shows its contract address, and lists the look-alikes.
 
 Built for *Long Tail: a CoinGecko API Hackathon on Solana* (Consumer track).
 
-> **Status: Phase 1.** Token checks and ticker disambiguation work. Buying and selling (Jupiter), the Alexa voice front-end and Squads multisig are later phases and are not in this code yet.
+> **Status.** Token checks and ticker disambiguation work in Telegram and by voice through an Alexa skill. A voice "buy" or "sell" is read back and sent to your phone as a request; nothing is executed. Buying and selling (Jupiter) with wallet approval, and Squads multisig, are later phases and are not in this code yet.
 
 ## Quick start
 
@@ -19,6 +19,8 @@ You need three things (the third is optional):
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/) | no |
 
 Without `ANTHROPIC_API_KEY` the bot still works: it uses a regex intent parser and a template explanation instead of Claude.
+
+The Alexa skill is optional and needs no extra keys to run, only a skill of your own in Amazon's developer console: see [Alexa](#alexa).
 
 ### With Docker
 
@@ -39,7 +41,9 @@ pnpm dev                  # run with reload
 pnpm start                # build, then run
 ```
 
-The bot uses long polling, so there is no public URL, port or tunnel to set up. Open your bot in Telegram and send `/start`.
+The Telegram bot uses long polling, so it needs no public URL, port or tunnel. Open your bot in Telegram and send `/start`.
+
+The same process also listens on `PORT` (default 3000) for the Alexa skill. You can ignore that unless you set the skill up; if port 3000 is taken, set `PORT` (or `HOST_PORT` for Docker) to another one.
 
 ### Try it
 
@@ -55,9 +59,39 @@ pnpm test        # unit + replay tests, no network or keys needed
 pnpm typecheck
 ```
 
+## Alexa
+
+The skill is a second front-end on the same process and the same code path as the bot (`src/service.ts`).
+
+| Say | What you get |
+|---|---|
+| "Alexa, ask Gecko Guard is BONK safe" (also "tell me about…", "what is…") | The verdict first, then the main concerns, in under about 40 words. If you have linked Telegram, the full verdict card is sent there. |
+| a name many tokens share, e.g. PEPE | How many Solana tokens use that name, a description of the most established one, and the ranked list in Telegram. |
+| "…link my Telegram" | A six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` disconnects. |
+| "…buy 500 rupees of BONK" / "…sell half my BONK" | Alexa reads the order back and asks. On "yes" a trade request goes to your Telegram. **Alexa never executes a trade**; wallet approval arrives in the next phase. |
+
+How the voice path is kept honest and fast:
+
+- **No model writes what Alexa says.** The sentence is assembled from the risk engine's own phrases, with numbers from CoinGecko API data rounded and written as words ("130 thousand dollars"). No emoji, symbols or contract addresses are spoken.
+- **6.5 second limit.** Alexa drops a reply after about 8 seconds. If a lookup is still running at 6.5 seconds the skill says so, and the full report is finished and sent to Telegram afterwards.
+- **Requests are verified.** `POST /alexa` checks Alexa's signature and timestamp on every request (Amazon's rules for self-hosted skills) and, with `ALEXA_SKILL_ID` set, refuses requests for any other skill. `ALEXA_VERIFY_SIGNATURE=false` exists for local `curl` tests only and is refused when `NODE_ENV=production`.
+- **Linking** is a pairing code spoken by Alexa and typed into Telegram. The link is kept in `DATA_DIR/links.json` (git-ignored; a Docker volume in `docker-compose.yml`).
+
+Setup is written out click by click in **[docs/alexa-setup.md](docs/alexa-setup.md)**: run the app, expose it with `cloudflared tunnel --url http://localhost:3000`, create a Custom skill, paste [`alexa/skill-package/interactionModels/custom/en-US.json`](alexa/skill-package/interactionModels/custom/en-US.json) into the JSON Editor, and point the endpoint at `https://<your-address>/alexa`. The same guide covers beta-test invites for people on other Amazon accounts and hosting on Fly.io ([`fly.toml`](fly.toml)).
+
+A skill in development only works for the Amazon account that owns it, so the Telegram bot is the way to try Gecko Guard without any setup.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `PORT` | Port for `POST /alexa` and `GET /healthz` | `3000` |
+| `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa` | none |
+| `ALEXA_SKILL_ID` | Your skill's ID; requests for other skills are refused | none |
+| `ALEXA_VERIFY_SIGNATURE` | Signature and timestamp checks. Leave on | `true` |
+| `DATA_DIR` | Folder for the Alexa-to-Telegram link file | `./data` |
+
 ## How CoinGecko API is used
 
-All token data in the bot comes from the CoinGecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown".
+All token data in the bot and the skill comes from the CoinGecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown".
 
 | Step | Endpoint | What the bot takes from it |
 |---|---|---|
@@ -75,6 +109,7 @@ How the data becomes an answer:
 - **Disambiguation** (`src/resolve/`): candidates are ranked by CoinGecko listing, token-side liquidity, holders, volume and trade counts. A pool's own `reserve_in_usd` is deliberately not used for ranking: real data contains fake "PEPE" tokens whose pool shows millions of dollars while the token's side is under $100.
 - **Verdict** (`src/risk/`): a deterministic rule engine turns the fields above into green, yellow or red. Every reason carries the API field it came from; tap **Explain more** in the bot to see them. Thresholds are in `src/risk/thresholds.ts`.
 - **Explanation** (`src/llm/`): Claude only rewrites the engine's sentences into friendlier language. Its text is discarded if it contains a number that was not in the facts.
+- **Voice** (`src/alexa/voice.ts`): the same verdict and facts, spoken. Built from a fixed template with no model involved.
 
 The demo/pro switch (`COINGECKO_PLAN`) selects the host and the key header. The client adds timeouts, a small TTL cache and backoff on HTTP 429.
 
@@ -84,9 +119,9 @@ Data: Powered by [CoinGecko API](https://www.coingecko.com/en/api/)
 
 ## How Solana is used
 
-Phase 1 covers Solana tokens only: every lookup is on the `solana` network, tokens are identified by their mint address, and the checks are the ones that matter for SPL tokens (mint authority, freeze authority, holder concentration, pool liquidity and age).
+The current build covers Solana tokens only: every lookup is on the `solana` network, tokens are identified by their mint address, and the checks are the ones that matter for SPL tokens (mint authority, freeze authority, holder concentration, pool liquidity and age).
 
-_To be completed in the next phases:_ swaps through Jupiter with approval on the user's phone, wallet linking, and a Squads multisig option. `HELIUS_RPC_URL` in `.env.example` is reserved for that work and is not read by the Phase 1 code paths.
+_To be completed in the next phases:_ swaps through Jupiter with approval on the user's phone, wallet linking, and a Squads multisig option. `HELIUS_RPC_URL` in `.env.example` is reserved for that work and is not read by the current code paths.
 
 ## Project layout
 
@@ -96,16 +131,24 @@ src/
   risk/        deterministic risk engine and its thresholds
   resolve/     input classification, candidate ranking, resolver
   llm/         Claude intent parsing + explanation, with regex and template fallbacks
-  bot/         grammY bot: handlers, message texts, callback data
-  service.ts   front-end independent core (Telegram now, Alexa later)
-  index.ts     entrypoint
+  bot/         grammY bot: handlers, message texts, callback data, pushes to a linked chat
+  alexa/       Alexa skill: intent handlers, spoken wording, slot reading, the voice deadline
+  linking/     pairing codes and the Alexa-to-Telegram link store (JSON file behind a small interface)
+  server.ts    Express app: POST /alexa (signature-verified) and GET /healthz
+  service.ts   front-end independent core used by both Telegram and Alexa
+  index.ts     entrypoint: one process runs the bot and the HTTP server
+alexa/
+  skill-package/   interaction models (en-US, en-IN) and a skill manifest template
+  sample-requests/ hand-made requests for local curl tests
 test/          unit tests and replay tests
 test/fixtures/ recorded API responses (see test/fixtures/README.md)
+docs/alexa-setup.md  console, tunnel, device, beta-test and hosting steps
 docs/research/ API research this build is based on
 ```
 
 ## Safety notes
 
-- The bot only reads public market data. It holds no wallet keys and cannot move funds.
+- The bot and the skill only read public market data. They hold no wallet keys and cannot move funds.
+- Voice can only ask for a trade request to be sent to the linked phone. Anyone in the room can talk to a speaker, so nothing said to Alexa is treated as approval.
 - API keys live in `.env`, which is git-ignored. `.env.example` contains placeholders only.
 - A green rating means "no major warning signs in the data we checked". It is never a promise.

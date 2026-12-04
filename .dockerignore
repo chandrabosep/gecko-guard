@@ -6,5 +6,8 @@ dist
 !.env.example
 docs
 test
+data
+alexa
+fly.toml
 *.log
 .DS_Store
