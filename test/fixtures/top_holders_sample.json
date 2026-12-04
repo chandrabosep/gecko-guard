@@ -1,0 +1,13 @@
+{
+  "_note": "Shape sample for the Analyst-only top_holders endpoint, which we cannot record without a key. The two rows are copied from the live response quoted in docs/research/coingecko.md section 2.9 (the addresses are abbreviated there). Re-record with a real key when one is available.",
+  "data": {
+    "type": "top_holder",
+    "attributes": {
+      "last_updated_at": "2026-12-04T15:59:23.251Z",
+      "holders": [
+        { "rank": 1, "address": "GpMZ...xFbL", "label": null, "amount": "46758311693.8597", "percentage": "13.2234", "value": "149474.07" },
+        { "rank": 5, "address": "HBfk...pMUt", "label": "LP", "amount": "9805896379.7129", "percentage": "2.7731", "value": "31346.88" }
+      ]
+    }
+  }
+}

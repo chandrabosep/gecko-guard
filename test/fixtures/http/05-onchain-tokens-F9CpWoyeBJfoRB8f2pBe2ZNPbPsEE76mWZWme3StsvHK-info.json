@@ -1,0 +1,64 @@
+{
+ "data": {
+  "id": "solana_F9CpWoyeBJfoRB8f2pBe2ZNPbPsEE76mWZWme3StsvHK",
+  "type": "token",
+  "attributes": {
+   "address": "F9CpWoyeBJfoRB8f2pBe2ZNPbPsEE76mWZWme3StsvHK",
+   "name": "Pepe",
+   "symbol": "PEPE",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/28996/large/pepe2.png?1710858708",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/28996/thumb/pepe2.png?1710858708",
+    "small": "https://coin-images.coingecko.com/coins/images/28996/small/pepe2.png?1710858708",
+    "large": "https://coin-images.coingecko.com/coins/images/28996/large/pepe2.png?1710858708"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "pepesol",
+   "websites": [
+    "https://pepesol.io",
+    "https://flip.pepesol.io",
+    "https://linktr.ee/pepeonsol"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "PepeOnSol",
+   "twitter_handle": "PepeOnSol",
+   "description": "Pepe is a memecoin built on the Solana blockchain. It aims to create a fun and engaging community while also building out unique utilities. With a strong focus on community engagement, Pepe aims to stand out in the growing world of crypto and blockchain projects.\n\nDiverse Community\nPEPE is a diverse and inclusive community that prioritizes members’ satisfaction and respects your origins and beliefs. Here at $PEPE, you can not only befriend new people but as well as consider it a safe space where you can vent, unleash your creative side, and practice your gaming skills\n\n",
+   "gt_score": 69.35064935064935,
+   "gt_score_details": {
+    "pool": 65.714,
+    "transaction": 0,
+    "creation": 100,
+    "info": 100,
+    "holders": 93.75
+   },
+   "gt_verified": true,
+   "categories": [
+    "Pepe",
+    "The Boys Club"
+   ],
+   "gt_category_ids": [
+    "pepe",
+    "the-boys-club"
+   ],
+   "holders": {
+    "count": 22457,
+    "distribution_percentage": {
+     "top_10": "48.628",
+     "11_20": "8.6518",
+     "21_40": "9.8184",
+     "rest": "32.9018"
+    },
+    "last_updated": "2026-12-04T16:11:23Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null
+  }
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "data": {
+  "id": "solana_846XGqAnEhKFwc3QL2e5PQhSRvEbn9KspuxJ3nhY92kh",
+  "type": "token",
+  "attributes": {
+   "address": "846XGqAnEhKFwc3QL2e5PQhSRvEbn9KspuxJ3nhY92kh",
+   "name": "PEPE GOLD",
+   "symbol": "PEPE",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/38398/large/IMG_0393.png?1717458300",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/38398/thumb/IMG_0393.png?1717458300",
+    "small": "https://coin-images.coingecko.com/coins/images/38398/small/IMG_0393.png?1717458300",
+    "large": "https://coin-images.coingecko.com/coins/images/38398/large/IMG_0393.png?1717458300"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "pepe-gold",
+   "websites": [
+    "https://pepecoingold.com"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "pepeingold",
+   "twitter_handle": "PepeGoldenSol",
+   "description": "PEPE GOLD ($PEPE) is a unique cryptocurrency project centered around the iconic internet meme character, Pepe the Frog, infused with a golden theme symbolizing value, prestige, and community spirit. The project aims to create a vibrant, engaged community with a strong social media presence and a focus on exclusivity and recognition.",
+   "gt_score": 54.805194805194816,
+   "gt_score_details": {
+    "pool": 42.857,
+    "transaction": 0,
+    "creation": 100,
+    "info": 100,
+    "holders": 78.75
+   },
+   "gt_verified": true,
+   "categories": [
+    "Pepe",
+    "The Boys Club",
+    "Pump Fun"
+   ],
+   "gt_category_ids": [
+    "pepe",
+    "the-boys-club",
+    "pump-fun"
+   ],
+   "holders": {
+    "count": 2056,
+    "distribution_percentage": {
+     "top_10": "84.0088",
+     "11_20": "4.3093",
+     "21_40": "3.9875",
+     "rest": "7.6944"
+    },
+    "last_updated": "2026-12-04T12:15:28Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null
+  }
+ }
+}

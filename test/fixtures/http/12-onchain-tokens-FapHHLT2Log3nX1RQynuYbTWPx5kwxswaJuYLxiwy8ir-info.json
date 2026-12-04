@@ -1,0 +1,60 @@
+{
+ "data": {
+  "id": "solana_FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir",
+  "type": "token",
+  "attributes": {
+   "address": "FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir",
+   "name": "Pepe",
+   "symbol": "PEPE",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/ycp5y1h88nohfs425do5ylcm7va2",
+   "image": {
+    "thumb": "https://assets.geckoterminal.com/mhq8zamtd3x9sg9agvusntmqft8m",
+    "small": "https://assets.geckoterminal.com/xkvdzvhx913eyw60v11a0mgmd8f2",
+    "large": "https://assets.geckoterminal.com/ycp5y1h88nohfs425do5ylcm7va2"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": null,
+   "websites": [],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": null,
+   "description": null,
+   "gt_score": 58.02597402597402,
+   "gt_score_details": {
+    "pool": 57.143,
+    "transaction": 64,
+    "creation": 100,
+    "info": 20,
+    "holders": 62.5
+   },
+   "gt_verified": false,
+   "categories": [
+    "The Boys Club",
+    "Pepe"
+   ],
+   "gt_category_ids": [
+    "the-boys-club",
+    "pepe"
+   ],
+   "holders": {
+    "count": 43,
+    "distribution_percentage": {
+     "top_10": "99.9997",
+     "11_20": "0.0",
+     "21_40": "0.0",
+     "rest": "0.0003"
+    },
+    "last_updated": "2026-12-04T16:17:35Z"
+   },
+   "mint_authority": null,
+   "freeze_authority": null,
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null
+  }
+ }
+}

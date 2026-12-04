@@ -1,0 +1,62 @@
+{
+ "data": {
+  "id": "solana_DHsPzhYsz9219sQDj6vYtQMBBHeuyXAM1RA4mjv2V9AT",
+  "type": "token",
+  "attributes": {
+   "address": "DHsPzhYsz9219sQDj6vYtQMBBHeuyXAM1RA4mjv2V9AT",
+   "name": "Pepe",
+   "symbol": "PEPE",
+   "decimals": 4,
+   "image_url": "https://coin-images.coingecko.com/coins/images/38095/large/IPvPiKG5_400x400.jpg?1716495589",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/38095/thumb/IPvPiKG5_400x400.jpg?1716495589",
+    "small": "https://coin-images.coingecko.com/coins/images/38095/small/IPvPiKG5_400x400.jpg?1716495589",
+    "large": "https://coin-images.coingecko.com/coins/images/38095/large/IPvPiKG5_400x400.jpg?1716495589"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "pepe-cto",
+   "websites": [
+    "https://pepesolcto.vip"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "pepesolcto",
+   "twitter_handle": null,
+   "description": "The Pepe of Solana",
+   "gt_score": 49.61038961038962,
+   "gt_score_details": {
+    "pool": 28.571,
+    "transaction": 0,
+    "creation": 0,
+    "info": 100,
+    "holders": 78.75
+   },
+   "gt_verified": true,
+   "categories": [
+    "Pepe",
+    "The Boys Club"
+   ],
+   "gt_category_ids": [
+    "pepe",
+    "the-boys-club"
+   ],
+   "holders": {
+    "count": 3705,
+    "distribution_percentage": {
+     "top_10": "57.1285",
+     "11_20": "7.9986",
+     "21_40": "7.5019",
+     "rest": "27.371"
+    },
+    "last_updated": "2026-12-04T13:49:57Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "9fc3P3eMXJJcB5VB34Pc2w5iF7isPj6RMGSahpoiewL6",
+   "developer_holding_percentage": "0.0"
+  }
+ }
+}

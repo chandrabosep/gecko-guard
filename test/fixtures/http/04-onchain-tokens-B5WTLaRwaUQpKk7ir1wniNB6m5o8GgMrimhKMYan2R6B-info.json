@@ -1,0 +1,62 @@
+{
+ "data": {
+  "id": "solana_B5WTLaRwaUQpKk7ir1wniNB6m5o8GgMrimhKMYan2R6B",
+  "type": "token",
+  "attributes": {
+   "address": "B5WTLaRwaUQpKk7ir1wniNB6m5o8GgMrimhKMYan2R6B",
+   "name": "Pepe",
+   "symbol": "Pepe",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/38218/large/photo_5949643725443547660_m_%283%29.jpg?1716825989",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/38218/thumb/photo_5949643725443547660_m_%283%29.jpg?1716825989",
+    "small": "https://coin-images.coingecko.com/coins/images/38218/small/photo_5949643725443547660_m_%283%29.jpg?1716825989",
+    "large": "https://coin-images.coingecko.com/coins/images/38218/large/photo_5949643725443547660_m_%283%29.jpg?1716825989"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "pepe-sol",
+   "websites": [],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "+2jjHGy2PYtc4NWQx",
+   "twitter_handle": "pepesolofficial",
+   "description": "PEPE the frog, from face value you would look at this and the think it is just another derivative of the pepe on eth. In a way it is, it uses the same image but its on a completely different chain. Also having it on sol makes the barrier to entry a bit lower for newer folks trying to get in. The community seems to have a second wind here a wants to run with this one, multiple people are creating websites and other tools to add to the ecosystem. This is not a case of which one is better more less some crypto heads mashing their creative skills together and this is the result.",
+   "gt_score": 55.85685714285715,
+   "gt_score_details": {
+    "pool": 77.143,
+    "transaction": 64,
+    "creation": 100,
+    "info": 100,
+    "holders": 81.25
+   },
+   "gt_verified": true,
+   "categories": [
+    "Pepe",
+    "The Boys Club",
+    "Pump Fun"
+   ],
+   "gt_category_ids": [
+    "pepe",
+    "the-boys-club",
+    "pump-fun"
+   ],
+   "holders": {
+    "count": 24630,
+    "distribution_percentage": {
+     "top_10": "41.098",
+     "11_20": "5.3593",
+     "21_40": "7.0379",
+     "rest": "46.5048"
+    },
+    "last_updated": "2026-12-04T16:27:15Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null
+  }
+ }
+}

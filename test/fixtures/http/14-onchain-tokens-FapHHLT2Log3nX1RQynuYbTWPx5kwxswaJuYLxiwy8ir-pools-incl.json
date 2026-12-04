@@ -1,0 +1,112 @@
+{
+ "data": [
+  {
+   "id": "solana_ntms39AuHVwy4NkY4f73uQ7qMFeSiMVTaZbNR7qL4vp",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.000004179310383",
+    "base_token_price_native_currency": "0.0000000648788763341131",
+    "quote_token_price_usd": "0.9990672379773059073706978311455456899291134",
+    "quote_token_price_native_currency": "0.0154873135177599",
+    "base_token_price_quote_token": "0.000004189162714",
+    "quote_token_price_base_token": "238711.186026148",
+    "address": "ntms39AuHVwy4NkY4f73uQ7qMFeSiMVTaZbNR7qL4vp",
+    "name": "PEPE / USDC",
+    "pool_created_at": "2026-10-14T05:21:41Z",
+    "token_price_usd": "0.000004179310383",
+    "fdv_usd": "4179310.383",
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0",
+     "m15": "0",
+     "m30": "0",
+     "h1": "-0.14",
+     "h6": "-0.5",
+     "h24": "-0.04"
+    },
+    "transactions": {
+     "m5": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m15": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "m30": {
+      "buys": 0,
+      "sells": 0,
+      "buyers": 0,
+      "sellers": 0,
+      "unique_traders": 0
+     },
+     "h1": {
+      "buys": 1,
+      "sells": 1,
+      "buyers": 1,
+      "sellers": 1,
+      "unique_traders": 1
+     },
+     "h6": {
+      "buys": 3,
+      "sells": 3,
+      "buyers": 3,
+      "sellers": 3,
+      "unique_traders": 3
+     },
+     "h24": {
+      "buys": 14,
+      "sells": 14,
+      "buyers": 3,
+      "sellers": 3,
+      "unique_traders": 3
+     }
+    },
+    "volume_usd": {
+     "m5": "0.0",
+     "m15": "0.0",
+     "m30": "0.0",
+     "h1": "39991.1587594607",
+     "h6": "40001.9376271446",
+     "h24": "167284.67711721"
+    },
+    "reserve_in_usd": "3891308.7355"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  }
+ ]
+}
