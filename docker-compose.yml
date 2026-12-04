@@ -1,0 +1,8 @@
+# Usage:  cp .env.example .env   (fill in your keys)   then   docker compose up --build
+# The bot uses Telegram long polling, so it needs outbound internet only: no ports, no tunnel.
+name: gecko-guard
+services:
+  bot:
+    build: .
+    env_file: .env
+    restart: unless-stopped
