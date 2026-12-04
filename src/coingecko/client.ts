@@ -3,6 +3,8 @@ import type {
   CoinGeckoPlan,
   RawCoin,
   RawCoinListEntry,
+  RawMarketCoin,
+  RawOhlcvResponse,
   RawPoolListResponse,
   RawSupplyBreakdown,
   RawTokenInfoResponse,
@@ -83,7 +85,13 @@ export const TTL = {
   topHolders: 5 * 60_000,
   coin: 5 * 60_000,
   supplyBreakdown: 30 * 60_000,
+  trending: 60_000,
+  ohlcv: 5 * 60_000,
+  markets: 5 * 60_000,
 } as const;
+
+/** Candle size for the OHLCV endpoints. */
+export type OhlcvTimeframe = "day" | "hour";
 
 interface RequestOptions {
   ttlMs: number;
@@ -265,6 +273,78 @@ export class CoinGeckoClient {
       if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;
       throw err;
     }
+  }
+
+  /**
+   * GET /onchain/networks/solana/trending_pools — the pools GeckoTerminal ranks
+   * as trending on Solana right now (20 per page). Pools, not tokens; token
+   * objects are in `included`. "Trending" measures attention, not safety.
+   */
+  getTrendingPools(duration: "5m" | "1h" | "6h" | "24h" = "24h"): Promise<RawPoolListResponse> {
+    return this.request<RawPoolListResponse>(
+      `/onchain/networks/${SOLANA_NETWORK}/trending_pools`,
+      { include: "base_token,quote_token,dex", duration, page: "1" },
+      { ttlMs: TTL.trending },
+    );
+  }
+
+  /** Token OHLCV (no pool lookup) needs the Analyst plan or higher. */
+  get supportsTokenOhlcv(): boolean {
+    return this.plan === "pro";
+  }
+
+  /**
+   * GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe} — candles from the
+   * token's most liquid pool, newest first, in USD. Analyst plan and up: returns
+   * null without calling the API on the Demo plan, and null when the API says the
+   * endpoint is not on our plan or the token is unknown.
+   */
+  async getTokenOhlcv(mint: string, timeframe: OhlcvTimeframe, limit: number): Promise<RawOhlcvResponse | null> {
+    if (!this.supportsTokenOhlcv) return null;
+    try {
+      return await this.request<RawOhlcvResponse>(
+        `/onchain/networks/${SOLANA_NETWORK}/tokens/${encodeURIComponent(mint)}/ohlcv/${timeframe}`,
+        { currency: "usd", limit: String(limit) },
+        { ttlMs: TTL.ohlcv },
+      );
+    } catch (err) {
+      if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;
+      throw err;
+    }
+  }
+
+  /**
+   * GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe} — candles of one
+   * pool, priced for `mint`, newest first, in USD. Works on every plan. null if
+   * the pool is unknown.
+   */
+  getPoolOhlcv(pool: string, mint: string, timeframe: OhlcvTimeframe, limit: number): Promise<RawOhlcvResponse | null> {
+    return this.nullOnNotFound(
+      this.request<RawOhlcvResponse>(
+        `/onchain/networks/${SOLANA_NETWORK}/pools/${encodeURIComponent(pool)}/ohlcv/${timeframe}`,
+        { currency: "usd", limit: String(limit), token: mint },
+        { ttlMs: TTL.ohlcv },
+      ),
+    );
+  }
+
+  /**
+   * GET /coins/markets?category=… — CoinGecko-listed coins in a category, largest
+   * market cap first, with 24h and 7d price change. One page of up to 250.
+   */
+  getCoinsMarkets(category: string, perPage = 250): Promise<RawMarketCoin[]> {
+    return this.request<RawMarketCoin[]>(
+      "/coins/markets",
+      {
+        vs_currency: "usd",
+        category,
+        order: "market_cap_desc",
+        per_page: String(Math.min(250, Math.max(1, perPage))),
+        page: "1",
+        price_change_percentage: "24h,7d",
+      },
+      { ttlMs: TTL.markets },
+    );
   }
 
   // ----------------------------------------------------------------- plumbing

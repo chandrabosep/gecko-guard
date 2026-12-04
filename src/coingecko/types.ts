@@ -35,6 +35,8 @@ export interface RawPoolAttributes {
   name?: string | null;
   pool_created_at?: string | null;
   reserve_in_usd?: NumLike;
+  /** Price of the pool's base token (pool lists such as trending_pools). */
+  base_token_price_usd?: NumLike;
   token_price_usd?: NumLike;
   fdv_usd?: NumLike;
   market_cap_usd?: NumLike;
@@ -242,5 +244,37 @@ export interface RawCoin {
     price_change_percentage_30d?: number | null;
     last_updated?: string | null;
   } | null;
+  last_updated?: string | null;
+}
+
+/**
+ * GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe} (Analyst plan and up)
+ * and GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}.
+ * Rows are [unix_seconds, open, high, low, close, volume_usd], newest first.
+ */
+export interface RawOhlcvResponse {
+  data?: {
+    attributes?: {
+      ohlcv_list?: Array<[number, number, number, number, number, number]> | null;
+    };
+  };
+  meta?: {
+    base?: { name?: string | null; symbol?: string | null; address?: string | null; coingecko_coin_id?: string | null } | null;
+    quote?: { name?: string | null; symbol?: string | null; address?: string | null; coingecko_coin_id?: string | null } | null;
+  };
+}
+
+/** One row of GET /coins/markets (CoinGecko-listed coins; plain JSON numbers). */
+export interface RawMarketCoin {
+  id: string;
+  symbol?: string | null;
+  name?: string | null;
+  current_price?: number | null;
+  market_cap?: number | null;
+  market_cap_rank?: number | null;
+  total_volume?: number | null;
+  price_change_percentage_24h?: number | null;
+  price_change_percentage_24h_in_currency?: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
   last_updated?: string | null;
 }

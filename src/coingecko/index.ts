@@ -6,6 +6,7 @@ export {
   MULTI_TOKEN_LIMIT,
   type CoinGeckoClientOptions,
   type CoinGeckoErrorKind,
+  type OhlcvTimeframe,
 } from "./client.js";
 export { CoinIndex, type CoinIndexLookup, type ListedCoin } from "./coinIndex.js";
 export {
