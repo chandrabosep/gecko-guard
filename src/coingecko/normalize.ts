@@ -89,6 +89,7 @@ export function poolFacts(raw: RawPool, mint: string): PoolFacts {
   const sells = typeof tx?.sells === "number" ? tx.sells : null;
   const buyers = typeof tx?.buyers === "number" ? tx.buyers : null;
   const sellers = typeof tx?.sellers === "number" ? tx.sellers : null;
+  const traders = typeof tx?.unique_traders === "number" ? tx.unique_traders : null;
   return {
     address: a.address ?? mintFromRef(raw.id) ?? raw.id,
     name: a.name ?? null,
@@ -102,6 +103,7 @@ export function poolFacts(raw: RawPool, mint: string): PoolFacts {
     sells24h: isQuoteSide ? buys : sells,
     buyers24h: isQuoteSide ? sellers : buyers,
     sellers24h: isQuoteSide ? buyers : sellers,
+    uniqueTraders24h: traders,
   };
 }
 
@@ -117,11 +119,18 @@ export function sumTrades(pools: PoolFacts[]): TradeFacts | null {
   const counted = pools.filter((p) => p.buys24h !== null && p.sells24h !== null);
   if (counted.length === 0) return null;
   const allHaveTraders = counted.every((p) => p.buyers24h !== null && p.sellers24h !== null);
+  // The API sends `unique_traders: null` for a pool with 0 buys and 0 sells. No trades means
+  // no traders, so such a pool adds 0. A pool with trades and no count leaves the sum unknown.
+  const tradersIn = (p: PoolFacts) => p.uniqueTraders24h ?? (p.buys24h === 0 && p.sells24h === 0 ? 0 : null);
+  const allHaveUnique = counted.every((p) => tradersIn(p) !== null);
+  const allHaveVolume = counted.every((p) => p.volume24hUsd !== null);
   return {
     buys24h: counted.reduce((sum, p) => sum + (p.buys24h ?? 0), 0),
     sells24h: counted.reduce((sum, p) => sum + (p.sells24h ?? 0), 0),
     buyers24h: allHaveTraders ? counted.reduce((sum, p) => sum + (p.buyers24h ?? 0), 0) : null,
     sellers24h: allHaveTraders ? counted.reduce((sum, p) => sum + (p.sellers24h ?? 0), 0) : null,
+    uniqueTraders24h: allHaveUnique ? counted.reduce((sum, p) => sum + (tradersIn(p) ?? 0), 0) : null,
+    volume24hUsd: allHaveVolume ? counted.reduce((sum, p) => sum + (p.volume24hUsd ?? 0), 0) : null,
     poolsCounted: counted.length,
   };
 }

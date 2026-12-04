@@ -69,6 +69,14 @@ describe("fake PEPE (FapHH…y8ir): big-looking pool, $84 on the token side", ()
     expect(reasonOf(report, "listed").level).toBe("caution");
   });
 
+  it("is flagged twice over for fake-looking volume: 3 wallets, and 1,972 times the money in its pools", () => {
+    const report = reports.pepeFake;
+    expect(facts.pepeFake.trades24h).toMatchObject({ uniqueTraders24h: 3, poolsCounted: 1 });
+    expect(reasonOf(report, "fake_volume").text).toContain("only 3 wallets did all of it (28 trades)");
+    expect(reasonOf(report, "wash_trading")).toMatchObject({ level: "danger", field: "token: volume_usd.h24 vs total_reserve_in_usd" });
+    expect(reasonOf(report, "wash_trading").text).toContain("$167.3K traded in 24 hours against about $84.82 available, roughly 1,972 times over");
+  });
+
   it("states unknown authorities as unknown instead of guessing", () => {
     expect(reasonOf(reports.pepeFake, "mint_authority")).toMatchObject({ level: "unknown", value: null });
     expect(reasonOf(reports.pepeFake, "freeze_authority")).toMatchObject({ level: "unknown", value: null });
@@ -158,6 +166,14 @@ describe("BONK", () => {
 
   it("would be GREEN without that notice (all other checks pass)", () => {
     expect(assessRisk({ ...facts.bonk, publicNotice: null }).verdict).toBe("green");
+  });
+
+  it("the real tokens in this set are not flagged for fake-looking volume", () => {
+    for (const key of ["bonk", "pepeTop", "pepeMintable"] as const) {
+      expect(reports[key].reasons.some((r) => r.id === "wash_trading" || r.id === "fake_volume")).toBe(false);
+    }
+    // BONK: about half a day's worth of its pool money changes hands in 24 hours.
+    expect((facts.bonk.volume24hUsd ?? 0) / (facts.bonk.liquidityUsd ?? 1)).toBeLessThan(1);
   });
 
   it("GT Score under 60 does not count against it", () => {

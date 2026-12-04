@@ -19,6 +19,7 @@ export type ReasonId =
   | "launchpad"
   | "activity"
   | "fake_volume"
+  | "wash_trading"
   | "sell_pressure"
   | "price_move"
   | "listed"

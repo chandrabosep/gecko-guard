@@ -75,7 +75,8 @@ describe("risk engine: liquidity uses the token-side reserve", () => {
     [249_999, "caution", "green"],
     [250_000, "good", "green"],
   ] as const)("liquidity $%s -> %s", (liquidityUsd, level, verdict) => {
-    const report = assessRisk(healthyFacts({ liquidityUsd }));
+    // Volume is scaled with liquidity (same turnover as the healthy baseline), so only the liquidity rule is under test.
+    const report = assessRisk(healthyFacts({ liquidityUsd, volume24hUsd: liquidityUsd * 0.36 }));
     expect(reasonOf(report, "liquidity").level).toBe(level);
     expect(report.verdict).toBe(verdict);
   });
@@ -178,7 +179,7 @@ describe("risk engine: age from the oldest pool", () => {
 describe("risk engine: trading activity", () => {
   it("flags large volume from a handful of trades", () => {
     const report = assessRisk(
-      healthyFacts({ volume24hUsd: 167_284, trades24h: { buys24h: 14, sells24h: 14, buyers24h: 3, sellers24h: 3, poolsCounted: 1 } }),
+      healthyFacts({ volume24hUsd: 167_284, trades24h: { buys24h: 14, sells24h: 14, buyers24h: 3, sellers24h: 3, uniqueTraders24h: null, volume24hUsd: null, poolsCounted: 1 } }),
     );
     expect(reasonOf(report, "activity")).toMatchObject({ level: "danger", value: 28 });
     expect(reasonOf(report, "fake_volume").level).toBe("danger");
@@ -186,7 +187,7 @@ describe("risk engine: trading activity", () => {
   });
 
   it("flags heavy sell pressure", () => {
-    const report = assessRisk(healthyFacts({ trades24h: { buys24h: 200, sells24h: 800, buyers24h: 90, sellers24h: 400, poolsCounted: 2 } }));
+    const report = assessRisk(healthyFacts({ trades24h: { buys24h: 200, sells24h: 800, buyers24h: 90, sellers24h: 400, uniqueTraders24h: 450, volume24hUsd: 700_000, poolsCounted: 2 } }));
     expect(reasonOf(report, "sell_pressure").level).toBe("caution");
     expect(reasonOf(report, "sell_pressure").text).toContain("800 sells against 200 buys");
   });

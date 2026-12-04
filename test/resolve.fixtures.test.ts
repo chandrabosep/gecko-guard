@@ -178,7 +178,7 @@ describe("rank score rules (synthetic facts)", () => {
 
   it("more holders and more trades rank higher", () => {
     expect(rankScore({ ...base, holderCount: 500_000 })).toBeGreaterThan(rankScore({ ...base, holderCount: 500 }));
-    const quiet = { ...base, trades24h: { buys24h: 3, sells24h: 2, buyers24h: 2, sellers24h: 2, poolsCounted: 1 } };
+    const quiet = { ...base, trades24h: { buys24h: 3, sells24h: 2, buyers24h: 2, sellers24h: 2, uniqueTraders24h: 3, volume24hUsd: 40, poolsCounted: 1 } };
     expect(rankScore(base)).toBeGreaterThan(rankScore(quiet));
   });
 

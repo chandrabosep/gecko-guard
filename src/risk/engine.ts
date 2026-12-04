@@ -244,8 +244,26 @@ function activity(f: TokenFacts): RiskReason[] {
       text: `${n} trades happened in the last 24 hours ${where}.` }));
   }
 
+  // Staged volume: a lot of money moved by a handful of trades, or by a handful of wallets.
   const volume = f.volume24hUsd;
-  if (volume !== null && volume >= T.fakeVolume.minVolumeUsd && trades < T.fakeVolume.maxTrades) {
+  const fewTrades = volume !== null && volume >= T.fakeVolume.minVolumeUsd && trades < T.fakeVolume.maxTrades;
+  // Wallets and volume are both sums over the same pools, so they describe the same trading.
+  const wallets = t.uniqueTraders24h;
+  const poolVolume = t.volume24hUsd;
+  const fewWallets =
+    wallets !== null &&
+    poolVolume !== null &&
+    wallets > 0 &&
+    wallets <= T.fakeVolume.maxWallets &&
+    poolVolume >= T.fakeVolume.minVolumeUsd &&
+    poolVolume / wallets >= T.fakeVolume.minVolumePerWalletUsd;
+  if (fewWallets && wallets !== null && poolVolume !== null) {
+    const who = wallets === 1 ? "a single wallet" : `only ${formatCount(wallets)} wallets`;
+    out.push(reason({ id: "fake_volume", level: "danger", points: T.fakeVolume.points,
+      field: "pools: volume_usd.h24 vs transactions.h24.unique_traders", value: poolVolume,
+      short: "trading volume looks staged",
+      text: `It shows ${formatUsd(poolVolume)} of trading in 24 hours, but ${who} did all of it (${n} trades). A few wallets trading back and forth is a common way to fake activity.` }));
+  } else if (fewTrades) {
     out.push(reason({ id: "fake_volume", level: "danger", points: T.fakeVolume.points,
       field: "token: volume_usd.h24 vs pools: transactions.h24", value: volume,
       short: "trading volume looks staged",
@@ -259,6 +277,39 @@ function activity(f: TokenFacts): RiskReason[] {
       text: `Far more people are selling than buying right now (${formatCount(t.sells24h)} sells against ${formatCount(t.buys24h)} buys in 24 hours).` }));
   }
   return out;
+}
+
+/**
+ * 24h volume against token-side liquidity. Very high turnover is what volume
+ * bots produce; thresholds and their sources are in THRESHOLDS.washTrading.
+ */
+function washTrading(f: TokenFacts): RiskReason[] {
+  const field = "token: volume_usd.h24 vs total_reserve_in_usd";
+  const volume = f.volume24hUsd;
+  const money = f.liquidityUsd;
+  if (volume === null || money === null) {
+    return [reason({ id: "wash_trading", level: "unknown", field, value: null,
+      short: "can't compare trading with pool money",
+      text: "Unknown: we couldn't compare how much is traded with how much money is in its trading pools." })];
+  }
+  if (volume < T.washTrading.minVolumeUsd) return [];
+  if (money <= 0) {
+    return [reason({ id: "wash_trading", level: "danger", points: T.washTrading.points.danger, field, value: volume,
+      short: "trading looks unnaturally busy",
+      text: `Trading looks unnaturally busy: ${formatUsd(volume)} traded in 24 hours with no money available in its trading pools. This can be faked to make a token look popular.` })];
+  }
+  const ratio = volume / money;
+  if (ratio <= T.washTrading.cautionRatio) return [];
+  const value = Math.round(ratio * 100) / 100;
+  const times = formatCount(ratio);
+  if (ratio > T.washTrading.dangerRatio) {
+    return [reason({ id: "wash_trading", level: "danger", points: T.washTrading.points.danger, field, value,
+      short: "trading looks unnaturally busy",
+      text: `Trading looks unnaturally busy for how little money is in its pools: ${formatUsd(volume)} traded in 24 hours against about ${formatUsd(money)} available, roughly ${times} times over. This can be faked to make a token look popular.` })];
+  }
+  return [reason({ id: "wash_trading", level: "caution", points: T.washTrading.points.caution, field, value,
+    short: "unusually busy trading for its size",
+    text: `${formatUsd(volume)} of it changed hands in the last 24 hours, roughly ${times} times the ${formatUsd(money)} available in its trading pools. Trading that busy for so little money is unusual, and it can be faked to make a token look popular.` })];
 }
 
 function priceMove(f: TokenFacts): RiskReason[] {
@@ -399,6 +450,7 @@ export function assessRisk(facts: TokenFacts, options: AssessOptions = {}): Risk
     ...authority(facts, "freeze"),
     ...age(facts, now),
     ...activity(facts),
+    ...washTrading(facts),
     ...priceMove(facts),
     ...listing(facts),
     ...notices(facts),

@@ -5,7 +5,12 @@
  * the thresholds in CoinGecko's Long Tail Builder Kit recipes (liquidity
  * under $10K "can't really be sold", top-10 over 50% flagged, active mint or
  * freeze authority as a hard gate, developer holding over 20%), tightened
- * for people who are new to crypto.
+ * for people who are new to crypto. Each block added later says whether its
+ * numbers come from the kit or are ours, and what live data they were
+ * checked against.
+ *
+ * Kit source: https://github.com/cg-growth/content/tree/main/hackathon-kits/long-tail-builder-kit
+ * (site/recipes/trading-screener/score.js and config.json, read on 4 Dec 2026).
  */
 export const THRESHOLDS = {
   verdict: {
@@ -61,10 +66,67 @@ export const THRESHOLDS = {
     quietTrades: 200,
     points: { dead: 20, quiet: 8 },
   },
+  /**
+   * Volume that a handful of trades or a handful of wallets produced.
+   * Our own choice; the kit has no equivalent (its megafilter screen only
+   * asks for 500+ transactions).
+   *
+   * The wallet rule was calibrated on 387 Solana pools from live pool
+   * searches on 4 Dec 2026 (180 of them with $10K+ of 24h volume). All 127
+   * pools with more than 30 wallets stayed under $22.1K of volume per wallet
+   * (the highest was cbBTC/USDC, with 1,501 wallets). 50 look-alike pools
+   * ("PEPE / USDC", "DOGE / USDC", "SOL-USDT / USDC") showed $155K to $673K
+   * of volume from 2 to 10 wallets, which is $42K to $164K per wallet, and
+   * one more pool had 8 wallets making 800 trades for $43K ($5.4K each).
+   * Both conditions are needed: few wallets alone is normal for a quiet
+   * token. Details: docs/research/coingecko.md, section 7.2.
+   *
+   * Trades per wallet was measured too and is NOT used: it is highest on
+   * legitimate majors (RAY 16, PYTH 14, JitoSOL 14) because of arbitrage bots.
+   */
   fakeVolume: {
     minVolumeUsd: 10_000,
     maxTrades: 50,
+    /** At most this many distinct wallets ... */
+    maxWallets: 10,
+    /** ... each accounting for at least this much volume on average. */
+    minVolumePerWalletUsd: 5_000,
     points: 20,
+  },
+  /**
+   * 24h volume compared with the money in the token's pools ("turnover").
+   *
+   * Where it comes from: the kit's trading recipe (score.js, liquidityScore)
+   * divides a pool's 24h volume by its reserve, gives full marks from 0.2x to
+   * 5x, labels anything over 5x "high, may include wash trading" and stops
+   * marking down at 20x.
+   *
+   * What we changed and why:
+   *  - Our denominator is token-side liquidity (`total_reserve_in_usd`), the
+   *    same number the liquidity check uses, not a pool's two-sided reserve.
+   *    It is about half as big for a balanced pool, so the same trading gives
+   *    a ratio about twice the kit's.
+   *  - 5x would flag legitimate tokens. Live on 4 Dec 2026: BONK 0.5x,
+   *    WIF 0.2x, JUP 2.2x, PYTH 0.8x, JTO 0.5x, wrapped SOL 0.2x, USDC 3.1x,
+   *    TSLAx 3.4x, and bridged majors traded through concentrated pools at
+   *    cbBTC 14.3x, WETH 12.3x, WBTC 10.9x, ZEC 10.4x. Day-old trending
+   *    tokens sat at 80x to 410x, and the look-alike tokens described under
+   *    `fakeVolume` at 1,850x and up.
+   *  - So caution starts at 20x, the ratio at which the kit stops marking
+   *    down, and danger at 50x: our own choice, above every legitimate token
+   *    measured and below the day-old trending ones. Two older trending
+   *    tokens (39x each) fall in the caution band.
+   *
+   * Points are capped by design: this check and `fakeVolume` together add at
+   * most 40, under the red line (50), so busy trading alone can make a token
+   * yellow but never red.
+   */
+  washTrading: {
+    /** Below this much volume the ratio means little. Same floor as `fakeVolume`. */
+    minVolumeUsd: 10_000,
+    cautionRatio: 20,
+    dangerRatio: 50,
+    points: { caution: 10, danger: 20 },
   },
   sellPressure: {
     minTrades: 100,

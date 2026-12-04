@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { CoinIndex } from "../src/coingecko/coinIndex.js";
-import { buildTokenFacts, num, poolFacts, stripHtml, tokensFromPoolSearch, top10ExcludingLp, tri } from "../src/coingecko/normalize.js";
-import type { RawCoinListEntry, RawPool, RawPoolListResponse, RawTopHoldersResponse } from "../src/coingecko/types.js";
+import {
+  buildTokenFacts,
+  num,
+  poolFacts,
+  stripHtml,
+  sumTrades,
+  tokensFromPoolSearch,
+  top10ExcludingLp,
+  tri,
+} from "../src/coingecko/normalize.js";
+import type {
+  RawCoinListEntry,
+  RawPool,
+  RawPoolListResponse,
+  RawTopHoldersResponse,
+} from "../src/coingecko/types.js";
+import type { PoolFacts } from "../src/types.js";
 import { createReplayStack, manifest, readFixture } from "./helpers/replay.js";
 
 const MINT = "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m";
@@ -76,7 +91,38 @@ describe("pool facts", () => {
 
   it("leaves missing transaction data as null", () => {
     const bare: RawPool = { id: "solana_p", type: "pool", attributes: { address: "p" } };
-    expect(poolFacts(bare, MINT)).toMatchObject({ buys24h: null, sells24h: null, reserveUsd: null, createdAt: null });
+    expect(poolFacts(bare, MINT)).toMatchObject({ buys24h: null, sells24h: null, reserveUsd: null, createdAt: null, uniqueTraders24h: null });
+  });
+
+  it("copies the number of distinct wallets that traded, from either side of the pool", () => {
+    const withTraders: RawPool = { ...pool, attributes: { ...pool.attributes, transactions: { h24: { buys: 78, sells: 70, buyers: 52, sellers: 51, unique_traders: 97 } } } };
+    expect(poolFacts(withTraders, "GROYPERmint").uniqueTraders24h).toBe(97);
+    expect(poolFacts(withTraders, MINT).uniqueTraders24h).toBe(97);
+    // The pool above has no unique_traders field: unknown, not buyers + sellers.
+    expect(poolFacts(pool, MINT).uniqueTraders24h).toBeNull();
+  });
+});
+
+describe("trades summed across pools", () => {
+  const base: PoolFacts = {
+    address: "a", name: null, dex: null, createdAt: null, reserveUsd: 1_000, volume24hUsd: 300, priceChange24hPct: null,
+    buys24h: 6, sells24h: 4, buyers24h: 3, sellers24h: 2, uniqueTraders24h: 4,
+  };
+
+  it("adds wallets and volume over the same pools as the trades", () => {
+    const sum = sumTrades([base, { ...base, address: "b", volume24hUsd: 200, uniqueTraders24h: 3 }]);
+    expect(sum).toMatchObject({ buys24h: 12, sells24h: 8, uniqueTraders24h: 7, volume24hUsd: 500, poolsCounted: 2 });
+  });
+
+  it("a pool with no trades at all adds no wallets (the API sends null there)", () => {
+    // Shape seen live on 4 Dec 2026: {"buys":0,"sells":0,"buyers":0,"sellers":0,"unique_traders":null}
+    const idle: PoolFacts = { ...base, address: "idle", volume24hUsd: 0, buys24h: 0, sells24h: 0, buyers24h: 0, sellers24h: 0, uniqueTraders24h: null };
+    expect(sumTrades([base, idle])).toMatchObject({ uniqueTraders24h: 4, volume24hUsd: 300, poolsCounted: 2 });
+  });
+
+  it("a pool with trades but no wallet count leaves the total unknown instead of guessing", () => {
+    expect(sumTrades([base, { ...base, address: "b", uniqueTraders24h: null }])?.uniqueTraders24h).toBeNull();
+    expect(sumTrades([base, { ...base, address: "b", volume24hUsd: null }])?.volume24hUsd).toBeNull();
   });
 });
 

@@ -23,6 +23,8 @@ export interface PoolFacts {
   sells24h: number | null;
   buyers24h: number | null;
   sellers24h: number | null;
+  /** Distinct wallets that traded in the pool in 24h (`transactions.h24.unique_traders`). */
+  uniqueTraders24h: number | null;
 }
 
 export interface TradeFacts {
@@ -32,6 +34,14 @@ export interface TradeFacts {
   /** Summed per pool, so a wallet active in two pools is counted twice. */
   buyers24h: number | null;
   sellers24h: number | null;
+  /**
+   * `unique_traders` summed over the same pools. A wallet active in two pools
+   * is counted twice, so this can only overstate the number of traders. Null
+   * unless every counted pool reports it.
+   */
+  uniqueTraders24h: number | null;
+  /** 24h volume summed over the same pools, so it can be compared with the trader count. Null unless every counted pool reports it. */
+  volume24hUsd: number | null;
   /** How many pools the sums cover. */
   poolsCounted: number;
 }

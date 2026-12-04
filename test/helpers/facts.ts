@@ -43,10 +43,11 @@ export function healthyFacts(overrides: Partial<TokenFacts> = {}): TokenFacts {
         sells24h: 1_700,
         buyers24h: 600,
         sellers24h: 580,
+        uniqueTraders24h: 900,
       },
     ],
     oldestPoolCreatedAt: "2024-01-15T00:00:00Z",
-    trades24h: { buys24h: 1_800, sells24h: 1_700, buyers24h: 600, sellers24h: 580, poolsCounted: 1 },
+    trades24h: { buys24h: 1_800, sells24h: 1_700, buyers24h: 600, sellers24h: 580, uniqueTraders24h: 900, volume24hUsd: 700_000, poolsCounted: 1 },
     ...overrides,
   };
 }
