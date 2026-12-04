@@ -4,7 +4,7 @@ How to get "Alexa, open Gecko Guard" working on your own Echo or Alexa app, how 
 
 The skill is a voice front-end on the same process as the Telegram bot. Alexa sends each request to `POST /alexa` on that process, so the process needs a public HTTPS address. Everything else (token lookup, verdict, Telegram delivery) is the code the bot already uses.
 
-**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests, and the spoken answers were run against the live CoinGecko API. The steps below that involve Amazon's console, a tunnel, a real device or Fly.io have **not** been run for this project yet. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
+**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
 
 ## What you need
 
@@ -98,6 +98,7 @@ Whether Alexa accepts `*.trycloudflare.com` and `*.ngrok-free.app` certificates 
    - Click **Save**, then **Build skill** (older screens call it **Build Model**).
    - Switch the language drop-down to the other locale and repeat with [`en-IN.json`](../alexa/skill-package/interactionModels/custom/en-IN.json). The two files are identical.
    - Wait for the "build successful" notice for each. If the build reports an utterance conflict it is a warning, not an error. If it reports an error on the sample `{token}`, delete that one sample from `AskTokenIntent` and build again.
+   - **Do this again whenever the model files change** (new phrases, new token names). The console keeps its own copy: until you paste the new JSON and click **Build skill** for each locale, Alexa only understands the old phrases, however up to date the backend is.
 8. Check the invocation name: left menu **Invocations**, then **Skill Invocation Name**. It should read `gecko guard`.
 9. Set the endpoint. Left menu **Endpoint**:
    - Service Endpoint Type: **HTTPS**.
@@ -127,19 +128,35 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | Say | Expect |
 |---|---|
 | `open gecko guard` | "Welcome to Gecko Guard. Ask me about any Solana token…" |
-| `is bonk safe` | A verdict such as "… Bonk looks medium risk. Main concerns: …", then a hint to link Telegram |
-| `link my telegram` | A six-digit code, read twice. The same code is in the JSON output and on a card in the Alexa app. |
+| `is bonk safe` | A verdict such as "… Bonk looks medium risk. Main concerns: …", a hint to link Telegram, then "Anything else?" |
+| `what do you think about grass token` | The same kind of verdict for Grass. "tell me about grass", "how is grass doing", "check grass", "is grass a scam", "should i buy grass" and plain `grass token` all work. |
+| `say that again` | The last answer, word for word. |
+| `link my telegram` | A six-digit code, read twice. The same code is in the JSON output and on a card in the Alexa app. The session stays open. |
+| `what's the code` | The **same** code again, with the minutes it has left. A new code is only issued if the old one has expired. |
 
-4. In Telegram, send the code to your bot: `/link 123456`. The bot answers "Alexa is linked to this chat."
+4. In Telegram, send the code to your bot: `/link 123456`. The bot answers "Alexa is linked to this chat." If you asked about a token in the ten minutes before linking, its full report follows by itself.
 5. Back in the simulator:
 
 | Say | Expect |
 |---|---|
+| `send the report to my telegram` | "I've sent the full grass report to your Telegram." The card for the last token you asked about arrives. If the session has closed (see the tip below), say `ask gecko guard to send the report to my telegram`. |
+| `send the bonk report to my telegram` | The same, for the token you name. |
 | `ask gecko guard is pepe safe` | Something like "17 Solana tokens are called pepe. The most established one, Pepe on SOL, looks medium risk. … I've sent the full report and the ranked list to your Telegram." The card and the list arrive in Telegram. |
 | `ask gecko guard to buy five hundred rupees of bonk` | "You want to buy 500 rupees of bonk. Should I send it to your phone for approval?" |
 | `yes` | "I've sent it to your Telegram…" and a **Trade request** message arrives in Telegram. Nothing is bought. |
+| `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram." The session stays open. |
 
 The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard for the `{token}` slot.
+
+### Talking to Gecko Guard
+
+Alexa only passes what you say to the skill while a **session** is open. Outside a session, Alexa answers by herself, which is where a dictionary definition of "code" or "I'm not quite sure how to help you with that" comes from. The skill never saw those requests.
+
+- **"Alexa, open gecko guard"** opens a session. After each answer the skill asks "Anything else?" and listens for about eight seconds, reprompts once, then the session closes. While it is open you can just talk: `is bonk safe`, `what about pengu`, `send it to my phone`.
+- **"Alexa, ask gecko guard …"** is a one-shot: it answers and closes straight away. Use this form whenever the session is not open: `Alexa, ask gecko guard is jupiter safe`, `Alexa, ask gecko guard to send the report to my telegram`, `Alexa, ask gecko guard what's the code`.
+- The pairing code is the exception to one-shots closing: after "link my telegram" the skill keeps listening so that "what's the code" or "repeat" works. Typing the code into Telegram usually takes longer than the session lasts, so afterwards use the "Alexa, ask gecko guard …" form.
+- In the console simulator a session also ends when you see `SessionEndedRequest` in the JSON input, or when the skill's JSON output has `"shouldEndSession": true`. If a line gets a generic Alexa answer, put `ask gecko guard` in front of it.
+- "Send the report" with no token name means the last token you asked about, in this session or in the last ten minutes.
 
 ### On a real Echo or the Alexa app
 
@@ -210,9 +227,13 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 
 | You say | What happens |
 |---|---|
-| "is BONK safe", "tell me about BONK", "what is BONK" | Verdict first, then the top one or two concerns from the risk engine, in under about 40 words. Linked: the full verdict card goes to Telegram. |
+| "is BONK safe", "tell me about BONK", "what do you think about BONK token", "how is BONK doing", "should I buy BONK" | Verdict first, then the top one or two concerns from the risk engine, in under about 40 words. Linked: the full verdict card goes to Telegram. "Should I buy" gets the same explanation; it is never treated as an order. |
 | a name several tokens share | Says how many Solana tokens use the name, describes the most established one, and sends the ranked list to Telegram. |
-| "link my telegram" | Speaks a six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` removes it. |
+| "link my telegram" | Speaks a six-digit code (10 minutes, single use) and keeps listening. Send `/link 123456` to the bot. `/unlink` removes it. |
+| "what's the code", "repeat the code" | Reads the code you already have while it is valid. Issues a new one only if it has expired; if it was already used, says you are linked. |
+| "send the report to my telegram", "send it to my phone", "send the BONK report to my telegram" | Sends the full card for the token you name, or for the last one you asked about. Not linked: tells you how to link, and sends that report by itself if you link within ten minutes. |
+| "repeat", "say that again" | Says the last answer again. |
+| anything it does not understand | A one-line hint, and the session stays open. |
 | "buy 500 rupees of BONK", "sell half my BONK" | Reads the order back and asks. On "yes" it sends a trade request to Telegram. **Alexa never executes a trade.** Wallet approval arrives in the next phase. |
 | "what's in my wallet" | "Coming soon." |
 
@@ -232,6 +253,8 @@ Design points worth knowing when you demo it:
 | Test tab mentions SSL or certificate | Wrong option in the certificate drop-down (Part 3, step 9), or Alexa does not trust the tunnel's certificate. Try the other tunnel or Fly.io. |
 | "Alexa, open gecko guard" on the device: "I don't know that" | The device is on a different Amazon account from the developer console, or its language is not one the skill has. Add the device's English locale (Part 3, step 6) and rebuild. If you have separate amazon.com and amazon.in accounts under one email, the console and the device may be on different ones. |
 | Device upgraded to Alexa+ | Amazon says existing skills remain available to customers on the original Alexa experience. Whether a development-stage skill opens on an Alexa+ account is unconfirmed. Test in the console simulator and on a device that is not on Alexa+. |
+| Alexa answers with a definition, a web answer or "I'm not quite sure how to help you with that" | The session had closed, so Alexa answered instead of the skill. Start the sentence with "Alexa, ask gecko guard …", or say "Alexa, open gecko guard" first. See [Talking to Gecko Guard](#talking-to-gecko-guard). |
+| A phrase from this guide is not understood, though the backend is up to date | The console still has the old interaction model. Paste the current `en-US.json` / `en-IN.json` into the JSON Editor and click **Build skill** for each locale (Part 3, step 7). |
 | Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Add the missing name or a spoken form of it to the `TOKEN` type in both model files, paste, and rebuild. Unknown names still come through as raw text and are looked up as heard. |
 | `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
 | "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |

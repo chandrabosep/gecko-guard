@@ -65,10 +65,13 @@ The skill is a second front-end on the same process and the same code path as th
 
 | Say | What you get |
 |---|---|
-| "Alexa, ask Gecko Guard is BONK safe" (also "tell me about…", "what is…") | The verdict first, then the main concerns, in under about 40 words. If you have linked Telegram, the full verdict card is sent there. |
+| "Alexa, ask Gecko Guard is BONK safe" (also "tell me about…", "what do you think about…", "how is … doing", "should I buy…") | The verdict first, then the main concerns, in under about 40 words. If you have linked Telegram, the full verdict card is sent there. |
 | a name many tokens share, e.g. PEPE | How many Solana tokens use that name, a description of the most established one, and the ranked list in Telegram. |
-| "…link my Telegram" | A six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` disconnects. |
+| "…link my Telegram" | A six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` disconnects. "What's the code" reads the same code again. |
+| "…send the report to my Telegram" / "…send the BONK report to my Telegram" | The full card for the token you name, or the last one you asked about. |
 | "…buy 500 rupees of BONK" / "…sell half my BONK" | Alexa reads the order back and asks. On "yes" a trade request goes to your Telegram. **Alexa never executes a trade**; wallet approval arrives in the next phase. |
+
+Alexa only hands your words to the skill while its session is open: after "Alexa, open Gecko Guard" you can just keep talking, otherwise start with "Alexa, ask Gecko Guard …" or Alexa answers by herself.
 
 How the voice path is kept honest and fast:
 
