@@ -4,7 +4,7 @@ How to get "Alexa, open Gecko Guard" working on your own Echo or Alexa app, how 
 
 The skill is a voice front-end on the same process as the Telegram bot. Alexa sends each request to `POST /alexa` on that process, so the process needs a public HTTPS address. Everything else (token lookup, verdict, Telegram delivery) is the code the bot already uses.
 
-**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
+**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. The free-form questions under [Asking questions](#asking-questions) are newer still: the handlers were run against the live Claude and CoinGecko APIs with hand-built requests, but the catch-all intents have **not** been built or spoken to in the console, so how Alexa splits real speech between them and the token intents is untested. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
 
 ## What you need
 
@@ -97,7 +97,7 @@ Whether Alexa accepts `*.trycloudflare.com` and `*.ngrok-free.app` certificates 
    - Paste the whole of [`alexa/skill-package/interactionModels/custom/en-US.json`](../alexa/skill-package/interactionModels/custom/en-US.json) (or drag the file onto the editor).
    - Click **Save**, then **Build skill** (older screens call it **Build Model**).
    - Switch the language drop-down to the other locale and repeat with [`en-IN.json`](../alexa/skill-package/interactionModels/custom/en-IN.json). The two files are identical.
-   - Wait for the "build successful" notice for each. If the build reports an utterance conflict it is a warning, not an error. If it reports an error on the sample `{token}`, delete that one sample from `AskTokenIntent` and build again.
+   - Wait for the "build successful" notice for each. If the build reports an utterance conflict it is a warning, not an error, and the model now has many of them by design: the question intents (`what {query}`, `is {query}` and so on, see [Asking questions](#asking-questions)) overlap with phrases such as `is {token} safe`. The skill sorts those out itself. If the build reports an error on the sample `{token}`, delete that one sample from `AskTokenIntent` and build again.
    - **Do this again whenever the model files change** (new phrases, new token names). The console keeps its own copy: until you paste the new JSON and click **Build skill** for each locale, Alexa only understands the old phrases, however up to date the backend is.
 8. Check the invocation name: left menu **Invocations**, then **Skill Invocation Name**. It should read `gecko guard`.
 9. Set the endpoint. Left menu **Endpoint**:
@@ -130,6 +130,9 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `open gecko guard` | "Welcome to Gecko Guard. Ask me about any Solana token…" |
 | `is bonk safe` | A verdict such as "… Bonk looks medium risk. Main concerns: …", a hint to link Telegram, then "Anything else?" |
 | `what do you think about grass token` | The same kind of verdict for Grass. "tell me about grass", "how is grass doing", "check grass", "is grass a scam", "should i buy grass" and plain `grass token` all work. |
+| `what's trending on solana` | A short spoken answer naming a few trending tokens and saying that trending is not the same as safe. Needs `ANTHROPIC_API_KEY` in `.env`; without it the skill says it can only check tokens. |
+| `how has jupiter done this week` | The week's change in a sentence or two, with numbers said as words ("down about 10 percent"). |
+| `what is a rug pull` | A plain explanation in about 40 words. No data lookup. |
 | `say that again` | The last answer, word for word. |
 | `link my telegram` | A six-digit code, read twice. The same code is in the JSON output and on a card in the Alexa app. The session stays open. |
 | `what's the code` | The **same** code again, with the minutes it has left. A new code is only issued if the old one has expired. |
@@ -144,9 +147,11 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `ask gecko guard is pepe safe` | Something like "17 Solana tokens are called pepe. The most established one, Pepe on SOL, looks medium risk. … I've sent the full report and the ranked list to your Telegram." The card and the list arrive in Telegram. |
 | `ask gecko guard to buy five hundred rupees of bonk` | "You want to buy 500 rupees of bonk. Should I send it to your phone for approval?" |
 | `yes` | "I've sent it to your Telegram…" and a **Trade request** message arrives in Telegram. Nothing is bought. |
-| `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. You can say: is BONK safe, or send the report to my telegram." The session stays open. |
+| `compare bonk and wif` | Either a short spoken comparison, or "That one needs a bit more digging than I have time for here. I'll send the full answer to your Telegram." followed by the written answer in Telegram. Two full token checks do not always fit in Alexa's time limit. |
+| `could you buy five hundred rupees of bonk` | "I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy 500 rupees of BONK." Nothing is started. |
+| `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram." The session stays open. |
 
-The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard for the `{token}` slot.
+The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard: the `{token}` slot for a token check, or the intent name and `{query}` slot for a question.
 
 ### Talking to Gecko Guard
 
@@ -157,6 +162,27 @@ Alexa only passes what you say to the skill while a **session** is open. Outside
 - The pairing code is the exception to one-shots closing: after "link my telegram" the skill keeps listening so that "what's the code" or "repeat" works. Typing the code into Telegram usually takes longer than the session lasts, so afterwards use the "Alexa, ask gecko guard …" form.
 - In the console simulator a session also ends when you see `SessionEndedRequest` in the JSON input, or when the skill's JSON output has `"shouldEndSession": true`. If a line gets a generic Alexa answer, put `ask gecko guard` in front of it.
 - "Send the report" with no token name means the last token you asked about, in this session or in the last ten minutes.
+
+### Asking questions
+
+You can ask in your own words, and the skill's agent (Claude with CoinGecko API tools) decides what to look up. How this works matters when a phrase is not understood:
+
+- **Alexa never gives a skill the whole sentence.** It matches what you said to one of the skill's intents and passes only the slot values. To accept free-form questions, the model has catch-all intents: one `AMAZON.SearchQuery` slot behind the words most questions start with.
+
+  | Starts with | Intent |
+  |---|---|
+  | what, what's, how, how's, why, which, who, when, where | `QuestionWhatIntent`, `QuestionWhatsIntent`, `QuestionHowIntent` … |
+  | is, are, should, can, could, do, does, did, will, would, has | `QuestionIsIntent`, `QuestionAreIntent`, `QuestionShouldIntent` … |
+  | tell me, show me, find, compare, explain | `QuestionTellMeIntent`, `QuestionShowMeIntent`, `QuestionFindIntent`, `QuestionCompareIntent`, `QuestionExplainIntent` |
+  | question, i have a question, i have a question about, my question is, help me understand, i want to know, i would like to know, i'm wondering | `QuestionIntent` |
+
+- The slot holds what came *after* that first word, and the request does not say which sample matched. That is why each starting word has its own intent: the skill puts the word back (`QuestionWhyIntent` + "did grass pump" becomes "why did grass pump") before the agent sees it.
+- **A sentence that starts with none of those words does not reach the agent.** "Trending tokens please" or "Jupiter this week" goes to `AMAZON.FallbackIntent` (you get the hint) or is heard as a token name. Start with a question word, or with "question …" / "tell me …".
+- **The fixed intents still win.** "What's the code", "can you send the report to my telegram", "how is my portfolio" and "could you buy 500 rupees of BONK" are recognised for what they are even if Alexa files them under a catch-all, and go to the code, report, portfolio and trade handlers. The agent cannot start a trade.
+- **"Is BONK safe" keeps the instant verdict.** A plain safety question about one token is answered by the rule engine as before, whichever intent Alexa matched. Anything else about a token ("how has BONK done this week", "why is BONK risky") goes to the agent.
+- **Time limit.** The agent runs on a fast model and has about six seconds including the CoinGecko calls. If it cannot finish: with Telegram linked, Alexa says the full answer is coming and it arrives in the chat a few seconds later; if the token was already checked, Alexa speaks the engine's verdict instead; not linked, Alexa asks you to try again (the data is cached by then, so the second try is usually quick).
+- **Speech recognition is the weak point.** Alexa has to transcribe an open-ended sentence with made-up token names in it. "Jupiter" and "bonk" are fine; a brand-new ticker may be misheard. The simulator's JSON input shows exactly what arrived in `{query}`.
+- A follow-up in the same session ("and what about WIF?") carries the last three questions and answers. Up to 20 questions per hour per Alexa account are answered by the agent; token checks are not limited.
 
 ### On a real Echo or the Alexa app
 
@@ -177,7 +203,10 @@ To post a hand-made request at your own machine, start the app with verification
 ALEXA_VERIFY_SIGNATURE=false ALEXA_SKILL_ID= pnpm dev
 curl -s -X POST http://localhost:3000/alexa -H 'content-type: application/json' --data @alexa/sample-requests/launch.json
 curl -s -X POST http://localhost:3000/alexa -H 'content-type: application/json' --data @alexa/sample-requests/ask-token.json
+curl -s -X POST http://localhost:3000/alexa -H 'content-type: application/json' --data @alexa/sample-requests/question.json
 ```
+
+`question.json` is "what's trending on solana today" as Alexa would send it: intent `QuestionWhatsIntent` with `query` = "trending on solana today".
 
 With verification on (the default), the same `curl` returns `400 … Missing Certificate for the skill request`. That is the endpoint working correctly.
 
@@ -232,15 +261,17 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 | "link my telegram" | Speaks a six-digit code (10 minutes, single use) and keeps listening. Send `/link 123456` to the bot. `/unlink` removes it. |
 | "what's the code", "repeat the code" | Reads the code you already have while it is valid. Issues a new one only if it has expired; if it was already used, says you are linked. |
 | "send the report to my telegram", "send it to my phone", "send the BONK report to my telegram" | Sends the full card for the token you name, or for the last one you asked about. Not linked: tells you how to link, and sends that report by itself if you link within ten minutes. |
+| "what's trending on Solana", "how has JUP done this week", "why is BONK rated risky", "compare BONK and WIF", "what is a rug pull", "question: how do wallets work" | The agent answers in about 40 words, keeps the session open and asks "Anything else?". Too slow for voice: the written answer goes to Telegram (linked), or you are asked to try again (not linked). See [Asking questions](#asking-questions). |
 | "repeat", "say that again" | Says the last answer again. |
-| anything it does not understand | A one-line hint, and the session stays open. |
+| anything it does not understand | A hint that you can ask in your own words, and the session stays open. |
 | "buy 500 rupees of BONK", "sell half my BONK" | Reads the order back and asks. On "yes" it sends a trade request to Telegram. **Alexa never executes a trade.** Wallet approval arrives in the next phase. |
 | "what's in my wallet" | "Coming soon." |
 
 Design points worth knowing when you demo it:
 
 - **Time limit.** Alexa drops a response after about 8 seconds. The skill answers by 6.5 seconds no matter what: if the lookup is still running it says so and finishes the report on Telegram.
-- **No model writes the spoken answer.** It is assembled from the risk engine's own phrases and numbers taken from CoinGecko API data, rounded and written as words ("130 thousand dollars"). Claude, when configured, only writes the longer explanation on the Telegram card, where the existing number guard applies.
+- **No model writes a spoken verdict.** For a token check the answer is assembled from the risk engine's own phrases and numbers taken from CoinGecko API data, rounded and written as words ("130 thousand dollars"). Claude, when configured, writes the longer explanation on the Telegram card, where the number guard applies.
+- **Questions are answered by the agent, under a guard.** Its spoken answer may only contain numbers that are in the CoinGecko data it fetched for that question, a verdict only as the risk engine reported it, and no advice. An answer that fails the check twice is replaced by a fixed sentence. Symbols and emoji are turned into words or dropped before Alexa speaks.
 - **Voice is not authority.** Anyone in the room can talk to a speaker, so voice can only *ask* for a trade to be sent to the linked phone.
 - **Linking.** The code is spoken by Alexa and typed into Telegram, never the other way round, so speech recognition cannot garble it. Links are stored in `DATA_DIR/links.json`. If you disable and re-enable the skill, Amazon gives you a new user ID and you link again.
 
@@ -255,6 +286,9 @@ Design points worth knowing when you demo it:
 | Device upgraded to Alexa+ | Amazon says existing skills remain available to customers on the original Alexa experience. Whether a development-stage skill opens on an Alexa+ account is unconfirmed. Test in the console simulator and on a device that is not on Alexa+. |
 | Alexa answers with a definition, a web answer or "I'm not quite sure how to help you with that" | The session had closed, so Alexa answered instead of the skill. Start the sentence with "Alexa, ask gecko guard …", or say "Alexa, open gecko guard" first. See [Talking to Gecko Guard](#talking-to-gecko-guard). |
 | A phrase from this guide is not understood, though the backend is up to date | The console still has the old interaction model. Paste the current `en-US.json` / `en-IN.json` into the JSON Editor and click **Build skill** for each locale (Part 3, step 7). |
+| A question gets "I can only check tokens right now" | `ANTHROPIC_API_KEY` is not set (or the app was not restarted after adding it), so the agent is off. |
+| A question gets the "didn't catch that" hint, or a token verdict for a strange name | The sentence did not start with one of the words in [Asking questions](#asking-questions), so no question intent matched. Rephrase it as a question ("what is…", "how has…"), or start with "question …". Check the intent name in the simulator's JSON input. |
+| Questions often end in "I'll send the full answer to your Telegram" | The answer did not fit in Alexa's time limit, usually because a token had to be checked from scratch (around ten CoinGecko calls). Asking again within a minute uses cached data. `AGENT_VOICE_MODEL` should stay a fast model. |
 | Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Add the missing name or a spoken form of it to the `TOKEN` type in both model files, paste, and rebuild. Unknown names still come through as raw text and are looked up as heard. |
 | `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
 | "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |
