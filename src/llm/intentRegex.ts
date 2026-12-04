@@ -72,12 +72,14 @@ function withToken(base: Omit<Intent, "source">, token: string | undefined): Int
   return token ? { ...base, token, source: "regex" } : { ...base, source: "regex" };
 }
 
-const HELP_RE = /^\/?(help|start)\b|^(hi|hello|hey|yo|gm)[\s!.]*$|\bwhat can you do\b|\bhow (do|does) (i|this|it|you) (use|work)\b/i;
+const HELP_RE = /^\/?(help|start)\b|^(hi|hello|hey|yo|gm)[\s!.]*$|\bwhat can you do\b|\b(who|what) are you\b|\bhow (do|does) (i|this|it|you) (use|work)\b/i;
 const PORTFOLIO_RE = /\b(portfolio|my (holdings|bags?|wallet|balances?|tokens|coins|positions?)|what do i (own|hold|have))\b/i;
 const COMPARE_RE = /\b(compare|vs\.?|versus|which (one )?is (safer|better|riskier))\b/i;
 const ADVICE_RE = /^(should|shall|can|could|would|is it|do you think|is now)\b/i;
 const SELL_RE = /\b(sell|selling|dump|cash out)\b/i;
-const BUY_RE = /\b(buy|buying|purchase|ape|grab|get me)\b/i;
+const BUY_RE = /\b(buy|buying|purchase|ape|grab|get me|swap)\b/i;
+/** "swap BONK to SOL": swapping a token into SOL or a dollar coin is a sale of that token. */
+const SWAP_OUT_RE = /\bswap\b.*\b(to|for|into)\s+\$?(sol|solana|usdc|usdt|usd|dollars?)\b/i;
 
 export function parseIntentRegex(input: string): Intent {
   const text = input.trim();
@@ -98,12 +100,12 @@ export function parseIntentRegex(input: string): Intent {
 
   // "should I buy BONK?" is a question about the token, not an order.
   const isQuestionAboutTrading = ADVICE_RE.test(lower);
-  const wantsSell = SELL_RE.test(lower);
+  const wantsSell = SELL_RE.test(lower) || SWAP_OUT_RE.test(lower);
   const wantsBuy = BUY_RE.test(lower);
 
   if ((wantsSell || wantsBuy) && !isQuestionAboutTrading) {
     const type = wantsSell ? "sell" : "buy";
-    const withoutMint = mint ? text.replace(mint, " ") : text;
+    const withoutMint = (mint ? text.replace(mint, " ") : text).replace(/\b(to|for|into)\s+\$?(sol|solana|usdc|usdt|usd|dollars?)\b/i, wantsSell ? " " : "$&");
     const { amount, rest } = extractAmount(withoutMint, wantsSell);
     const token = mint ?? tokenWords(rest)[0];
     const base: Omit<Intent, "source"> = amount ? { type, amount: amount.amount, currency: amount.currency } : { type };

@@ -52,6 +52,12 @@ describe("regex intent fallback", () => {
     expect(parseIntentRegex("dump WIF")).toMatchObject({ type: "sell", token: "WIF" });
   });
 
+  it("reads swaps as a buy of the destination token, or a sale when swapping into SOL/USDC", () => {
+    expect(parseIntentRegex("swap 1 sol to bonk")).toMatchObject({ type: "buy", token: "bonk", amount: 1, currency: "SOL" });
+    expect(parseIntentRegex("swap my BONK to SOL")).toMatchObject({ type: "sell", token: "BONK" });
+    expect(parseIntentRegex("swap 500 wif for usdc")).toMatchObject({ type: "sell", token: "wif", amount: 500, currency: "TOKEN" });
+  });
+
   it("parses compare with two tokens", () => {
     expect(parseIntentRegex("compare BONK and WIF")).toMatchObject({ type: "compare", token: "BONK", otherToken: "WIF" });
     expect(parseIntentRegex("bonk vs wif")).toMatchObject({ type: "compare", token: "bonk", otherToken: "wif" });
@@ -63,6 +69,7 @@ describe("regex intent fallback", () => {
     expect(parseIntentRegex("help").type).toBe("help");
     expect(parseIntentRegex("hi").type).toBe("help");
     expect(parseIntentRegex("what can you do").type).toBe("help");
+    expect(parseIntentRegex("who are you?").type).toBe("help");
   });
 
   it("returns unknown when there is nothing to work with", () => {

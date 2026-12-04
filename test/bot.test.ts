@@ -95,9 +95,16 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
     expect(reply?.payload["parse_mode"]).toBe("HTML");
   });
 
-  it("/help explains the colours", async () => {
-    const [reply] = await h.text("/help");
-    expect(bodyOf(reply)).toContain("What the colours mean");
+  it("/help explains the colours, and a command produces exactly one reply", async () => {
+    const replies = await h.text("/help");
+    expect(replies).toHaveLength(1);
+    expect(bodyOf(replies[0])).toContain("What the colours mean");
+  });
+
+  it("an unknown command gets the help text rather than a token lookup", async () => {
+    const replies = await h.text("/wen");
+    expect(replies).toHaveLength(1);
+    expect(bodyOf(replies[0])).toContain("How to use Gecko Guard");
   });
 
   it("/check with no token asks for one", async () => {
