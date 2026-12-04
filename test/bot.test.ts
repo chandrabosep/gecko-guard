@@ -1,13 +1,17 @@
 import type { BotFullInfo, Update } from "grammy/types";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createBot } from "../src/bot/bot.js";
+import { AgentError, type AgentAnswer, type AskOptions } from "../src/agent/agent.js";
+import { createBot, type CreateBotOptions } from "../src/bot/bot.js";
 import { byteLength } from "../src/bot/callbacks.js";
-import { BUY_COMING_SOON, DATA_FOOTER } from "../src/bot/messages.js";
+import { agentReplyMessage, ATTRIBUTION_HTML, BUY_COMING_SOON, DATA_FOOTER } from "../src/bot/messages.js";
+import { isSimpleTokenCheck } from "../src/bot/routing.js";
 import { CoinGeckoClient } from "../src/coingecko/client.js";
 import { CoinIndex } from "../src/coingecko/coinIndex.js";
 import { AccountLinker, MemoryLinkStore } from "../src/linking/index.js";
 import { TokenResolver } from "../src/resolve/resolver.js";
+import { assessRisk } from "../src/risk/engine.js";
 import { GeckoGuard } from "../src/service.js";
+import { healthyFacts } from "./helpers/facts.js";
 import { createReplayStack, MINTS } from "./helpers/replay.js";
 
 /**
@@ -33,9 +37,25 @@ const BOT_INFO = {
   has_main_web_app: false,
 } as BotFullInfo;
 
-function harness(guard: GeckoGuard, options: { linker?: AccountLinker; chatType?: "private" | "group" } = {}) {
+interface HarnessOptions {
+  linker?: AccountLinker;
+  chatType?: "private" | "group";
+  agent?: CreateBotOptions["agent"];
+  agentCallsPerHour?: number;
+  now?: () => number;
+}
+
+function harness(guard: GeckoGuard, options: HarnessOptions = {}) {
   const sent: Sent[] = [];
-  const bot = createBot({ token: "42:TEST-TOKEN-NOT-REAL", guard, botInfo: BOT_INFO, ...(options.linker ? { linker: options.linker } : {}) });
+  const bot = createBot({
+    token: "42:TEST-TOKEN-NOT-REAL",
+    guard,
+    botInfo: BOT_INFO,
+    ...(options.linker ? { linker: options.linker } : {}),
+    ...(options.agent !== undefined ? { agent: options.agent } : {}),
+    ...(options.agentCallsPerHour !== undefined ? { agentCallsPerHour: options.agentCallsPerHour } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  });
   bot.api.config.use(async (_prev, method, payload) => {
     sent.push({ method, payload: payload as Record<string, unknown> });
     const result = method === "sendMessage" ? { message_id: sent.length, date: 0, chat: { id: 1, type: "private" } } : true;
@@ -74,6 +94,12 @@ function harness(guard: GeckoGuard, options: { linker?: AccountLinker; chatType?
   };
 
   return { text, tap, sent };
+}
+
+/** Like `harness().text`, but returns every API call, including the typing indicator. */
+async function allCalls(h: ReturnType<typeof harness>, body: string): Promise<Sent[]> {
+  await h.text(body);
+  return [...h.sent];
 }
 
 type Button = { text: string; callback_data?: string };
@@ -373,5 +399,243 @@ describe("bot error handling", () => {
     );
     const [reply] = await h.text("/check zzzznotatoken");
     expect(bodyOf(reply)).toContain('couldn\'t find a Solana token called "zzzznotatoken"');
+  });
+});
+
+describe("deciding between the verdict card and the agent", () => {
+  it.each([
+    ["BONK", "BONK"],
+    ["is BONK safe?", "BONK"],
+    ["is $wif a scam", "wif"],
+    ["should I buy grass?", "grass"],
+    ["tell me about jup please", "jup"],
+    ["what do you think of popcat", "popcat"],
+    ["what is the price of bonk", "bonk"],
+    ["how is dog wif hat doing", "dog wif hat"],
+    [`is this legit? ${MINTS.bonk}`, MINTS.bonk],
+  ])("a plain check keeps the card: %s", (text, token) => {
+    expect(isSimpleTokenCheck(text, token)).toBe(true);
+  });
+
+  it.each([
+    ["how has jup done this week", "jup"],
+    ["why is bonk down today", "bonk"],
+    ["what happened to wif last month", "wif"],
+    ["does bonk have enough liquidity to sell 1000 dollars", "bonk"],
+    ["is bonk safer than wif", "bonk"],
+    ["what's trending on solana today", "trending"],
+    ["explain rug pulls like i'm five", "rug"],
+  ])("anything the card does not answer goes to the agent: %s", (text, token) => {
+    expect(isSimpleTokenCheck(text, token)).toBe(false);
+  });
+
+  it("is not a check without a token", () => {
+    expect(isSimpleTokenCheck("is it safe?", undefined)).toBe(false);
+  });
+});
+
+describe("ask anything: free text goes to the agent", () => {
+  const BONK = (() => {
+    const facts = healthyFacts({ mint: MINTS.bonk, name: "Bonk", symbol: "BONK" });
+    return { query: "bonk", assessed: { facts, report: assessRisk(facts) }, sameNameCount: 1 };
+  })();
+
+  function answerOf(text: string, extra: Partial<AgentAnswer> = {}): AgentAnswer {
+    return {
+      text,
+      source: "agent",
+      toolsUsed: [],
+      toolCalls: 0,
+      checked: [],
+      guardRetries: 0,
+      model: "test-model",
+      usage: { requests: 1, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      ms: 1,
+      ...extra,
+    };
+  }
+
+  function fakeAgent(reply: (options: AskOptions) => Promise<AgentAnswer> = async () => answerOf("An answer.")) {
+    const asked: AskOptions[] = [];
+    return {
+      asked,
+      ask: async (options: AskOptions) => {
+        asked.push(options);
+        return reply(options);
+      },
+    };
+  }
+
+  function setup(agent: ReturnType<typeof fakeAgent> | null = fakeAgent(), options: HarnessOptions = {}) {
+    const stack = createReplayStack();
+    const guard = new GeckoGuard({ client: stack.client, resolver: stack.resolver, llm: null, now: stack.now });
+    return { h: harness(guard, { agent, ...options }), agent, stack };
+  }
+
+  it("a comparison is answered by the agent, with the attribution, the rating note and a button per token checked", async () => {
+    const agent = fakeAgent(async () =>
+      answerOf("🟡 Bonk: Be careful.\n🟡 WIF: Be careful.\nBoth have warnings worth reading.", { toolsUsed: ["compare_tokens"], toolCalls: 1, checked: [BONK] }),
+    );
+    const { h } = setup(agent);
+    const replies = await h.text("compare BONK and WIF");
+
+    expect(agent.asked).toHaveLength(1);
+    expect(agent.asked[0]).toMatchObject({ text: "compare BONK and WIF", profile: "chat", history: [] });
+    expect(replies).toHaveLength(1);
+    const body = bodyOf(replies[0]);
+    expect(body.startsWith("🟡 Bonk: Be careful.\n🟡 WIF: Be careful.")).toBe(true);
+    expect(body.endsWith(DATA_FOOTER)).toBe(true);
+    expect(replies[0]?.payload["parse_mode"]).toBe("HTML");
+    expect(replies[0]?.payload["link_preview_options"]).toEqual({ is_disabled: true });
+    expect(buttonsOf(replies[0])).toEqual([{ text: "Full report: BONK", callback_data: `chk:${MINTS.bonk}` }]);
+  });
+
+  it("the report button under an agent answer opens the normal verdict card", async () => {
+    const { h } = setup();
+    const sent = await h.tap(`chk:${MINTS.bonk}`);
+    expect(bodyOf(sent.find((s) => s.method === "sendMessage"))).toContain("<b>Bonk</b> · Be careful");
+  });
+
+  it("data without a verdict gets the CoinGecko attribution only; an answer with no tools gets no footer", async () => {
+    const trending = setup(fakeAgent(async () => answerOf("BB84 is trending.", { toolsUsed: ["trending_solana"], toolCalls: 1 })));
+    const [withData] = await trending.h.text("what's trending on solana today?");
+    expect(bodyOf(withData)).toBe(`BB84 is trending.\n\n${ATTRIBUTION_HTML}`);
+    expect(buttonsOf(withData)).toEqual([]);
+
+    const education = setup(fakeAgent(async () => answerOf("A rug pull is when the creators take the money and vanish.")));
+    const [plain] = await education.h.text("explain how a rug pull works");
+    expect(bodyOf(plain)).toBe("A rug pull is when the creators take the money and vanish.");
+    expect(bodyOf(plain)).not.toContain("CoinGecko");
+  });
+
+  it("shows the typing indicator while the agent works", async () => {
+    const { h } = setup(fakeAgent(async () => answerOf("Done.")));
+    const calls = await allCalls(h, "why is the market down this week");
+    expect(calls.filter((c) => c.method === "sendChatAction").length).toBeGreaterThanOrEqual(1);
+    expect(calls.find((c) => c.method === "sendChatAction")?.payload["action"]).toBe("typing");
+    expect(calls.at(-1)?.method).toBe("sendMessage");
+  });
+
+  it("'is PEPE safe?' and /check keep the verdict card and never reach the agent", async () => {
+    const { h, agent } = setup();
+    const [card] = await h.text("is PEPE safe?");
+    expect(bodyOf(card)).toContain("🟡 <b>Pepe on SOL (PEPE)</b> · Be careful");
+    expect(buttonsOf(card).map((b) => b.text)).toContain("Explain more");
+    const [checked] = await h.text("/check PEPE");
+    expect(bodyOf(checked)).toContain("<b>Pepe on SOL (PEPE)</b>");
+    const [single] = await h.text("PEPE");
+    expect(bodyOf(single)).toContain("<b>Pepe on SOL (PEPE)</b>");
+    expect(agent?.asked).toEqual([]);
+  });
+
+  it("a question about a token that the card does not answer goes to the agent", async () => {
+    const { h, agent } = setup();
+    await h.text("how has PEPE done this week");
+    await h.text("what's trending on solana today?");
+    await h.text("what is a rug pull");
+    expect(agent?.asked.map((a) => a.text)).toEqual(["how has PEPE done this week", "what's trending on solana today?", "what is a rug pull"]);
+  });
+
+  it("buy, sell and portfolio never reach the agent", async () => {
+    const { h, agent } = setup();
+    for (const [message, expected] of [
+      ["buy 1 SOL of BONK", "Buying arrives in the next phase"],
+      ["sell half my WIF", "Selling arrives in the next phase"],
+      ["show my portfolio", "Showing your portfolio arrives in the next phase"],
+    ] as const) {
+      const [reply] = await h.text(message);
+      expect(bodyOf(reply)).toContain(expected);
+      expect(bodyOf(reply)).toContain("Nothing was bought or sold");
+    }
+    expect(agent?.asked).toEqual([]);
+  });
+
+  it("remembers the conversation per chat: the next question carries the earlier turns, including a card that was sent", async () => {
+    const agent = fakeAgent(async (o) => answerOf(`Answer to: ${o.text}`));
+    const { h } = setup(agent);
+    await h.text("is PEPE safe?");
+    await h.text("how has it done this week");
+    await h.text("and compared with last month?");
+
+    expect(agent.asked[0]?.history).toEqual([{ user: "is PEPE safe?", assistant: "(Gecko Guard sent its verdict card for Pepe on SOL (PEPE).)" }]);
+    expect(agent.asked[1]?.history).toEqual([
+      { user: "is PEPE safe?", assistant: "(Gecko Guard sent its verdict card for Pepe on SOL (PEPE).)" },
+      { user: "how has it done this week", assistant: "Answer to: how has it done this week" },
+    ]);
+  });
+
+  it("keeps at most six turns, and forgets the conversation after 30 minutes of silence", async () => {
+    let now = 1_000_000;
+    const agent = fakeAgent(async (o) => answerOf(`A:${o.text}`));
+    const { h } = setup(agent, { now: () => now });
+    for (let i = 1; i <= 8; i++) await h.text(`why question ${i}`);
+    expect(agent.asked[7]?.history?.map((t) => t.user)).toEqual(["why question 2", "why question 3", "why question 4", "why question 5", "why question 6", "why question 7"]);
+
+    now += 31 * 60_000;
+    await h.text("why after a long pause");
+    expect(agent.asked[8]?.history).toEqual([]);
+  });
+
+  it("limits agent answers per chat per hour, while token checks keep working", async () => {
+    let now = 1_000_000;
+    const { h, agent } = setup(fakeAgent(), { agentCallsPerHour: 2, now: () => now });
+    await h.text("why is the market down");
+    await h.text("why is the market up");
+    const [refused] = await h.text("why is the market flat");
+    expect(bodyOf(refused)).toContain("You've asked a lot of questions in the last hour");
+    expect(bodyOf(refused)).toContain("about 60 minutes");
+    expect(agent?.asked).toHaveLength(2);
+
+    const [card] = await h.text("is PEPE safe?");
+    expect(bodyOf(card)).toContain("<b>Pepe on SOL (PEPE)</b>");
+
+    now += 61 * 60_000;
+    await h.text("why is the market down again");
+    expect(agent?.asked).toHaveLength(3);
+  });
+
+  it("the default allowance is 20 agent answers an hour", async () => {
+    const { h, agent } = setup();
+    for (let i = 0; i < 21; i++) await h.text("why is the market down");
+    expect(agent?.asked).toHaveLength(20);
+  });
+
+  it("says so plainly when the agent fails or runs out of time, without technical detail", async () => {
+    const failing = setup(
+      fakeAgent(async () => {
+        throw new AgentError("Claude request failed: authentication failed (check ANTHROPIC_API_KEY)", "api");
+      }),
+    );
+    const [failed] = await failing.h.text("why is the market down");
+    expect(bodyOf(failed)).toContain("I couldn't answer that just now.");
+    expect(bodyOf(failed)).not.toContain("ANTHROPIC");
+
+    const slow = setup(
+      fakeAgent(async () => {
+        throw new AgentError("the answer ran out of time", "timeout");
+      }),
+    );
+    const [late] = await slow.h.text("why is the market down");
+    expect(bodyOf(late)).toContain("That took longer than it should have");
+  });
+
+  it("escapes the model's text for Telegram HTML, and tidies stray markdown", () => {
+    const message = agentReplyMessage({ text: "## Summary\n**BONK** <b>is</b> & stays `risky`\n- one\n* two", toolsUsed: [], checked: [] });
+    expect(message.text).toBe("Summary\n<b>BONK</b> &lt;b&gt;is&lt;/b&gt; &amp; stays <code>risky</code>\n• one\n• two");
+    expect(message.keyboard).toBeUndefined();
+  });
+
+  it("/help mentions asking in your own words only when the agent is on", async () => {
+    const on = setup();
+    expect(bodyOf((await on.h.text("/help"))[0])).toContain("Ask anything about crypto");
+    const off = setup(null);
+    expect(bodyOf((await off.h.text("/help"))[0])).not.toContain("Ask anything about crypto");
+  });
+
+  it("without an Anthropic key nothing changes: a comparison is 'coming soon' and other text gets the hint", async () => {
+    const { h } = setup(null);
+    expect(bodyOf((await h.text("compare BONK and WIF"))[0])).toContain("Comparing tokens side by side arrives in the next phase");
+    expect(bodyOf((await h.text("is it safe?"))[0])).toContain("I'm not sure what you mean");
+    expect(bodyOf((await h.text("is PEPE safe?"))[0])).toContain("<b>Pepe on SOL (PEPE)</b>");
   });
 });

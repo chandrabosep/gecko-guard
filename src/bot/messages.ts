@@ -5,6 +5,7 @@ import { TokenNotFoundError } from "../coingecko/tokenFacts.js";
 import { formatAge, formatChangePct, formatCount, formatSharePct, formatUsd, shortAddress } from "../format.js";
 import type { Intent } from "../llm/types.js";
 import type { Candidate } from "../resolve/rank.js";
+import { VERDICT_DISPLAY } from "../risk/labels.js";
 import type { ReasonLevel, RiskReason, Verdict } from "../risk/types.js";
 import { tokenLabel, type TokenCheck } from "../service.js";
 import type { TokenFacts, TriState } from "../types.js";
@@ -37,11 +38,7 @@ export function esc(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-const VERDICT: Record<Verdict, { emoji: string; label: string }> = {
-  green: { emoji: "🟢", label: "Looks okay" },
-  yellow: { emoji: "🟡", label: "Be careful" },
-  red: { emoji: "🔴", label: "High risk" },
-};
+const VERDICT = VERDICT_DISPLAY;
 
 export function verdictEmoji(verdict: Verdict): string {
   return VERDICT[verdict].emoji;
@@ -70,11 +67,27 @@ export function startMessage(firstName?: string): OutMessage {
   };
 }
 
-export function helpMessage(): OutMessage {
+const QUESTION_EXAMPLES = [
+  "<code>compare BONK and WIF</code>",
+  "<code>what's trending on Solana today?</code>",
+  "<code>how has JUP done this week?</code>",
+  "<code>what is a rug pull?</code>",
+].join("\n• ");
+
+export interface HelpOptions {
+  /** True when the question-answering agent is switched on (an Anthropic key is set). */
+  questions?: boolean;
+}
+
+export function helpMessage(options: HelpOptions = {}): OutMessage {
+  const questions = options.questions
+    ? `<b>Ask anything about crypto</b>\nAsk in your own words and I'll look up live CoinGecko data to answer:\n• ${QUESTION_EXAMPLES}\n\n`
+    : "";
   return {
     text:
       "<b>How to use Gecko Guard</b>\n\n" +
       `Send a token name, ticker or contract address:\n• ${EXAMPLES}\n\n` +
+      questions +
       "<b>What the colours mean</b>\n" +
       "🟢 Looks okay: no major warning signs in the data I checked\n" +
       "🟡 Be careful: some warning signs, or I couldn't check enough\n" +
@@ -94,6 +107,79 @@ export function helpMessage(): OutMessage {
 
 export function askForTokenMessage(): OutMessage {
   return { text: `Which token? Send a name, ticker or contract address, for example:\n• ${EXAMPLES}` };
+}
+
+// ------------------------------------------------------------ agent replies
+
+/** What the bot needs from an agent answer. Structural, so this file does not depend on the agent. */
+export interface AgentReply {
+  text: string;
+  /** Tools that returned data for this answer. Any of them means CoinGecko data is in the text. */
+  toolsUsed: readonly string[];
+  /** Tokens the risk engine assessed for this answer. */
+  checked: ReadonlyArray<{ assessed: { facts: Pick<TokenFacts, "mint" | "name" | "symbol"> } }>;
+}
+
+const AGENT_TEXT_LIMIT = 3_500;
+const MAX_REPORT_BUTTONS = 4;
+
+/** The model is told to write plain text. If markdown slips through, show it cleanly instead of as stray symbols. */
+function agentTextToHtml(text: string): string {
+  return esc(truncate(text.trim(), AGENT_TEXT_LIMIT))
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^[ \t]*[-*][ \t]+/gm, "• ")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+}
+
+/**
+ * An agent answer as a Telegram message: the text, the CoinGecko attribution
+ * when tools supplied data (plus the rating note when a verdict is involved),
+ * and a button to the full verdict card for each token that was checked.
+ */
+export function agentReplyMessage(reply: AgentReply): OutMessage {
+  const lines = [agentTextToHtml(reply.text)];
+  if (reply.toolsUsed.length > 0) lines.push("", reply.checked.length > 0 ? DATA_FOOTER : ATTRIBUTION_HTML);
+
+  const keyboard = new InlineKeyboard();
+  let buttons = 0;
+  for (const { assessed } of reply.checked.slice(0, MAX_REPORT_BUTTONS)) {
+    const data = callbackData.check(assessed.facts.mint);
+    if (!data) continue;
+    keyboard.text(`Full report: ${truncate(assessed.facts.symbol ?? assessed.facts.name ?? "token", 20)}`, data).row();
+    buttons++;
+  }
+  return buttons > 0 ? { text: lines.join("\n"), keyboard } : { text: lines.join("\n") };
+}
+
+export function agentBusyMessage(retryAfterMs: number): OutMessage {
+  const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+  return {
+    text:
+      `You've asked a lot of questions in the last hour, so I need a short break (about ${minutes} ${minutes === 1 ? "minute" : "minutes"}).\n\n` +
+      "Token checks still work: send a name, ticker or contract address, or use /check.",
+  };
+}
+
+export function agentErrorMessage(kind: "timeout" | "aborted" | "api"): OutMessage {
+  return {
+    text:
+      kind === "timeout"
+        ? "That took longer than it should have, so I stopped. Please try again, or ask about one token at a time."
+        : "I couldn't answer that just now. Please try again in a moment. Token checks still work: send a name or use /check.",
+  };
+}
+
+/** A question asked by voice that was answered here because it took too long to say aloud. */
+export function alexaAnswerMessage(question: string, reply: AgentReply): OutMessage {
+  const message = agentReplyMessage(reply);
+  return { ...message, text: `${fromAlexaHeader(`“${truncate(question.trim(), 200)}”`)}\n\n${message.text}` };
+}
+
+export function alexaAnswerFailedMessage(question: string): OutMessage {
+  return {
+    text: `${fromAlexaHeader(`“${truncate(question.trim(), 200)}”`)}\n\nI couldn't finish answering that. Please ask again, here or through Alexa.`,
+  };
 }
 
 export function unknownIntentMessage(): OutMessage {

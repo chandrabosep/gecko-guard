@@ -78,6 +78,9 @@ const COMPARE_RE = /\b(compare|vs\.?|versus|which (one )?is (safer|better|riskie
 const ADVICE_RE = /^(should|shall|can|could|would|is it|do you think|is now)\b/i;
 const SELL_RE = /\b(sell|selling|dump|cash out)\b/i;
 const BUY_RE = /\b(buy|buying|purchase|ape|grab|get me|swap)\b/i;
+/** Questions a verdict card does not answer: trends, history, how things work. */
+const QUESTION_RE =
+  /\b(trending|trend|gainers?|losers?|movers|popular|hot right now|rug ?pulls?|liquidity|slippage|seed phrase|private keys?|wallets?|how (do|does|to|can|did|has|have)|what (is|are|does) an?\b|what does .* mean|why\b|(this|last|past) (week|month|year)|today|history|chart)\b/i;
 /** "swap BONK to SOL": swapping a token into SOL or a dollar coin is a sale of that token. */
 const SWAP_OUT_RE = /\bswap\b.*\b(to|for|into)\s+\$?(sol|solana|usdc|usdt|usd|dollars?)\b/i;
 
@@ -113,6 +116,8 @@ export function parseIntentRegex(input: string): Intent {
   }
 
   if (mint) return { type: "explain", token: mint, source: "regex" };
+
+  if (QUESTION_RE.test(lower)) return { type: "question", source: "regex" };
 
   const words = tokenWords(text);
   const first = words[0];

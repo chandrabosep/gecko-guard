@@ -20,13 +20,14 @@ const IntentSchema = z.object({
 const SYSTEM = `You classify one message sent to a Solana token-safety assistant for beginners.
 
 Types:
-- explain: the user asks about a token: is it safe, what is it, its price, should they buy it, or they only send a name, ticker or contract address.
+- explain: the user asks about ONE token: is it safe, is it a scam, what is it, should they buy it, or they only send a name, ticker or contract address.
 - compare: the user asks to compare two tokens.
+- question: any other question about crypto, Solana, tokens or wallets: how a token's price has moved over time, why it moved, what is trending or popular, top gainers, how something works, what a term means, how to stay safe, or a question about several tokens.
 - buy: the user gives an instruction to buy a token.
 - sell: the user gives an instruction to sell a token.
 - portfolio: the user asks about their own holdings or balance.
 - help: greetings, or questions about what the assistant can do.
-- unknown: anything else.
+- unknown: anything else, including topics that have nothing to do with crypto.
 
 A question such as "should I buy BONK?" is explain, because it asks for an opinion and is not an order.
 Copy the token text from the message. Never invent a token or an amount. Use null for anything the message does not contain.`;

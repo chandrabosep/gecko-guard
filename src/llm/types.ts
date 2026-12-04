@@ -1,4 +1,4 @@
-export const INTENT_TYPES = ["explain", "compare", "buy", "sell", "portfolio", "help", "unknown"] as const;
+export const INTENT_TYPES = ["explain", "compare", "question", "buy", "sell", "portfolio", "help", "unknown"] as const;
 export type IntentType = (typeof INTENT_TYPES)[number];
 
 export const CURRENCIES = ["SOL", "USDC", "USD", "PERCENT", "TOKEN"] as const;
