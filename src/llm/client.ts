@@ -1,0 +1,40 @@
+import Anthropic from "@anthropic-ai/sdk";
+
+export const DEFAULT_INTENT_MODEL = "claude-haiku-5-5";
+export const DEFAULT_EXPLAIN_MODEL = "claude-sonnet-5-5";
+
+export interface Llm {
+  client: Anthropic;
+  intentModel: string;
+  explainModel: string;
+}
+
+export interface LlmConfig {
+  apiKey?: string | undefined;
+  intentModel?: string | undefined;
+  explainModel?: string | undefined;
+}
+
+/** Returns null when no key is configured; callers then use the regex/template paths. */
+export function createLlm(config: LlmConfig): Llm | null {
+  const apiKey = config.apiKey?.trim();
+  if (!apiKey) return null;
+  return {
+    client: new Anthropic({ apiKey }),
+    intentModel: config.intentModel?.trim() || DEFAULT_INTENT_MODEL,
+    explainModel: config.explainModel?.trim() || DEFAULT_EXPLAIN_MODEL,
+  };
+}
+
+/** Short, key-free description of an SDK error for logs. */
+export function describeLlmError(err: unknown): string {
+  if (err instanceof Anthropic.AuthenticationError) return "authentication failed (check ANTHROPIC_API_KEY)";
+  if (err instanceof Anthropic.PermissionDeniedError) return "permission denied for this model";
+  if (err instanceof Anthropic.NotFoundError) return "model not found (check the model id)";
+  if (err instanceof Anthropic.RateLimitError) return "rate limited";
+  if (err instanceof Anthropic.BadRequestError) return `bad request: ${err.message}`;
+  if (err instanceof Anthropic.APIConnectionTimeoutError) return "timed out";
+  if (err instanceof Anthropic.APIConnectionError) return "connection error";
+  if (err instanceof Anthropic.APIError) return `API error ${err.status ?? "?"}`;
+  return err instanceof Error ? err.message : "unknown error";
+}
