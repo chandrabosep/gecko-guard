@@ -4,7 +4,7 @@ How to get "Alexa, open Gecko Guard" working on your own Echo or Alexa app, how 
 
 The skill is a voice front-end on the same process as the Telegram bot. Alexa sends each request to `POST /alexa` on that process, so the process needs a public HTTPS address. Everything else (token lookup, verdict, Telegram delivery) is the code the bot already uses.
 
-**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. The free-form questions under [Asking questions](#asking-questions) are newer still: the handlers were run against the live Claude and CoinGecko APIs with hand-built requests, but the catch-all intents have **not** been built or spoken to in the console, so how Alexa splits real speech between them and the token intents is untested. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
+**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. The free-form questions under [Asking questions](#asking-questions) are newer still: the handlers were run against the live Claude and CoinGecko APIs with hand-built requests, but the catch-all intents have **not** been built or spoken to in the console, so how Alexa splits real speech between them and the token intents is untested. The token names in the model are now generated from the CoinGecko API, and today's trending tokens are sent to Alexa as dynamic entities (see [Token names](#token-names)): the generator and the directive were run once against the live API on 5 Dec 2026 and are covered by tests, but the regenerated model has **not** been built in the console and the directive has **not** been sent to the real Alexa service yet. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
 
 ## What you need
 
@@ -98,7 +98,7 @@ Whether Alexa accepts `*.trycloudflare.com` and `*.ngrok-free.app` certificates 
    - Click **Save**, then **Build skill** (older screens call it **Build Model**).
    - Switch the language drop-down to the other locale and repeat with [`en-IN.json`](../alexa/skill-package/interactionModels/custom/en-IN.json). The two files are identical.
    - Wait for the "build successful" notice for each. If the build reports an utterance conflict it is a warning, not an error, and the model now has many of them by design: the question intents (`what {query}`, `is {query}` and so on, see [Asking questions](#asking-questions)) overlap with phrases such as `is {token} safe`. The skill sorts those out itself. If the build reports an error on the sample `{token}`, delete that one sample from `AskTokenIntent` and build again.
-   - **Do this again whenever the model files change** (new phrases, new token names). The console keeps its own copy: until you paste the new JSON and click **Build skill** for each locale, Alexa only understands the old phrases, however up to date the backend is.
+   - **Do this again whenever the model files change** (new phrases, or after `pnpm alexa:sync-tokens` has refreshed the token names, see [Token names](#token-names)). The console keeps its own copy: until you paste the new JSON and click **Build skill** for each locale, Alexa only understands the old phrases, however up to date the backend is.
 8. Check the invocation name: left menu **Invocations**, then **Skill Invocation Name**. It should read `gecko guard`.
 9. Set the endpoint. Left menu **Endpoint**:
    - Service Endpoint Type: **HTTPS**.
@@ -151,7 +151,7 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `could you buy five hundred rupees of bonk` | "I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy 500 rupees of BONK." Nothing is started. |
 | `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram." The session stays open. |
 
-The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard: the `{token}` slot for a token check, or the intent name and `{query}` slot for a question.
+The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard: the `{token}` slot for a token check, or the intent name and `{query}` slot for a question. The first response of a session should also carry a `Dialog.UpdateDynamicEntities` directive under `directives` (see [Token names](#token-names)).
 
 ### Talking to Gecko Guard
 
@@ -181,8 +181,48 @@ You can ask in your own words, and the skill's agent (Claude with CoinGecko API 
 - **The fixed intents still win.** "What's the code", "can you send the report to my telegram", "how is my portfolio" and "could you buy 500 rupees of BONK" are recognised for what they are even if Alexa files them under a catch-all, and go to the code, report, portfolio and trade handlers. The agent cannot start a trade.
 - **"Is BONK safe" keeps the instant verdict.** A plain safety question about one token is answered by the rule engine as before, whichever intent Alexa matched. Anything else about a token ("how has BONK done this week", "why is BONK risky") goes to the agent.
 - **Time limit.** The agent runs on a fast model and has about six seconds including the CoinGecko calls. If it cannot finish: with Telegram linked, Alexa says the full answer is coming and it arrives in the chat a few seconds later; if the token was already checked, Alexa speaks the engine's verdict instead; not linked, Alexa asks you to try again (the data is cached by then, so the second try is usually quick).
-- **Speech recognition is the weak point.** Alexa has to transcribe an open-ended sentence with made-up token names in it. "Jupiter" and "bonk" are fine; a brand-new ticker may be misheard. The simulator's JSON input shows exactly what arrived in `{query}`.
+- **Speech recognition is the weak point.** Alexa has to transcribe an open-ended sentence with made-up token names in it. "Jupiter" and "bonk" are fine; a brand-new ticker may be misheard. The token hints described under [Token names](#token-names) apply to the `{token}` slot only, not to the free text in `{query}`. The simulator's JSON input shows exactly what arrived in `{query}`.
 - A follow-up in the same session ("and what about WIF?") carries the last three questions and answers. Up to 20 questions per hour per Alexa account are answered by the agent; token checks are not limited.
+
+### Token names
+
+Alexa recognises a made-up word like "dogwifhat" far better when it has seen it. The `TOKEN` slot type in the model is that list of words. **It is a set of hints for speech recognition, not token data**: whatever Alexa hears is looked up live through the CoinGecko API, and a name that is not in the list still reaches the skill as raw text and is looked up as heard. No token name in the model is typed by hand. There are two layers.
+
+**1. The model's values, generated from the CoinGecko API.**
+
+```bash
+pnpm alexa:sync-tokens             # rewrites the TOKEN type in en-US.json and en-IN.json
+pnpm alexa:sync-tokens --dry-run   # fetches and reports, writes nothing
+pnpm alexa:sync-tokens --top=500   # more coins than the default 250 (up to 1000)
+```
+
+It needs `COINGECKO_API_KEY` in `.env`, makes four API calls, and takes:
+
+- `GET /coins/markets?category=solana-ecosystem`: the 250 largest Solana-ecosystem coins CoinGecko lists, by market cap;
+- `GET /onchain/networks/solana/trending_pools` for 24h, 6h and 1h: the base token of every pool trending at that moment.
+
+Each token becomes one slot value:
+
+| Part | Where it comes from |
+|---|---|
+| `id` | the CoinGecko coin id (`dogwifcoin`, `jupiter-exchange-solana`), or the mint address for a trending token CoinGecko does not list |
+| value | the API's name the way it is said: `dogwifhat`, `official trump`, `pump dot fun` |
+| synonyms | worked out by rules in `src/alexa/tokenHints.ts`: the ticker (`wif`), spelled where it cannot be said as a word (`j. t. o.`, `u. s. d. c.`, `m. sol`), the name split at capitals (`de bridge`), `<name> coin` and `<name> token`. Digits and symbols become words (`ai sixteen z.`, `hims and hers health`); emoji and non-Latin scripts are dropped |
+
+Rules the generator keeps: lower-case words only (Alexa's rule for slot values), at most 10 synonyms per value, no spoken form under two values (the larger coin keeps it), no bare word that the skill's own phrases use (a coin called "Home" or "Link" is listed as `home coin`, `link token`), a short filter for names not fit to be said, and values sorted by id so that the diff of a re-run shows only what changed in the data. The first run (5 Dec 2026) produced 272 values and about 1,350 spoken forms in a 114 KB model; Alexa allows 1.5 MB and 140 characters per value.
+
+The one thing kept by hand is [`alexa/token-pronunciations.json`](../alexa/token-pronunciations.json): a handful of ways of saying a name that no rule can derive from its spelling ("dog wif hat", "spx sixty nine hundred", "yeezy"). It holds pronunciation only, keyed by CoinGecko id. An entry for a token that is not in the API data is ignored.
+
+**Re-run it about once a week**, commit the two JSON files, then paste each into the console's JSON Editor and click **Build skill** (Part 3, step 7). Market-cap order moves slowly; the trending part is stale within days, which is what the second layer is for. The default 250 are the largest coins, and many of them are stablecoins, staked SOL and tokenised stocks; smaller meme coins fall outside it, so use `--top=500` if those matter more to you.
+
+**2. Today's trending tokens, pushed live as dynamic entities.** On "Alexa, open gecko guard" and on the first request of any session, the response carries a `Dialog.UpdateDynamicEntities` directive (`REPLACE`, slot type `TOKEN`) with the tokens in CoinGecko's trending Solana pools right now. Alexa adds them to the slot's values for that user without a rebuild.
+
+- The list comes from `GET /onchain/networks/solana/trending_pools` (24h), fetched when the app starts and kept for 15 minutes. **A response never waits for it**: if nothing is cached (first request after a start, or CoinGecko not answering), the directive is left out that time and the list is fetched in the background for the next session.
+- Amazon's limits: values plus synonyms may not exceed **100** in total, or none of them load. The skill sends up to 20 tokens with at most 4 synonyms each and trims to 100. Alexa keeps them for **30 minutes** per user; each new session replaces them.
+- Each entity's `id` is the token's **mint address**. When Alexa matches one, the request lists it under a second authority (`amzn1.er-authority.echo-sdk.dynamic.<skill id>.TOKEN`) beside the model's own. The skill prefers that match and looks the token up by address, so you get the token that is actually trending and not an older one with the same name.
+- A match on one of the model's values gives a CoinGecko coin id. The skill turns it into the coin's ticker (from `coins/list`, already in memory) and looks that up the usual way, so "3 Solana tokens are called …" still works.
+- The entities help from the second thing you say in a session: the first sentence was recognised before the directive arrived. Within 30 minutes they also apply to the next "Alexa, ask gecko guard …".
+- Not confirmed: Amazon's documentation shows the directive in responses that keep the session open and does not say whether a one-shot response (which closes the session) may carry it. If the Test tab reports a problem with the response to a one-shot request, set `ALEXA_DYNAMIC_ENTITIES=false` in `.env` and restart: the skill then relies on the model's values alone.
 
 ### On a real Echo or the Alexa app
 
@@ -258,6 +298,7 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 |---|---|
 | "is BONK safe", "tell me about BONK", "what do you think about BONK token", "how is BONK doing", "should I buy BONK" | Verdict first, then the top one or two concerns from the risk engine, in under about 40 words. Linked: the full verdict card goes to Telegram. "Should I buy" gets the same explanation; it is never treated as an order. |
 | a name several tokens share | Says how many Solana tokens use the name, describes the most established one, and sends the ranked list to Telegram. |
+| the name of a token that is trending today | Recognised through the dynamic entities sent at the start of the session, and checked by its mint address: the verdict is for the trending token itself. See [Token names](#token-names). |
 | "link my telegram" | Speaks a six-digit code (10 minutes, single use) and keeps listening. Send `/link 123456` to the bot. `/unlink` removes it. |
 | "what's the code", "repeat the code" | Reads the code you already have while it is valid. Issues a new one only if it has expired; if it was already used, says you are linked. |
 | "send the report to my telegram", "send it to my phone", "send the BONK report to my telegram" | Sends the full card for the token you name, or for the last one you asked about. Not linked: tells you how to link, and sends that report by itself if you link within ten minutes. |
@@ -289,7 +330,9 @@ Design points worth knowing when you demo it:
 | A question gets "I can only check tokens right now" | `ANTHROPIC_API_KEY` is not set (or the app was not restarted after adding it), so the agent is off. |
 | A question gets the "didn't catch that" hint, or a token verdict for a strange name | The sentence did not start with one of the words in [Asking questions](#asking-questions), so no question intent matched. Rephrase it as a question ("what is…", "how has…"), or start with "question …". Check the intent name in the simulator's JSON input. |
 | Questions often end in "I'll send the full answer to your Telegram" | The answer did not fit in Alexa's time limit, usually because a token had to be checked from scratch (around ten CoinGecko calls). Asking again within a minute uses cached data. `AGENT_VOICE_MODEL` should stay a fast model. |
-| Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Add the missing name or a spoken form of it to the `TOKEN` type in both model files, paste, and rebuild. Unknown names still come through as raw text and are looked up as heard. |
+| Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Run `pnpm alexa:sync-tokens` to refresh the names from the CoinGecko API (`--top=500` reaches smaller coins), paste both model files, and rebuild. If the name is there but is said in a way its spelling does not show, add that way of saying it to `alexa/token-pronunciations.json` and run the command again. Do not edit the `TOKEN` values in the model files: the next run overwrites them. Unknown names still come through as raw text and are looked up as heard. |
+| The first response of a session is rejected, or the Test tab complains about `Dialog.UpdateDynamicEntities` | Set `ALEXA_DYNAMIC_ENTITIES=false` in `.env` and restart. A 403 for the directive means more than 100 entities were sent, which the skill's own cap should prevent. See [Token names](#token-names). |
+| A trending token is still misheard | The directive only goes out when the trending list is already cached, and it helps from the second sentence of a session. Check the first response's JSON for `directives`; if it is missing, look for `could not refresh trending tokens` in the app's log. |
 | `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
 | "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |
 | HTTP server could not start: port 3000 is already in use | Set `PORT=3001` in `.env` and point the tunnel at that port. The Telegram bot keeps working either way. |

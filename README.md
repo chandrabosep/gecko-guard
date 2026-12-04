@@ -111,6 +111,7 @@ How the voice path is kept honest and fast:
 - **6.5 second limit.** Alexa drops a reply after about 8 seconds. If a lookup is still running at 6.5 seconds the skill says so, and the full report is finished and sent to Telegram afterwards. A question that runs out of time is answered in writing in Telegram instead; if the token had already been checked by then, Alexa speaks the engine's verdict.
 - **Requests are verified.** `POST /alexa` checks Alexa's signature and timestamp on every request (Amazon's rules for self-hosted skills) and, with `ALEXA_SKILL_ID` set, refuses requests for any other skill. `ALEXA_VERIFY_SIGNATURE=false` exists for local `curl` tests only and is refused when `NODE_ENV=production`.
 - **Linking** is a pairing code spoken by Alexa and typed into Telegram. The link is kept in `DATA_DIR/links.json` (git-ignored; a Docker volume in `docker-compose.yml`).
+- **The token names Alexa listens for come from the CoinGecko API, not from a typed list.** `pnpm alexa:sync-tokens` regenerates the model's `TOKEN` slot values from the 250 largest Solana-ecosystem coins and the tokens in the trending pools: each value's id is the CoinGecko coin id (or the mint address), and the ways of saying its name and ticker are derived by rule ("jito", "j. t. o.", "pump dot fun", "ai sixteen z."). Re-run it weekly and rebuild the skill. In between, the first response of every session hands Alexa today's trending tokens as dynamic entities (`Dialog.UpdateDynamicEntities`), so a token that started trending this morning is recognised without a rebuild and is checked by its mint address. These are recognition hints only; every lookup is live. Details in [docs/alexa-setup.md](docs/alexa-setup.md#token-names).
 
 Setup is written out click by click in **[docs/alexa-setup.md](docs/alexa-setup.md)**: run the app, expose it with `cloudflared tunnel --url http://localhost:3000`, create a Custom skill, paste [`alexa/skill-package/interactionModels/custom/en-US.json`](alexa/skill-package/interactionModels/custom/en-US.json) into the JSON Editor, and point the endpoint at `https://<your-address>/alexa`. The same guide covers beta-test invites for people on other Amazon accounts and hosting on Fly.io ([`fly.toml`](fly.toml)).
 
@@ -122,11 +123,12 @@ A skill in development only works for the Amazon account that owns it, so the Te
 | `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa` | none |
 | `ALEXA_SKILL_ID` | Your skill's ID; requests for other skills are refused | none |
 | `ALEXA_VERIFY_SIGNATURE` | Signature and timestamp checks. Leave on | `true` |
+| `ALEXA_DYNAMIC_ENTITIES` | Send today's trending tokens to Alexa at the start of each session | `true` |
 | `DATA_DIR` | Folder for the Alexa-to-Telegram link file | `./data` |
 
 ## How CoinGecko API is used
 
-All token data in the bot and the skill comes from the CoinGecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown".
+All token data in the bot and the skill comes from the CoinGecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown". That includes the token names the Alexa skill listens for: they are generated from the API (last two rows of the table), not typed in.
 
 | Step | Endpoint | What the bot takes from it |
 |---|---|---|
@@ -142,6 +144,8 @@ All token data in the bot and the skill comes from the CoinGecko API. Nothing is
 | Ask anything: what is trending | `GET /onchain/networks/solana/trending_pools` | the tokens in the trending pools: price, 24h change, 24h volume, trades, pool size and age |
 | Ask anything: price history | `GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe}` (Analyst plan), else `GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | daily or hourly candles, reduced to start and end price, change, high, low, volume, best and worst day |
 | Ask anything: biggest movers | `GET /coins/markets?category=solana-ecosystem` | 24h and 7d change of the 250 largest listed Solana-ecosystem coins, sorted into gainers and losers |
+| Alexa: the token names to listen for (`pnpm alexa:sync-tokens`, run weekly) | `GET /coins/markets?category=solana-ecosystem` and `GET /onchain/networks/solana/trending_pools` (24h, 6h, 1h) | id, name and ticker of the 250 largest listed coins and of the tokens trending at that moment. They become the `TOKEN` slot values of the Alexa interaction model, with spoken forms derived by rule |
+| Alexa: today's trending names, live | `GET /onchain/networks/solana/trending_pools` (kept for 15 minutes) | mint, name and ticker of the base token of each trending pool, sent to Alexa as dynamic entities at the start of a session. A match is checked by its mint address. A match on a generated value is turned into its ticker with `coins/list` |
 
 How the data becomes an answer:
 
@@ -152,6 +156,7 @@ How the data becomes an answer:
 - **Explanation** (`src/llm/`): Claude only rewrites the engine's sentences into friendlier language. Its text is discarded if it contains a number that was not in the facts.
 - **Ask anything** (`src/agent/`): Claude picks which of the endpoints above to call through six tools and writes the answer. Every number it states has to be in the CoinGecko data fetched for that answer, and a verdict only ever comes from the rule engine. Details in [Ask anything (crypto)](#ask-anything-crypto).
 - **Voice** (`src/alexa/voice.ts`): the same verdict and facts, spoken. Built from a fixed template with no model involved.
+- **Token names for speech recognition** (`src/alexa/tokenHints.ts`, `src/alexa/trending.ts`): API names and tickers are turned into sayable words by rule. They only help Alexa hear a name; which token that name means is still decided by the lookup above.
 
 The demo/pro switch (`COINGECKO_PLAN`) selects the host and the key header. The client adds timeouts, a small TTL cache and backoff on HTTP 429.
 
@@ -175,14 +180,19 @@ src/
   llm/         Claude intent parsing + explanation, with regex and template fallbacks
   agent/       "ask anything": the tool-use loop, the CoinGecko tools, the answer guard, chat memory and rate limit
   bot/         grammY bot: handlers, routing between card and agent, message texts, callback data, pushes to a linked chat
-  alexa/       Alexa skill: intent handlers, catch-all questions, spoken wording, slot reading, the voice deadline
+  alexa/       Alexa skill: intent handlers, catch-all questions, spoken wording, slot reading, the voice deadline,
+               token names generated from API data, trending tokens as dynamic entities
   linking/     pairing codes and the Alexa-to-Telegram link store (JSON file behind a small interface)
   server.ts    Express app: POST /alexa (signature-verified) and GET /healthz
   service.ts   front-end independent core used by both Telegram and Alexa
   index.ts     entrypoint: one process runs the bot and the HTTP server
 alexa/
-  skill-package/   interaction models (en-US, en-IN) and a skill manifest template
+  skill-package/   interaction models (en-US, en-IN; the TOKEN values are generated) and a skill manifest template
   sample-requests/ hand-made requests for local curl tests
+  token-pronunciations.json  the few spoken forms no rule can derive; pronunciation only, not token data
+scripts/
+  sync-alexa-tokens.ts  pnpm alexa:sync-tokens: regenerate the TOKEN slot values from the CoinGecko API
+  record-fixtures.ts    pnpm fixtures:record: record API responses for the offline tests
 test/          unit tests and replay tests
 test/fixtures/ recorded API responses (see test/fixtures/README.md)
 docs/alexa-setup.md  console, tunnel, device, beta-test and hosting steps
