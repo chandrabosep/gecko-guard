@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { RiskReason, RiskReport } from "../risk/types.js";
-import { describeLlmError, type Llm } from "./client.js";
+import { describeLlmError, supportsServerFallback, type Llm } from "./client.js";
 
 /**
  * Turns the deterministic risk report into a short, friendly paragraph.
@@ -99,9 +99,6 @@ Rules:
 - Do not tell the reader to buy or sell. Do not promise that anything is safe.
 - Under 110 words. Plain text only: no markdown, no bullet points, no emoji, no headings, no links.`;
 
-/** Models where the skill-recommended server-side refusal fallback applies. */
-const FALLBACK_CAPABLE = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-fable-5-2"]);
-
 function factsPayload(input: ExplanationInput): string {
   const { report } = input;
   const label: Record<RiskReport["verdict"], string> = {
@@ -143,7 +140,7 @@ async function callModel(llm: Llm, payload: string, timeoutMs: number): Promise<
   };
   const requestOptions = { timeout: timeoutMs, maxRetries: 1 };
 
-  if (FALLBACK_CAPABLE.has(llm.explainModel)) {
+  if (supportsServerFallback(llm.explainModel)) {
     try {
       // Server-side refusal fallback (beta): if a safety classifier declines the
       // request, the API re-runs it on a fallback model inside the same call.

@@ -7,13 +7,34 @@ describe("config", () => {
   it("defaults to the demo plan and the documented Claude models", () => {
     const config = loadConfig(base);
     expect(config.coingecko).toEqual({ apiKey: "CG-key", plan: "demo" });
-    expect(config.anthropic).toEqual({ apiKey: undefined, intentModel: "claude-haiku-5-5", explainModel: "claude-sonnet-5-5" });
+    expect(config.anthropic).toEqual({
+      apiKey: undefined,
+      intentModel: "claude-haiku-5-5",
+      explainModel: "claude-sonnet-5-5",
+      agentModel: "claude-opus-5-5",
+      agentVoiceModel: "claude-haiku-5-5",
+    });
   });
 
   it("accepts the pro plan and model overrides", () => {
-    const config = loadConfig({ ...base, COINGECKO_PLAN: "PRO", ANTHROPIC_API_KEY: "sk-test", CLAUDE_INTENT_MODEL: "claude-sonnet-5-5", CLAUDE_EXPLAIN_MODEL: "claude-opus-5-5" });
+    const config = loadConfig({
+      ...base,
+      COINGECKO_PLAN: "PRO",
+      ANTHROPIC_API_KEY: "sk-test",
+      CLAUDE_INTENT_MODEL: "claude-sonnet-5-5",
+      CLAUDE_EXPLAIN_MODEL: "claude-opus-5-5",
+      AGENT_MODEL: "claude-sonnet-5-5",
+      AGENT_VOICE_MODEL: " claude-sonnet-5-5 ",
+    });
     expect(config.coingecko.plan).toBe("pro");
-    expect(config.anthropic).toEqual({ apiKey: "sk-test", intentModel: "claude-sonnet-5-5", explainModel: "claude-opus-5-5" });
+    expect(config.anthropic).toEqual({
+      apiKey: "sk-test",
+      intentModel: "claude-sonnet-5-5",
+      explainModel: "claude-opus-5-5",
+      agentModel: "claude-sonnet-5-5",
+      agentVoiceModel: "claude-sonnet-5-5",
+    });
+    expect(describeConfig(config)).toMatchObject({ agentModel: "claude-sonnet-5-5", agentVoiceModel: "claude-sonnet-5-5" });
   });
 
   it("rejects an unknown plan and a missing bot token", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_EXPLAIN_MODEL, DEFAULT_INTENT_MODEL } from "./llm/client.js";
+import { DEFAULT_AGENT_MODEL, DEFAULT_AGENT_VOICE_MODEL, DEFAULT_EXPLAIN_MODEL, DEFAULT_INTENT_MODEL } from "./llm/client.js";
 
 /**
  * Environment configuration. Secrets are read here and passed on as values;
@@ -21,6 +21,8 @@ const EnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   CLAUDE_INTENT_MODEL: z.string().optional(),
   CLAUDE_EXPLAIN_MODEL: z.string().optional(),
+  AGENT_MODEL: z.string().optional(),
+  AGENT_VOICE_MODEL: z.string().optional(),
   HELIUS_RPC_URL: z.string().optional(),
   LOG_LEVEL: z.string().optional(),
   PORT: z.string().optional(),
@@ -34,7 +36,15 @@ const EnvSchema = z.object({
 export interface AppConfig {
   coingecko: { apiKey: string | undefined; plan: "demo" | "pro" };
   telegram: { botToken: string };
-  anthropic: { apiKey: string | undefined; intentModel: string; explainModel: string };
+  anthropic: {
+    apiKey: string | undefined;
+    intentModel: string;
+    explainModel: string;
+    /** "Ask anything" agent in Telegram. */
+    agentModel: string;
+    /** The same agent on the Alexa voice path, where speed decides. */
+    agentVoiceModel: string;
+  };
   http: {
     /** Port for POST /alexa and GET /healthz. */
     port: number;
@@ -118,6 +128,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       apiKey: clean(raw.ANTHROPIC_API_KEY),
       intentModel: clean(raw.CLAUDE_INTENT_MODEL) ?? DEFAULT_INTENT_MODEL,
       explainModel: clean(raw.CLAUDE_EXPLAIN_MODEL) ?? DEFAULT_EXPLAIN_MODEL,
+      agentModel: clean(raw.AGENT_MODEL) ?? DEFAULT_AGENT_MODEL,
+      agentVoiceModel: clean(raw.AGENT_VOICE_MODEL) ?? DEFAULT_AGENT_VOICE_MODEL,
     },
     http: { port, publicBaseUrl },
     alexa: { skillId, verifySignature },
@@ -132,9 +144,11 @@ export function describeConfig(config: AppConfig): Record<string, unknown> {
   return {
     coingeckoPlan: config.coingecko.plan,
     coingeckoKey: config.coingecko.apiKey ? "set" : "MISSING",
-    anthropicKey: config.anthropic.apiKey ? "set" : "not set (regex intents + template explanations)",
+    anthropicKey: config.anthropic.apiKey ? "set" : "not set (regex intents + template explanations, no question answering)",
     intentModel: config.anthropic.intentModel,
     explainModel: config.anthropic.explainModel,
+    agentModel: config.anthropic.agentModel,
+    agentVoiceModel: config.anthropic.agentVoiceModel,
     port: config.http.port,
     alexaEndpoint: config.http.publicBaseUrl ? `${config.http.publicBaseUrl}/alexa` : "PUBLIC_BASE_URL not set",
     alexaSkillId: config.alexa.skillId ? "set" : "not set (requests for any skill are accepted)",
