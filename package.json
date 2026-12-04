@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "fixtures:record": "tsx scripts/record-fixtures.ts",
     "fixtures:record:pro": "tsx scripts/record-fixtures.ts pro",
-    "alexa:sync-tokens": "tsx scripts/sync-alexa-tokens.ts"
+    "alexa:sync-tokens": "tsx scripts/sync-alexa-tokens.ts --top=500"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
