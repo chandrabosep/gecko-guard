@@ -1,0 +1,387 @@
+import { InlineKeyboard } from "grammy";
+import { CoinGeckoError } from "../coingecko/client.js";
+import { TokenNotFoundError } from "../coingecko/tokenFacts.js";
+import { formatAge, formatChangePct, formatCount, formatSharePct, formatUsd, shortAddress } from "../format.js";
+import type { Intent } from "../llm/types.js";
+import type { Candidate } from "../resolve/rank.js";
+import type { ReasonLevel, RiskReason, Verdict } from "../risk/types.js";
+import { tokenLabel, type TokenCheck } from "../service.js";
+import type { TokenFacts, TriState } from "../types.js";
+import { callbackData } from "./callbacks.js";
+
+/**
+ * Message texts and keyboards. Pure functions: no Telegram calls here, so
+ * they can be unit-tested. All text is Telegram HTML; anything that came
+ * from an API or the user goes through `esc`.
+ */
+
+export interface OutMessage {
+  text: string;
+  keyboard?: InlineKeyboard;
+}
+
+/**
+ * Attribution, per https://brand.coingecko.com/resources/attribution-guide:
+ * "Powered by CoinGecko API" linked to the API page covers both CoinGecko and
+ * on-chain (GeckoTerminal) data. Shown under every message that carries data.
+ */
+export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/";
+export const ATTRIBUTION_HTML = `Data: Powered by <a href="${COINGECKO_API_URL}">CoinGecko API</a>`;
+export const RATING_NOTE = "Risk rating is Gecko Guard's own analysis, not financial advice.";
+export const DATA_FOOTER = `${ATTRIBUTION_HTML}\n${RATING_NOTE}`;
+
+export const TELEGRAM_MESSAGE_LIMIT = 4096;
+
+export function esc(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const VERDICT: Record<Verdict, { emoji: string; label: string }> = {
+  green: { emoji: "🟢", label: "Looks okay" },
+  yellow: { emoji: "🟡", label: "Be careful" },
+  red: { emoji: "🔴", label: "High risk" },
+};
+
+export function verdictEmoji(verdict: Verdict): string {
+  return VERDICT[verdict].emoji;
+}
+
+// ------------------------------------------------------------ static texts
+
+const EXAMPLES = [
+  "<code>BONK</code>",
+  "<code>is WIF safe?</code>",
+  "<code>/check PEPE</code>",
+  "or paste a token's contract address",
+].join("\n• ");
+
+export function startMessage(firstName?: string): OutMessage {
+  const hello = firstName ? `Hi ${esc(firstName)}! ` : "Hi! ";
+  return {
+    text:
+      `${hello}I'm <b>Gecko Guard</b> 🦎\n\n` +
+      "Tell me the name of any Solana token and I'll explain in plain English how risky it looks, " +
+      "with a simple 🟢 🟡 🔴 rating.\n\n" +
+      `Try one of these:\n• ${EXAMPLES}\n\n` +
+      "Lots of tokens share the same name. When that happens I show you the most established one first " +
+      "and list the look-alikes, each with its contract address.\n\n" +
+      "I only look things up. I can't move your money. Send /help for more.",
+  };
+}
+
+export function helpMessage(): OutMessage {
+  return {
+    text:
+      "<b>How to use Gecko Guard</b>\n\n" +
+      `Send a token name, ticker or contract address:\n• ${EXAMPLES}\n\n` +
+      "<b>What the colours mean</b>\n" +
+      "🟢 Looks okay: no major warning signs in the data I checked\n" +
+      "🟡 Be careful: some warning signs, or I couldn't check enough\n" +
+      "🔴 High risk: serious warning signs\n\n" +
+      "<b>What I check</b>\n" +
+      "How much money is available to trade it, how many people hold it, whether a few wallets own most of it, " +
+      "how long it has been trading, whether its creator can create more or freeze yours, recent buying and " +
+      "selling, and whether CoinGecko lists it.\n\n" +
+      "<b>Commands</b>\n/check &lt;token&gt;  check a token\n/help  this message\n\n" +
+      "Buying, selling and your portfolio arrive in the next phase.\n\n" +
+      "A green rating is not a promise. Any token can lose value.",
+  };
+}
+
+export function askForTokenMessage(): OutMessage {
+  return { text: `Which token? Send a name, ticker or contract address, for example:\n• ${EXAMPLES}` };
+}
+
+export function unknownIntentMessage(): OutMessage {
+  return {
+    text: `I'm not sure what you mean. I can check Solana tokens for you. Try:\n• ${EXAMPLES}`,
+  };
+}
+
+export function notFoundMessage(query: string, otherChainCount: number): OutMessage {
+  const elsewhere =
+    otherChainCount > 0
+      ? `\n\nCoinGecko lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with that ticker on other blockchains, but I only cover Solana.`
+      : "";
+  return {
+    text:
+      `I couldn't find a Solana token called "${esc(query)}".${elsewhere}\n\n` +
+      "Check the spelling, or paste the token's contract address if you have it.\n\n" +
+      ATTRIBUTION_HTML,
+  };
+}
+
+export function comingSoonMessage(intent: Intent): OutMessage {
+  const what =
+    intent.type === "portfolio"
+      ? "Showing your portfolio"
+      : intent.type === "sell"
+        ? "Selling"
+        : intent.type === "buy"
+          ? "Buying"
+          : "Comparing tokens side by side";
+  const lines = [`${what} arrives in the next phase. Nothing was bought or sold.`];
+  const keyboard = new InlineKeyboard();
+  let buttons = 0;
+  for (const token of [intent.token, intent.otherToken]) {
+    if (!token) continue;
+    const data = callbackData.query(token.toLowerCase());
+    if (!data) continue;
+    keyboard.text(`Check ${truncate(token, 24)}`, data).row();
+    buttons++;
+  }
+  if (buttons > 0) lines.push("For now I can check how risky a token looks:");
+  return buttons > 0 ? { text: lines.join("\n\n"), keyboard } : { text: lines.join("\n\n") };
+}
+
+export const BUY_COMING_SOON = "Buying is coming soon. For now I only check tokens. Nothing was bought.";
+
+// ------------------------------------------------------------ verdict card
+
+function triText(state: TriState): string {
+  return state === "yes" ? "Yes ⚠️" : state === "no" ? "No ✅" : "Unknown";
+}
+
+function truncate(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1))}…`;
+}
+
+function priceLine(facts: TokenFacts): string {
+  if (facts.priceUsd === null) return "💵 Price: unknown";
+  const change = facts.priceChange24hPct === null ? "24h change unknown" : `${formatChangePct(facts.priceChange24hPct)} in 24h`;
+  return `💵 Price: ${formatUsd(facts.priceUsd)} (${change})`;
+}
+
+function ageLine(facts: TokenFacts): string {
+  const since = facts.oldestPoolCreatedAt ?? facts.launchpad?.completedAt ?? null;
+  if (since === null) return "🕒 Age: unknown";
+  return `🕒 Age: at least ${formatAge(since, new Date(facts.fetchedAt))} (oldest trading pool I can see)`;
+}
+
+function top10Line(facts: TokenFacts): string {
+  if (facts.top10HolderPct === null) return "🐳 Top 10 wallets hold: unknown";
+  const scope = facts.top10Source === "top_holders_ex_lp" ? " (trading pools excluded)" : " (incl. exchange and pool wallets)";
+  return `🐳 Top 10 wallets hold: ${formatSharePct(facts.top10HolderPct)}${scope}`;
+}
+
+function listingLine(facts: TokenFacts): string {
+  if (facts.coingeckoListed === null) return "🦎 Listed on CoinGecko: unknown";
+  if (!facts.coingeckoListed) return "🦎 Listed on CoinGecko: No";
+  const rank = facts.marketCapRank === null ? "" : ` (rank #${formatCount(facts.marketCapRank)})`;
+  return `🦎 Listed on CoinGecko: Yes ✅${rank}`;
+}
+
+export interface CardContext {
+  /** Normalized name/ticker the user typed; null when they sent an address. */
+  query: string | null;
+  alternativesCount: number;
+  otherChainCount: number;
+  notes: string[];
+}
+
+export function verdictCard(check: TokenCheck, context: CardContext): OutMessage {
+  const { facts, report, explanation } = check;
+  const v = VERDICT[report.verdict];
+  const lines: string[] = [
+    `${v.emoji} <b>${esc(tokenLabel(facts))}</b> · ${v.label}`,
+    `<i>${esc(report.headline)}</i>`,
+    "",
+    esc(explanation.text),
+    "",
+    priceLine(facts),
+    `💧 Liquidity (money available to trade): ${formatUsd(facts.liquidityUsd)}`,
+    `👥 Holders: ${formatCount(facts.holderCount)}`,
+    top10Line(facts),
+    ageLine(facts),
+    `🖨 Creator can make new tokens: ${triText(facts.mintAuthority)}`,
+    `🧊 Creator can freeze your tokens: ${triText(facts.freezeAuthority)}`,
+    listingLine(facts),
+  ];
+
+  if (context.query && context.alternativesCount > 0) {
+    const n = context.alternativesCount;
+    lines.push(
+      "",
+      `⚠️ ${formatCount(n)} other Solana ${n === 1 ? "token also uses" : "tokens also use"} the name "${esc(context.query)}". ` +
+        "I picked the most established one. Make sure the contract address below is the one you mean.",
+    );
+  }
+  if (context.query && context.otherChainCount > 0) {
+    const n = context.otherChainCount;
+    lines.push(
+      "",
+      `ℹ️ CoinGecko also lists ${formatCount(n)} ${n === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
+    );
+  }
+  for (const note of [...context.notes, ...facts.dataGaps]) lines.push("", `ℹ️ ${esc(note)}`);
+
+  lines.push("", "Contract address:", `<code>${esc(facts.mint)}</code>`, "", DATA_FOOTER);
+
+  const keyboard = new InlineKeyboard();
+  const more = callbackData.more(facts.mint);
+  if (more) keyboard.text("Explain more", more).row();
+  if (context.query && context.alternativesCount > 0) {
+    const alt = callbackData.alternatives(context.query);
+    if (alt) keyboard.text("Show other tokens with this name", alt).row();
+  }
+  const buy = callbackData.buy(facts.mint);
+  if (buy) keyboard.text("Buy (coming soon)", buy);
+
+  return { text: lines.join("\n"), keyboard };
+}
+
+// ------------------------------------------------------- alternatives list
+
+function candidateFlags(candidate: Candidate): string[] {
+  return candidate.risk.reasons
+    .filter((r) => r.level === "critical" || r.level === "danger")
+    .slice(0, 2)
+    .map((r) => r.short);
+}
+
+function candidateBlock(index: number, candidate: Candidate): string {
+  const { facts } = candidate;
+  const listed = facts.coingeckoListed ? "✅ listed on CoinGecko" : "not listed on CoinGecko";
+  const stats = [`💧 ${formatUsd(facts.liquidityUsd)} to trade`];
+  if (facts.holderCount !== null) stats.push(`👥 ${formatCount(facts.holderCount)} holders`);
+  const lines = [`<b>${index}. ${esc(tokenLabel(facts))}</b> · ${listed}`, stats.join(" · ")];
+  const flags = candidateFlags(candidate);
+  if (flags.length > 0) lines.push(`🚩 ${esc(flags.join("; "))}`);
+  lines.push(`<code>${esc(facts.mint)}</code>`);
+  return lines.join("\n");
+}
+
+export const MAX_CANDIDATES_SHOWN = 8;
+
+export function alternativesMessage(query: string, candidates: Candidate[], otherChainCount: number): OutMessage {
+  const shown = candidates.slice(0, MAX_CANDIDATES_SHOWN);
+  const hidden = candidates.length - shown.length;
+  const lines: string[] = [
+    `<b>Solana tokens called "${esc(query)}"</b>`,
+    "Most established first. Anyone can create a token with any name, so the contract address is what tells them apart.",
+    "",
+    shown.map((c, i) => candidateBlock(i + 1, c)).join("\n\n"),
+  ];
+  if (hidden > 0) {
+    lines.push(
+      "",
+      `…and ${formatCount(hidden)} more ${hidden === 1 ? "token" : "tokens"} with this name that ranked lower (less trading money, fewer holders or less activity). ` +
+        "If someone sent you a different address, paste it here and I'll check it.",
+    );
+  }
+  if (otherChainCount > 0) {
+    lines.push(
+      "",
+      `ℹ️ CoinGecko also lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
+    );
+  }
+  lines.push("", "Tap one for a full check.", "", "The order is Gecko Guard's own ranking.", DATA_FOOTER);
+
+  const keyboard = new InlineKeyboard();
+  shown.forEach((c, i) => {
+    const data = callbackData.check(c.facts.mint);
+    if (data) keyboard.text(`${i + 1}. ${truncate(c.facts.name ?? c.facts.symbol ?? "Token", 20)} · ${shortAddress(c.facts.mint)}`, data).row();
+  });
+  return { text: lines.join("\n"), keyboard };
+}
+
+// ------------------------------------------------------------ explain more
+
+const GROUPS: Array<{ title: string; levels: ReasonLevel[] }> = [
+  { title: "🚩 Warning signs", levels: ["critical", "danger"] },
+  { title: "⚠️ Be careful", levels: ["caution"] },
+  { title: "❓ Could not check", levels: ["unknown"] },
+  { title: "✅ Good signs", levels: ["good"] },
+  { title: "ℹ️ Also worth knowing", levels: ["info"] },
+];
+
+function reasonLine(r: RiskReason): string {
+  return `• ${esc(r.text)} <i>[${esc(r.field)}]</i>`;
+}
+
+/** Every check with its source field. Split into chunks that fit a Telegram message. */
+export function detailsMessages(check: Pick<TokenCheck, "facts" | "report">): string[] {
+  const { facts, report } = check;
+  const v = VERDICT[report.verdict];
+  const blocks: string[] = [
+    `${v.emoji} <b>${esc(tokenLabel(facts))}</b> · full check\n` +
+      `Gecko Guard risk score: ${report.score} out of 100 (higher means riskier).\n` +
+      "<i>The text in [brackets] is the CoinGecko API field each line is based on.</i>",
+  ];
+  for (const group of GROUPS) {
+    const items = report.reasons.filter((r) => group.levels.includes(r.level));
+    if (items.length === 0) continue;
+    blocks.push(`<b>${group.title}</b>\n${items.map(reasonLine).join("\n")}`);
+  }
+  if (facts.description) {
+    blocks.push(`<b>About this token (from CoinGecko)</b>\n${esc(truncate(facts.description, 500))}`);
+  }
+  if (facts.dataGaps.length > 0) {
+    blocks.push(`<b>Data I couldn't load</b>\n${facts.dataGaps.map((g) => `• ${esc(g)}`).join("\n")}`);
+  }
+  blocks.push(`Contract address:\n<code>${esc(facts.mint)}</code>`);
+  blocks.push(DATA_FOOTER);
+  return chunkBlocks(blocks, 3800);
+}
+
+/** Joins blocks with blank lines into as few messages as possible, never splitting a block's HTML tags. */
+export function chunkBlocks(blocks: string[], limit: number): string[] {
+  const chunks: string[] = [];
+  let current = "";
+  for (const block of blocks.flatMap((b) => splitBlock(b, limit))) {
+    if (current !== "" && current.length + 2 + block.length > limit) {
+      chunks.push(current);
+      current = block;
+    } else {
+      current = current === "" ? block : `${current}\n\n${block}`;
+    }
+  }
+  if (current !== "") chunks.push(current);
+  return chunks;
+}
+
+/** A single oversized block is split on line boundaries (each line is self-contained HTML). */
+function splitBlock(block: string, limit: number): string[] {
+  if (block.length <= limit) return [block];
+  const parts: string[] = [];
+  let current = "";
+  for (const line of block.split("\n")) {
+    const piece = line.length > limit ? `${esc(line.replace(/<[^>]*>/g, "").slice(0, limit - 1))}…` : line;
+    if (current !== "" && current.length + 1 + piece.length > limit) {
+      parts.push(current);
+      current = piece;
+    } else {
+      current = current === "" ? piece : `${current}\n${piece}`;
+    }
+  }
+  if (current !== "") parts.push(current);
+  return parts;
+}
+
+// ------------------------------------------------------------------ errors
+
+/** Honest, non-technical error text. Never invents data to fill the gap. */
+export function errorMessage(err: unknown): string {
+  if (err instanceof TokenNotFoundError) {
+    return (
+      "I couldn't find any trading data for that address on Solana.\n\n" +
+      "Check that you copied the whole address. If the token is brand new, or isn't on Solana, I can't rate it."
+    );
+  }
+  if (err instanceof CoinGeckoError) {
+    switch (err.kind) {
+      case "auth":
+      case "plan":
+        return "I can't reach my data source right now because of a setup problem on my side (CoinGecko API key). Nothing is wrong with your request.";
+      case "rate_limit":
+        return "I'm getting a lot of requests right now. Please try again in a minute.";
+      case "timeout":
+      case "network":
+      case "server":
+        return "My data source isn't answering right now. Please try again in a moment.";
+      default:
+        return "I couldn't get data for that. Please check the name or address and try again.";
+    }
+  }
+  return "Something went wrong on my side. Please try again.";
+}
