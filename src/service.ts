@@ -12,8 +12,8 @@ import type { RiskReport } from "./risk/types.js";
 import type { TokenFacts } from "./types.js";
 
 /**
- * Front-end independent core: Telegram calls this today, the Alexa skill will
- * call the same methods later.
+ * Front-end independent core. The Telegram bot and the Alexa skill both call
+ * these methods.
  */
 
 export interface TokenCheck {
@@ -32,6 +32,26 @@ export type CheckResult =
       query: string | null;
       /** Other Solana tokens using the same name, most established first. */
       alternatives: Candidate[];
+      otherChainCount: number;
+      notes: string[];
+    };
+
+export interface Assessed {
+  facts: TokenFacts;
+  report: RiskReport;
+}
+
+/** `check` without the explanation step. */
+export type LookupResult =
+  | { kind: "empty" }
+  | { kind: "not_found"; query: string; otherChainCount: number; notes: string[] }
+  | {
+      kind: "assessed";
+      assessed: Assessed;
+      /** Set when the user gave a name/ticker instead of an address. */
+      query: string | null;
+      /** Every Solana token using that name, most established first (the assessed one is first). Empty for an address. */
+      ranked: Candidate[];
       otherChainCount: number;
       notes: string[];
     };
@@ -73,14 +93,14 @@ export class GeckoGuard {
   }
 
   /** Facts and deterministic verdict for a mint. No LLM call. */
-  async assess(mint: string): Promise<{ facts: TokenFacts; report: RiskReport }> {
+  async assess(mint: string): Promise<Assessed> {
     const facts = await fetchTokenFacts(this.deps.client, mint, this.deps.now);
     return { facts, report: assessRisk(facts) };
   }
 
-  /** Full check of one mint: facts, verdict, and the friendly explanation. */
-  async checkMint(mint: string): Promise<TokenCheck> {
-    const { facts, report } = await this.assess(mint);
+  /** Adds the friendly explanation (Claude when configured, template otherwise) to an assessment. */
+  async explain(assessed: Assessed): Promise<TokenCheck> {
+    const { facts, report } = assessed;
     const explanation = await explainReport(
       { tokenLabel: tokenLabel(facts), report },
       {
@@ -92,8 +112,17 @@ export class GeckoGuard {
     return { facts, report, explanation };
   }
 
-  /** Name, ticker or mint address -> report on the most likely token, plus the alternatives. */
-  async check(input: string): Promise<CheckResult> {
+  /** Full check of one mint: facts, verdict, and the friendly explanation. */
+  async checkMint(mint: string): Promise<TokenCheck> {
+    return this.explain(await this.assess(mint));
+  }
+
+  /**
+   * Name, ticker or mint address -> facts and deterministic verdict for the most
+   * likely token, plus everything else that shares the name. No LLM call, so this
+   * is the part the voice front-end waits for.
+   */
+  async lookup(input: string): Promise<LookupResult> {
     const resolution = await this.resolve(input);
     switch (resolution.kind) {
       case "empty":
@@ -101,16 +130,30 @@ export class GeckoGuard {
       case "not_found":
         return resolution;
       case "mint":
-        return { kind: "report", check: await this.checkMint(resolution.mint), query: null, alternatives: [], otherChainCount: 0, notes: [] };
+        return { kind: "assessed", assessed: await this.assess(resolution.mint), query: null, ranked: [], otherChainCount: 0, notes: [] };
       case "candidates":
         return {
-          kind: "report",
-          check: await this.checkMint(resolution.top.facts.mint),
+          kind: "assessed",
+          assessed: await this.assess(resolution.top.facts.mint),
           query: resolution.query,
-          alternatives: resolution.alternatives,
+          ranked: [resolution.top, ...resolution.alternatives],
           otherChainCount: resolution.otherChainCount,
           notes: resolution.notes,
         };
     }
+  }
+
+  /** Name, ticker or mint address -> report on the most likely token, plus the alternatives. */
+  async check(input: string): Promise<CheckResult> {
+    const found = await this.lookup(input);
+    if (found.kind !== "assessed") return found;
+    return {
+      kind: "report",
+      check: await this.explain(found.assessed),
+      query: found.query,
+      alternatives: found.ranked.slice(1),
+      otherChainCount: found.otherChainCount,
+      notes: found.notes,
+    };
   }
 }
