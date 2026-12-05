@@ -1,0 +1,80 @@
+{
+  "swapType": "aggregator",
+  "router": "metis",
+  "guaranteedPrice": false,
+  "requestId": "01a247de-2e6f-75ae-bf26-1e9b3ff41a6e",
+  "inputMint": "So11111111111111111111111111111111111111112",
+  "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "inAmount": "10000000",
+  "outAmount": "32578680147",
+  "otherAmountThreshold": "32415786746",
+  "swapMode": "ExactIn",
+  "slippageBps": 50,
+  "priceImpactPct": "0.003951675599404572",
+  "routePlan": [
+    {
+      "percent": 52.38,
+      "bps": 5238,
+      "usdValue": 0.29523054007884764,
+      "swapInfo": {
+        "ammKey": "DvWpLaNUPqoCGn4foM6hekAPKqMtADJJbJWhwuMiT6vK",
+        "label": "Meteora",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+        "inAmount": "5237758",
+        "outAmount": "3943250"
+      }
+    },
+    {
+      "percent": 100,
+      "bps": 10000,
+      "usdValue": 0.29523054007884764,
+      "swapInfo": {
+        "ammKey": "HxhY3cDvaHDnsv7JhdeVPNYPjDSeTcKhnpLuZyfPXYwc",
+        "label": "Bonkswap",
+        "inputMint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+        "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "inAmount": "3943250",
+        "outAmount": "17080654386"
+      }
+    },
+    {
+      "percent": 47.62,
+      "bps": 4762,
+      "usdValue": 0.26840164792964344,
+      "swapInfo": {
+        "ammKey": "6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp",
+        "label": "Meteora DLMM",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "inAmount": "4762242",
+        "outAmount": "15530637053"
+      }
+    }
+  ],
+  "feeMint": "So11111111111111111111111111111111111111112",
+  "feeBps": 10,
+  "platformFee": {
+    "feeBps": 10,
+    "feeMint": "So11111111111111111111111111111111111111112"
+  },
+  "taker": "GeckoGuard111111111111111111111111111111111",
+  "gasless": true,
+  "jitOptimized": false,
+  "signatureFeeLamports": 0,
+  "signatureFeePayer": null,
+  "prioritizationFeeLamports": 0,
+  "prioritizationFeePayer": null,
+  "rentFeeLamports": 0,
+  "rentFeePayer": null,
+  "transaction": "",
+  "errorCode": 1,
+  "errorMessage": "Insufficient funds",
+  "inUsdValue": 0.563632188008491,
+  "outUsdValue": 0.5658594795728832,
+  "swapUsdValue": 0.563632188008491,
+  "priceImpact": 0.3951675599404572,
+  "mode": "ultra",
+  "error": "Insufficient funds",
+  "totalTime": 33
+}

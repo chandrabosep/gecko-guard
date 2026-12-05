@@ -1,0 +1,92 @@
+{
+  "swapType": "aggregator",
+  "inAmount": "10000000",
+  "outAmount": "32579897523",
+  "otherAmountThreshold": "32416998035",
+  "swapMode": "ExactIn",
+  "slippageBps": 50,
+  "priceImpactPct": "0.0008826387209818426",
+  "routePlan": [
+    {
+      "percent": 32.48,
+      "bps": 3248,
+      "usdValue": 0.18313916110870165,
+      "swapInfo": {
+        "ammKey": "7eexH14UjhNxJe6zTT3f1Vb1E8iACsBMVaWheDEmxdT2",
+        "label": "Meteora DLMM",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "inAmount": "3247561",
+        "outAmount": "10591215888"
+      }
+    },
+    {
+      "percent": 19.99,
+      "bps": 1999,
+      "usdValue": 0.11271403419220892,
+      "swapInfo": {
+        "ammKey": "STK75uPSyBnEhGTTzb1nwmP3n427XoXmfRhXxxhyady",
+        "label": "Saber",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+        "inAmount": "1999397",
+        "outAmount": "1505226"
+      }
+    },
+    {
+      "percent": 100,
+      "bps": 10000,
+      "usdValue": 0.11271403419220892,
+      "swapInfo": {
+        "ammKey": "HxhY3cDvaHDnsv7JhdeVPNYPjDSeTcKhnpLuZyfPXYwc",
+        "label": "Bonkswap",
+        "inputMint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+        "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "inAmount": "1505226",
+        "outAmount": "6520659236"
+      }
+    },
+    {
+      "percent": 47.53,
+      "bps": 4753,
+      "usdValue": 0.2679989017086388,
+      "swapInfo": {
+        "ammKey": "6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp",
+        "label": "Meteora DLMM",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "inAmount": "4753042",
+        "outAmount": "15500634909"
+      }
+    }
+  ],
+  "feeMint": "So11111111111111111111111111111111111111112",
+  "feeBps": 10,
+  "platformFee": {
+    "feeBps": 10,
+    "feeMint": "So11111111111111111111111111111111111111112"
+  },
+  "taker": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  "gasless": false,
+  "jitOptimized": false,
+  "signatureFeeLamports": 5000,
+  "signatureFeePayer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  "prioritizationFeeLamports": 1706,
+  "prioritizationFeePayer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  "rentFeeLamports": 0,
+  "rentFeePayer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  "transaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAEDn6MCIdgv94d3c8ywX8gm4JC7lKq8TH6zYjQ6ixtCwbyEHfyC4mLkz00SIorrC46nAJH8eagDrNjMfPr8tlJ0F9F494g8LS7heptPyCkhKXgsvtOVdYyIiDhu2m7yHjKZExJb0YwnZbpGtzPAAygkS68EcJPz5sGK3SqosOgroxrbQ/ffN89KMzS1moKr3xD+eaLjFLD93Uu7/6fCChoRW+CjNF1l3OtwB2URbig2J3XIhjm3QYTHluwUujqm5sXU49hLZE9yCkbS0q2gLtCYnKmF5Lc1ASSR1Zt5NHTEBviuWAHLiOc/Mv6GlQhe1gJ8rzDMqpkOvkPdMc4HC2VIpvN1BLXcjubXtm3l+7BzODotJdz15+MSf/OwcuSLxV/We3IBCEdCwpTcIRyD2QN3lu2TBCVCuHMuSkZUAaJ8vGSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAAR51VvyMcBu7nTFbs5oFQf9sbLeo/SOUQKxzaJWvBOPBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKnoGvXHBiv+eM1h3Cnvl9KlTqlzpWi799W7Hx1bd7TzOgYLAAUC2ucDAAsACQMHGgAAAAAAAAoCAAQMAgAAAICWmAAAAAAADQEEAREMUg8ABA4JAicuDQ0lDA4vHiEdIA4JLicbLw8NDS0vHxocDDENMjAPDiMDIgcrKBkuKhgXCQMPFRQWKQoNJCwvEQUTEg4JLicQLw8NDS0vAQgGDCY40ZhTk3z+2OkLgJaYAAAAAACzyOmVBwAAADIACgAAAAQAAAAmsAwABADPBwACFwAQJwIEJpESAAQNAwQAAAEJBSm/lQcqT78E33F1k+c4vMwhJygVwkcagNn59VWw1IQlAiMOBBYAARcvZz75vKvKwMeSxH+EnjqSKpzyF74ZujAHHq5XsJlbIwTg29ncAGSQSqnWaO7kcXJqL0eGnxvKU6LyDp6p65i41oCWq5VEBq6kpaqnqAWrqa3d3JM8Q5UHaKPLS5eBDqqXLPuUSrl8gzHv/X9pWVlM64mnCJGalZ2SnpOWA5iZlM0GB4k074aeoU4PZVq+MWo8TIg1aAI3gdQLJIhHkp6pAg0OAwoLEQ==",
+  "lastValidBlockHeight": "455919685",
+  "inputMint": "So11111111111111111111111111111111111111112",
+  "outputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "router": "metis",
+  "guaranteedPrice": false,
+  "requestId": "01a247de-18a4-7549-9f64-a91ceaf709cc",
+  "inUsdValue": 0.5638520970095494,
+  "outUsdValue": 0.5643497747032769,
+  "swapUsdValue": 0.5638520970095494,
+  "priceImpact": 0.08826387209818426,
+  "mode": "ultra",
+  "transactionVersion": 0,
+  "totalTime": 231
+}

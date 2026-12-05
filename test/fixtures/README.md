@@ -31,3 +31,15 @@ Bodies are stored as received and nothing is written by hand. Expect to update t
 ## `top_holders_sample.json`
 
 `top_holders_sample.json` is the exception to "recorded": it was written before a key was available and contains only the two rows quoted in `docs/research/coingecko.md`. It is used to test the liquidity-pool filter and nothing else. Real top-holder responses are in `http-pro/`.
+
+## `solana/`
+
+Recorded live on 5 Dec 2026 and stored as received, for the wallet, portfolio and trading tests:
+
+- `jupiter-order-sol-bonk.json`: Jupiter `GET /swap/v2/order` for 0.01 SOL to BONK with a taker, so it includes the unsigned transaction. The taker is a large public exchange wallet; the transaction is unsigned and long expired.
+- `jupiter-quote-sol-bonk.json`: the same request without a taker (a quote, no transaction).
+- `jupiter-order-insufficient-funds.json`: the same request for an empty wallet (`errorCode: 1`, no transaction).
+- `coingecko-simple-price.json`: `GET /simple/price?ids=solana,usd-coin&vs_currencies=inr,usd`.
+- `coingecko-wallet-balances.json`: `GET /onchain/wallets/{address}/balances?networks=solana` (Analyst plan) for the same public wallet, with the `balances` list cut from 50 rows to 8.
+
+The trade tests do not replay these through HTTP: Jupiter, the RPC node and CoinGecko are stand-ins there, and the wallets are Ed25519 keypairs generated for each test run (`test/helpers/solana.ts`). No real key is in this repository.
