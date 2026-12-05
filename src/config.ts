@@ -24,6 +24,12 @@ const EnvSchema = z.object({
   AGENT_MODEL: z.string().optional(),
   AGENT_VOICE_MODEL: z.string().optional(),
   HELIUS_RPC_URL: z.string().optional(),
+  SOLANA_RPC_URL: z.string().optional(),
+  JUPITER_API_KEY: z.string().optional(),
+  MAX_TRADE_USD: z.string().optional(),
+  MAX_SLIPPAGE_BPS: z.string().optional(),
+  MAX_PRICE_IMPACT_PCT: z.string().optional(),
+  WALLET_PAGES_CSP: z.string().optional(),
   LOG_LEVEL: z.string().optional(),
   PORT: z.string().optional(),
   PUBLIC_BASE_URL: z.string().optional(),
@@ -60,18 +66,65 @@ export interface AppConfig {
     /** Send today's trending tokens to Alexa as dynamic entities at the start of a session. */
     dynamicEntities: boolean;
   };
-  /** Folder for the small files the app keeps (Alexa-to-Telegram links). */
+  /** Folder for the small files the app keeps (Alexa-to-Telegram links, wallet addresses). */
   dataDir: string;
-  /** Not used yet. */
+  solana: {
+    /**
+     * JSON-RPC endpoint for balances and the send fallback. Undefined means the
+     * public mainnet endpoint. May contain a provider key, so it is never logged.
+     */
+    rpcUrl: string | undefined;
+  };
+  jupiter: {
+    /** Optional. Without it Jupiter allows one quote every two seconds. */
+    apiKey: string | undefined;
+  };
+  trading: {
+    /** Largest single trade, in US dollars. */
+    maxTradeUsd: number;
+    /** Largest slippage a swap may be built with, in basis points (100 = 1%). */
+    maxSlippageBps: number;
+    /** A quote that moves the price by more than this many percent is refused. */
+    maxPriceImpactPct: number;
+    /** Content-Security-Policy on the wallet pages. On unless a wallet browser needs diagnosing. */
+    strictCsp: boolean;
+  };
+  /** Older name for SOLANA_RPC_URL, still read. */
   heliusRpcUrl: string | undefined;
   logLevel: "debug" | "info" | "warn" | "error";
 }
 
 export const DEFAULT_PORT = 3000;
 export const DEFAULT_DATA_DIR = "./data";
+export const DEFAULT_MAX_TRADE_USD = 50;
+export const DEFAULT_MAX_SLIPPAGE_BPS = 300;
+export const DEFAULT_MAX_PRICE_IMPACT_PCT = 3;
 
 export class ConfigError extends Error {
   override readonly name = "ConfigError";
+}
+
+/** A positive number from the environment, inside a range that makes sense for the setting. */
+function numberSetting(name: string, raw: string | undefined, fallback: number, min: number, max: number): number {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min || value > max) {
+    throw new ConfigError(`${name} must be a number between ${min} and ${max} (got "${raw}").`);
+  }
+  return value;
+}
+
+function rpcUrlSetting(name: string, raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    // The value may hold a provider key, so it is not echoed.
+    throw new ConfigError(`${name} must be a full URL such as https://mainnet.helius-rpc.com/?api-key=…`);
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new ConfigError(`${name} must start with https://`);
+  return raw;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
@@ -126,6 +179,19 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new ConfigError(`ALEXA_DYNAMIC_ENTITIES must be "true" or "false" (got "${dynamicRaw}").`);
   }
 
+  const heliusRpcUrl = rpcUrlSetting("HELIUS_RPC_URL", clean(raw.HELIUS_RPC_URL));
+  const rpcUrl = rpcUrlSetting("SOLANA_RPC_URL", clean(raw.SOLANA_RPC_URL)) ?? heliusRpcUrl;
+
+  // Real money moves under these, so a typo is an error, never a silent default.
+  const maxTradeUsd = numberSetting("MAX_TRADE_USD", clean(raw.MAX_TRADE_USD), DEFAULT_MAX_TRADE_USD, 0.01, 100_000);
+  const maxSlippageBps = numberSetting("MAX_SLIPPAGE_BPS", clean(raw.MAX_SLIPPAGE_BPS), DEFAULT_MAX_SLIPPAGE_BPS, 1, 5_000);
+  const maxPriceImpactPct = numberSetting("MAX_PRICE_IMPACT_PCT", clean(raw.MAX_PRICE_IMPACT_PCT), DEFAULT_MAX_PRICE_IMPACT_PCT, 0.01, 50);
+
+  const cspRaw = (clean(raw.WALLET_PAGES_CSP) ?? "true").toLowerCase();
+  if (cspRaw !== "true" && cspRaw !== "false") {
+    throw new ConfigError(`WALLET_PAGES_CSP must be "true" or "false" (got "${cspRaw}").`);
+  }
+
   const logLevelRaw = (clean(raw.LOG_LEVEL) ?? "info").toLowerCase();
   const logLevel = (["debug", "info", "warn", "error"] as const).find((l) => l === logLevelRaw) ?? "info";
 
@@ -142,7 +208,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     http: { port, publicBaseUrl },
     alexa: { skillId, verifySignature, dynamicEntities: dynamicRaw === "true" },
     dataDir: clean(raw.DATA_DIR) ?? DEFAULT_DATA_DIR,
-    heliusRpcUrl: clean(raw.HELIUS_RPC_URL),
+    solana: { rpcUrl },
+    jupiter: { apiKey: clean(raw.JUPITER_API_KEY) },
+    trading: { maxTradeUsd, maxSlippageBps, maxPriceImpactPct, strictCsp: cspRaw === "true" },
+    heliusRpcUrl,
     logLevel,
   };
 }
@@ -163,5 +232,12 @@ export function describeConfig(config: AppConfig): Record<string, unknown> {
     alexaVerifySignature: config.alexa.verifySignature,
     alexaDynamicEntities: config.alexa.dynamicEntities,
     dataDir: config.dataDir,
+    walletPages: config.http.publicBaseUrl ? `${config.http.publicBaseUrl}/w` : "PUBLIC_BASE_URL not set (wallet connect and trading are off; watch-only /wallet <address> still works)",
+    solanaRpc: config.solana.rpcUrl ? "custom (set)" : "public mainnet endpoint (rate-limited; set SOLANA_RPC_URL)",
+    jupiterKey: config.jupiter.apiKey ? "set" : "not set (one quote every two seconds)",
+    maxTradeUsd: config.trading.maxTradeUsd,
+    maxSlippageBps: config.trading.maxSlippageBps,
+    maxPriceImpactPct: config.trading.maxPriceImpactPct,
+    walletPagesCsp: config.trading.strictCsp,
   };
 }

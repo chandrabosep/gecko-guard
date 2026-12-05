@@ -14,7 +14,10 @@ const IntentSchema = z.object({
   token: z.string().nullable().describe("Ticker, name or contract address exactly as the user wrote it, e.g. BONK. null if none."),
   other_token: z.string().nullable().describe("Second token when the user compares two. Otherwise null."),
   amount: z.number().nullable().describe("Amount the user gave, as a number. 'half' is 50 with currency PERCENT. null if none."),
-  currency: z.enum(CURRENCIES).nullable().describe("Unit of the amount. TOKEN means units of the token itself."),
+  currency: z
+    .enum(CURRENCIES)
+    .nullable()
+    .describe("Unit of the amount: USD dollars, INR rupees, EUR euros, GBP pounds, SOL, USDC, PERCENT of a holding, or TOKEN for units of the token itself."),
 });
 
 const SYSTEM = `You classify one message sent to a Solana token-safety assistant for beginners.

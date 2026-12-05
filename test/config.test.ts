@@ -95,6 +95,58 @@ describe("config", () => {
     expect(() => loadConfig({ ...base, ALEXA_DYNAMIC_ENTITIES: "off" })).toThrow(/ALEXA_DYNAMIC_ENTITIES/);
   });
 
+  it("trading limits default to a small trade, and take their values from the environment", () => {
+    const defaults = loadConfig(base);
+    expect(defaults.trading).toEqual({ maxTradeUsd: 50, maxSlippageBps: 300, maxPriceImpactPct: 3, strictCsp: true });
+    expect(defaults.solana.rpcUrl).toBeUndefined();
+    expect(defaults.jupiter.apiKey).toBeUndefined();
+
+    const set = loadConfig({ ...base, MAX_TRADE_USD: "5", MAX_SLIPPAGE_BPS: "100", MAX_PRICE_IMPACT_PCT: "1.5", JUPITER_API_KEY: "jup_abc", WALLET_PAGES_CSP: "false" });
+    expect(set.trading).toEqual({ maxTradeUsd: 5, maxSlippageBps: 100, maxPriceImpactPct: 1.5, strictCsp: false });
+    expect(set.jupiter.apiKey).toBe("jup_abc");
+    expect(describeConfig(set)).toMatchObject({ maxTradeUsd: 5, maxSlippageBps: 100, maxPriceImpactPct: 1.5, jupiterKey: "set" });
+  });
+
+  it("a typo in a trading limit stops the app instead of falling back to a default", () => {
+    expect(() => loadConfig({ ...base, MAX_TRADE_USD: "fifty" })).toThrow(/MAX_TRADE_USD/);
+    expect(() => loadConfig({ ...base, MAX_TRADE_USD: "0" })).toThrow(/MAX_TRADE_USD/);
+    expect(() => loadConfig({ ...base, MAX_TRADE_USD: "-10" })).toThrow(/MAX_TRADE_USD/);
+    expect(() => loadConfig({ ...base, MAX_SLIPPAGE_BPS: "50%" })).toThrow(/MAX_SLIPPAGE_BPS/);
+    expect(() => loadConfig({ ...base, MAX_SLIPPAGE_BPS: "9000" })).toThrow(/MAX_SLIPPAGE_BPS/);
+    expect(() => loadConfig({ ...base, MAX_PRICE_IMPACT_PCT: "100" })).toThrow(/MAX_PRICE_IMPACT_PCT/);
+    expect(() => loadConfig({ ...base, WALLET_PAGES_CSP: "off" })).toThrow(/WALLET_PAGES_CSP/);
+    // Empty means "not set".
+    expect(loadConfig({ ...base, MAX_TRADE_USD: "" }).trading.maxTradeUsd).toBe(50);
+  });
+
+  it("takes the RPC address from SOLANA_RPC_URL (or the older HELIUS_RPC_URL) and never shows it", () => {
+    const helius = "https://mainnet.helius-rpc.com/?api-key=SECRET-RPC-KEY";
+    expect(loadConfig({ ...base, SOLANA_RPC_URL: helius }).solana.rpcUrl).toBe(helius);
+    expect(loadConfig({ ...base, HELIUS_RPC_URL: helius }).solana.rpcUrl).toBe(helius);
+    expect(loadConfig({ ...base, SOLANA_RPC_URL: "https://rpc.example", HELIUS_RPC_URL: helius }).solana.rpcUrl).toBe("https://rpc.example");
+    const summary = JSON.stringify(describeConfig(loadConfig({ ...base, SOLANA_RPC_URL: helius, JUPITER_API_KEY: "jup_SECRET" })));
+    expect(summary).not.toContain("SECRET-RPC-KEY");
+    expect(summary).not.toContain("helius");
+    expect(summary).not.toContain("jup_SECRET");
+    expect(summary).toContain("custom (set)");
+    // A malformed value is rejected without being echoed back.
+    const err = (() => {
+      try {
+        loadConfig({ ...base, SOLANA_RPC_URL: "SECRET-RPC-KEY not a url" });
+      } catch (e) {
+        return e as Error;
+      }
+      return null;
+    })();
+    expect(err).toBeInstanceOf(ConfigError);
+    expect(err?.message).not.toContain("SECRET-RPC-KEY");
+  });
+
+  it("says in the summary whether wallets can be connected", () => {
+    expect(String(describeConfig(loadConfig(base))["walletPages"])).toContain("PUBLIC_BASE_URL not set");
+    expect(describeConfig(loadConfig({ ...base, PUBLIC_BASE_URL: "https://abc.ngrok-free.app" }))["walletPages"]).toBe("https://abc.ngrok-free.app/w");
+  });
+
   it("never includes secret values in the loggable summary", () => {
     const summary = JSON.stringify(describeConfig(loadConfig({ ...base, ANTHROPIC_API_KEY: "sk-secret-value" })));
     expect(summary).not.toContain("CG-key");
