@@ -278,3 +278,42 @@ export interface RawMarketCoin {
   price_change_percentage_7d_in_currency?: number | null;
   last_updated?: string | null;
 }
+
+/**
+ * GET /simple/price?ids=…&vs_currencies=… : `{ "solana": { "usd": 55.82, "inr": 5190.04, "last_updated_at": 1796500414 } }`.
+ * Used to turn rupees or dollars into SOL or USDC.
+ */
+export type RawSimplePrice = Record<string, Partial<Record<string, number | null>> | undefined>;
+
+/** One holding in GET /onchain/wallets/{address}/balances. Numbers arrive as strings. */
+export interface RawWalletBalance {
+  network?: string | null;
+  /** Mint address. Native SOL is listed under 11111111111111111111111111111111. */
+  address?: string | null;
+  token_type?: string | null;
+  name?: string | null;
+  symbol?: string | null;
+  decimals?: number | null;
+  coingecko_coin_id?: string | null;
+  balance_raw?: NumLike;
+  balance?: NumLike;
+  price_usd?: NumLike;
+  /** Null when the token could not be valued. */
+  value_usd?: NumLike;
+  h24_price_change_percentage?: NumLike;
+  total_reserve_in_usd?: NumLike;
+}
+
+/** GET /onchain/wallets/{address}/balances?networks=solana (Analyst plan and up): the 50 largest holdings by value, priced. */
+export interface RawWalletBalancesResponse {
+  data?: {
+    attributes?: {
+      wallet_address?: string | null;
+      total_value_usd?: NumLike;
+      /** Every token the wallet holds, including the ones past the 50 listed. */
+      total_holdings?: number | null;
+      networks?: Array<{ network?: string | null; value_usd?: NumLike; holdings?: number | null; last_updated_at?: string | null }> | null;
+      balances?: RawWalletBalance[] | null;
+    };
+  };
+}

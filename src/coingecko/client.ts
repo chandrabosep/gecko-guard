@@ -6,11 +6,13 @@ import type {
   RawMarketCoin,
   RawOhlcvResponse,
   RawPoolListResponse,
+  RawSimplePrice,
   RawSupplyBreakdown,
   RawTokenInfoResponse,
   RawTokenResponse,
   RawTokensMultiResponse,
   RawTopHoldersResponse,
+  RawWalletBalancesResponse,
 } from "./types.js";
 
 /**
@@ -88,6 +90,9 @@ export const TTL = {
   trending: 60_000,
   ohlcv: 5 * 60_000,
   markets: 5 * 60_000,
+  /** Money conversions for a trade: short, so the rate shown is the rate used. */
+  simplePrice: 30_000,
+  walletBalances: 20_000,
 } as const;
 
 /** Candle size for the OHLCV endpoints. */
@@ -346,6 +351,48 @@ export class CoinGeckoClient {
       },
       { ttlMs: TTL.markets },
     );
+  }
+
+  /**
+   * GET /simple/price — CoinGecko's price of listed coins in ordinary currencies
+   * (`solana` in `usd` and `inr`, say). This is the rate a "500 rupees of BONK"
+   * order is converted at.
+   */
+  getSimplePrice(ids: string[], vsCurrencies: string[]): Promise<RawSimplePrice> {
+    return this.request<RawSimplePrice>(
+      "/simple/price",
+      {
+        ids: [...new Set(ids)].sort().join(","),
+        vs_currencies: [...new Set(vsCurrencies.map((c) => c.toLowerCase()))].sort().join(","),
+        include_last_updated_at: "true",
+      },
+      { ttlMs: TTL.simplePrice },
+    );
+  }
+
+  /** Wallet balances need the Analyst plan or higher. */
+  get supportsWalletBalances(): boolean {
+    return this.plan === "pro";
+  }
+
+  /**
+   * GET /onchain/wallets/{address}/balances?networks=solana — a wallet's 50
+   * largest Solana holdings by value, already priced. Analyst plan and up:
+   * returns null without calling the API on the Demo plan, and null when the
+   * API says the endpoint is not on our plan or does not know the wallet.
+   */
+  async getWalletBalances(address: string): Promise<RawWalletBalancesResponse | null> {
+    if (!this.supportsWalletBalances) return null;
+    try {
+      return await this.request<RawWalletBalancesResponse>(
+        `/onchain/wallets/${encodeURIComponent(address)}/balances`,
+        { networks: SOLANA_NETWORK },
+        { ttlMs: TTL.walletBalances },
+      );
+    } catch (err) {
+      if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;
+      throw err;
+    }
   }
 
   // ----------------------------------------------------------------- plumbing
