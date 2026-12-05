@@ -22,14 +22,16 @@ import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
 import { numberSlot, rawSlot, reportTokenSlot, resolvedSlot, tokenFromSpeech, tokenSlot, type ReportSlotStatus, type SpokenToken, type TokenLookups } from "./slots.js";
 import type { TrendingEntities } from "./trending.js";
-import { tradeReadback, voiceError, voiceNotFound, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
+import { tradeReadback, voiceError, voiceNotFound, voicePortfolio, voiceVerdict, type TradeUnit, type VoiceTrade } from "./voice.js";
 
 /**
  * The Alexa skill: a voice front-end on the same GeckoGuard service the
  * Telegram bot uses.
  *
- * Voice can look things up and can ask for a trade to be sent to the phone.
- * It can never execute one: anyone in the room can talk to a speaker.
+ * Voice can look things up and can ask for a trade card to be sent to the
+ * phone. It can never approve or execute one: anyone in the room can talk to a
+ * speaker, so a trade only happens when the wallet's owner approves the card
+ * in their own wallet app.
  */
 
 /** Alexa allows about eight seconds. We answer by this point no matter what. */
@@ -65,6 +67,7 @@ export const INTENTS = {
   buy: "BuyIntent",
   sell: "SellIntent",
   portfolio: "PortfolioIntent",
+  wallet: "ConnectWalletIntent",
   link: "LinkAccountIntent",
   repeatCode: "RepeatCodeIntent",
   sendReport: "SendReportIntent",
@@ -169,6 +172,17 @@ const SAY = {
   anythingElse: "Anything else?",
   anythingElseReprompt: "You can ask about another token, or say stop.",
   portfolio: "Your portfolio is coming soon. For now I can check a token for you. For example: is BONK safe?",
+  portfolioLinkFirst: "To hear about your wallet, link your Telegram first. Say: link my telegram.",
+  portfolioNoWallet: "You haven't connected a wallet yet. I've sent a link to your Telegram. Open it on your phone to connect one.",
+  portfolioEmpty: "Your wallet is empty: I can't see any SOL or tokens in it.",
+  portfolioFailed: "I couldn't load your wallet just now. Please try again in a moment.",
+  portfolioSlow: "Your wallet is taking a while to load. I'll send the full list to your Telegram.",
+  portfolioTail: "The full list is on your Telegram.",
+  walletLinkFirst: "To connect a wallet, link your Telegram first. Say: link my telegram.",
+  walletSent: "I've sent a link to your Telegram. Open it on your phone to connect your wallet. I never see your keys.",
+  walletOnItsWay: "A link to connect your wallet is on its way to your Telegram.",
+  walletUnavailable: "Connecting a wallet isn't switched on for this bot yet. The details are on your Telegram.",
+  walletFailed: "I couldn't reach your Telegram just now. Please try again.",
   linkFirst: "To buy or sell by voice, link your Telegram first. Say: link my telegram.",
   linkFirstReprompt: "Say link my telegram, and I'll give you a code.",
   tooManyCodes: "You've asked for a lot of codes. Please try again in a few minutes.",
@@ -806,10 +820,20 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       if (sent.status === "timeout") {
         return answer(input, `Your request is on its way to your Telegram. Nothing is ${done} until you approve it on your phone.`);
       }
-      return answer(
-        input,
-        `I've sent it to your Telegram. Approving with your wallet arrives in the next update, so nothing has been ${done}.`,
-      );
+      switch (sent.value) {
+        case "needs_wallet":
+          return answer(input, `You need to connect a wallet first. I've sent a link to your Telegram. Nothing was ${done}.`);
+        case "refused":
+          return answer(input, `I couldn't prepare that trade, and I've sent the reason to your Telegram. Nothing was ${done}.`);
+        case "unavailable":
+          return answer(input, `Trading isn't switched on for this bot yet, so nothing was ${done}. The details are on your Telegram.`);
+        case "card":
+          // A trade card with approval buttons is on the phone. Only the wallet app can approve it.
+          return answer(input, `I've sent it to your phone for approval. Nothing is ${done} until you approve it in your wallet.`);
+        default:
+          // No trade desk behind the phone: what arrived is a note of the request.
+          return answer(input, `I've sent it to your Telegram. Trading isn't switched on for this bot, so nothing has been ${done}.`);
+      }
     },
   };
 
@@ -823,9 +847,53 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     },
   };
 
+  /** "What's in my wallet": the total and the three biggest holdings aloud, the full list on the phone. */
+  const portfolio = async (input: HandlerInput): Promise<Response> => {
+    const deadline = clock() + deadlineMs;
+    if (!phone.sendPortfolio) return answer(input, SAY.portfolio);
+    const chatId = await chatFor(input);
+    if (chatId === null) return ask(input, SAY.portfolioLinkFirst, SAY.linkFirstReprompt);
+    const loaded = await settleWithin(phone.sendPortfolio(chatId), deadline - clock());
+    if (loaded.status === "error") {
+      logger.error("alexa: portfolio failed", { error: describeError(loaded.error) });
+      return answer(input, SAY.portfolioFailed);
+    }
+    if (loaded.status === "timeout") return answer(input, SAY.portfolioSlow);
+    switch (loaded.value.kind) {
+      case "no_wallet":
+        return answer(input, SAY.portfolioNoWallet);
+      case "empty":
+        return answer(input, SAY.portfolioEmpty);
+      case "failed":
+        return answer(input, SAY.portfolioFailed);
+      case "ok":
+        return answer(input, `${voicePortfolio(loaded.value)} ${SAY.portfolioTail}`);
+    }
+  };
+
   const Portfolio: RequestHandler = {
     canHandle: (input) => isIntent(input, INTENTS.portfolio),
-    handle: (input) => answer(input, SAY.portfolio),
+    handle: (input) => portfolio(input),
+  };
+
+  /** "Connect my wallet": the link goes to the phone, because a wallet can only be connected from the wallet app. */
+  const connectWallet = async (input: HandlerInput): Promise<Response> => {
+    const deadline = clock() + deadlineMs;
+    if (!phone.sendWalletConnect) return answer(input, SAY.portfolio);
+    const chatId = await chatFor(input);
+    if (chatId === null) return ask(input, SAY.walletLinkFirst, SAY.linkFirstReprompt);
+    const sent = await settleWithin(phone.sendWalletConnect(chatId), deadline - clock());
+    if (sent.status === "error") {
+      logger.error("alexa: could not send the wallet link to Telegram", { error: describeError(sent.error) });
+      return answer(input, SAY.walletFailed);
+    }
+    if (sent.status === "timeout") return answer(input, SAY.walletOnItsWay);
+    return answer(input, sent.value ? SAY.walletSent : SAY.walletUnavailable);
+  };
+
+  const ConnectWallet: RequestHandler = {
+    canHandle: (input) => isIntent(input, INTENTS.wallet),
+    handle: (input) => connectWallet(input),
   };
 
   const SendReport: RequestHandler = {
@@ -889,8 +957,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
           return linkAccount(input);
         case "code":
           return repeatCode(input);
+        case "wallet":
+          return connectWallet(input);
         case "portfolio":
-          return answer(input, SAY.portfolio);
+          return portfolio(input);
         case "trade":
           // Trades need the amount and token slots and a spoken yes: only BuyIntent and SellIntent can start one.
           return ask(input, SAY.tradeHow(route.side), SAY.tradeHowReprompt);
@@ -953,7 +1023,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   };
 
   const builder = SkillBuilders.custom()
-    .addRequestHandlers(Launch, AskToken, Question, SendReport, Trade, Yes, No, Portfolio, LinkAccount, RepeatCode, Repeat, Help, Stop, Fallback, SessionEnded, Unhandled)
+    .addRequestHandlers(Launch, AskToken, Question, SendReport, Trade, Yes, No, Portfolio, ConnectWallet, LinkAccount, RepeatCode, Repeat, Help, Stop, Fallback, SessionEnded, Unhandled)
     .addRequestInterceptors((input) => {
       const type = getRequestType(input.requestEnvelope);
       logger.debug("alexa request", {

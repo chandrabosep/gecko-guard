@@ -241,6 +241,27 @@ export function spokenTradeAmount(trade: Pick<VoiceTrade, "amount" | "unit" | "t
   }
 }
 
+/**
+ * A portfolio in one breath: the total, then the three biggest holdings.
+ * Numbers are CoinGecko's values, rounded the way they are said.
+ */
+export function voicePortfolio(summary: { totalUsd: number | null; count: number; top: ReadonlyArray<{ name: string; valueUsd: number | null }> }): string {
+  const total =
+    summary.totalUsd === null
+      ? "I couldn't put a total value on your wallet."
+      : `Your wallet holds ${summary.totalUsd >= 1 ? "about " : ""}${spokenUsd(summary.totalUsd)}.`;
+  const named = summary.top
+    .map((h) => {
+      const name = speakableName(h.name, 3);
+      if (!name) return null;
+      return h.valueUsd === null ? name : `${name}, ${spokenUsd(h.valueUsd)}`;
+    })
+    .filter((text): text is string => text !== null);
+  if (named.length === 0) return total;
+  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join("; ")}; and ${named.at(-1)}`;
+  return `${total} ${named.length === 1 ? "Biggest holding" : "Biggest holdings"}: ${list}.`;
+}
+
 export function tradeReadback(trade: VoiceTrade): string {
   return `You want to ${trade.side} ${spokenTradeAmount(trade)}. Should I send it to your phone for approval?`;
 }

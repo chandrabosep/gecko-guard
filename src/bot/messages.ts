@@ -53,8 +53,17 @@ const EXAMPLES = [
   "or paste a token's contract address",
 ].join("\n• ");
 
-export function startMessage(firstName?: string): OutMessage {
+export interface StartOptions {
+  /** True when wallets, portfolio and trades are switched on. */
+  wallet?: boolean;
+}
+
+export function startMessage(firstName?: string, options: StartOptions = {}): OutMessage {
   const hello = firstName ? `Hi ${esc(firstName)}! ` : "Hi! ";
+  const closing = options.wallet
+    ? "Connect a wallet with /wallet to see your portfolio, and to buy or sell: I prepare the trade and show you a live quote, " +
+      "and it only happens if you approve it in your own wallet app. I never hold your keys and can't move your money. Send /help for more."
+    : "I only look things up. I can't move your money. Send /help for more.";
   return {
     text:
       `${hello}I'm <b>Gecko Guard</b> 🦎\n\n` +
@@ -63,7 +72,7 @@ export function startMessage(firstName?: string): OutMessage {
       `Try one of these:\n• ${EXAMPLES}\n\n` +
       "Lots of tokens share the same name. When that happens I show you the most established one first " +
       "and list the look-alikes, each with its contract address.\n\n" +
-      "I only look things up. I can't move your money. Send /help for more.",
+      closing,
   };
 }
 
@@ -77,12 +86,28 @@ const QUESTION_EXAMPLES = [
 export interface HelpOptions {
   /** True when the question-answering agent is switched on (an Anthropic key is set). */
   questions?: boolean;
+  /** True when wallets and the portfolio are switched on. */
+  wallet?: boolean;
+  /** True when trades can be approved (the server has a public address for the approval page). */
+  trading?: boolean;
 }
+
+const TRADE_EXAMPLES = ["<code>buy $5 of BONK</code>", "<code>buy 500 rupees of WIF</code>", "<code>sell half my BONK</code>", "<code>sell all my WIF</code>"].join("\n• ");
 
 export function helpMessage(options: HelpOptions = {}): OutMessage {
   const questions = options.questions
     ? `<b>Ask anything about crypto</b>\nAsk in your own words and I'll look up live CoinGecko data to answer:\n• ${QUESTION_EXAMPLES}\n\n`
     : "";
+  const walletCommands = options.wallet ? "/wallet  connect or view your wallet\n/portfolio  what your wallet holds\n/buy, /sell  prepare a trade\n" : "";
+  const walletSection = !options.wallet
+    ? "Buying, selling and your portfolio arrive in the next phase.\n\n"
+    : "<b>Your wallet</b>\n" +
+      "Send /wallet to connect Phantom or Solflare (or <code>/wallet &lt;address&gt;</code> to just watch one), then /portfolio to see what it holds.\n\n" +
+      (options.trading
+        ? `<b>Buy and sell</b>\n• ${TRADE_EXAMPLES}\n` +
+          "I check the token, show you a live Jupiter quote with every cost, and give you an approve button. " +
+          "The trade only happens if you approve it in your own wallet app. I never hold your keys.\n\n"
+        : "");
   return {
     text:
       "<b>How to use Gecko Guard</b>\n\n" +
@@ -96,11 +121,11 @@ export function helpMessage(options: HelpOptions = {}): OutMessage {
       "How much money is available to trade it, how many people hold it, whether a few wallets own most of it, " +
       "how long it has been trading, whether its creator can create more or freeze yours, recent buying and " +
       "selling, and whether CoinGecko lists it.\n\n" +
-      "<b>Commands</b>\n/check &lt;token&gt;  check a token\n/link &lt;code&gt;  connect your Alexa\n/unlink  disconnect Alexa\n/help  this message\n\n" +
+      walletSection +
+      `<b>Commands</b>\n/check &lt;token&gt;  check a token\n${walletCommands}/link &lt;code&gt;  connect your Alexa\n/unlink  disconnect Alexa\n/help  this message\n\n` +
       "<b>Alexa</b>\n" +
       "Say “Alexa, ask Gecko Guard to link my Telegram”, then send me the code Alexa reads out. " +
       "After that, the full report for anything you ask Alexa lands here.\n\n" +
-      "Buying, selling and your portfolio arrive in the next phase.\n\n" +
       "A green rating is not a promise. Any token can lose value.",
   };
 }
@@ -272,6 +297,8 @@ export interface CardContext {
   alternativesCount: number;
   otherChainCount: number;
   notes: string[];
+  /** True when trades are switched on: the Buy button then asks how much instead of saying "coming soon". */
+  trading?: boolean;
 }
 
 export function verdictCard(check: TokenCheck, context: CardContext): OutMessage {
@@ -320,7 +347,7 @@ export function verdictCard(check: TokenCheck, context: CardContext): OutMessage
     if (alt) keyboard.text("Show other tokens with this name", alt).row();
   }
   const buy = callbackData.buy(facts.mint);
-  if (buy) keyboard.text("Buy (coming soon)", buy);
+  if (buy) keyboard.text(context.trading ? "Buy" : "Buy (coming soon)", buy);
 
   return { text: lines.join("\n"), keyboard };
 }
@@ -533,8 +560,9 @@ function tradeAmountText(trade: VoiceTrade): string {
 }
 
 /**
- * A trade the user asked Alexa for. It is a request only: Phase 2 replaces the
- * closing note with the wallet sign link.
+ * A trade the user asked Alexa for, on a bot where trades are switched off
+ * (no trade desk). It is a note of the request and nothing more. With trades on,
+ * the request becomes a full trade card instead (see walletMessages.ts).
  */
 export function tradeProposalMessage(trade: VoiceTrade): OutMessage {
   const verb = trade.side === "buy" ? "Buy" : "Sell";
@@ -546,8 +574,7 @@ export function tradeProposalMessage(trade: VoiceTrade): OutMessage {
     `${fromAlexaHeader(`to ${trade.side}`)}\n\n` +
     `<b>Trade request: ${verb} ${tradeAmountText(trade)}</b>\n\n` +
     `Nothing has been ${done}. Alexa only passes the request on and can't move your money.\n\n` +
-    "Approving a trade with your wallet arrives in the next phase. When it does, a sign link will appear here " +
-    "and the trade will only happen after you approve it on your phone.";
+    "Approving trades with a wallet isn't switched on for this bot, so this is only a note of what you asked for.";
   return data ? { text, keyboard } : { text };
 }
 

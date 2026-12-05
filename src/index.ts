@@ -6,6 +6,7 @@ import { createAgent, createAgentTools } from "./agent/index.js";
 import { createAlexaSkill } from "./alexa/skill.js";
 import { TrendingEntities } from "./alexa/trending.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
+import { TradeDesk } from "./bot/desk.js";
 import { createTelegramNotifier } from "./bot/notifier.js";
 import { CoinGeckoClient } from "./coingecko/client.js";
 import { CoinIndex } from "./coingecko/coinIndex.js";
@@ -17,6 +18,13 @@ import { createLogger } from "./logger.js";
 import { TokenResolver } from "./resolve/resolver.js";
 import { createHttpApp, listen } from "./server.js";
 import { GeckoGuard } from "./service.js";
+import { JupiterClient } from "./solana/jupiter.js";
+import { SolanaRpc } from "./solana/rpc.js";
+import { TradeService } from "./trade/service.js";
+import { WalletConnector } from "./wallet/connect.js";
+import { PortfolioService } from "./wallet/portfolio.js";
+import { JsonFileWalletStore } from "./wallet/store.js";
+import { createWalletRouter } from "./web/walletPages.js";
 
 async function main(): Promise<void> {
   // Load .env for local runs. In Docker the variables come from env_file.
@@ -48,10 +56,46 @@ async function main(): Promise<void> {
   const resolver = new TokenResolver(client, coinIndex);
   const llm = createLlm(config.anthropic);
   const guard = new GeckoGuard({ client, resolver, llm, logger });
+
+  // Wallets, portfolio and trades. Non-custodial: the only thing kept about a wallet is its public address
+  // (DATA_DIR/wallets.json), and no key that could move funds exists anywhere in this process.
+  const walletStore = new JsonFileWalletStore(config.dataDir, (message) => logger.warn(`wallet store: ${message}`));
+  await walletStore.load();
+  const rpc = new SolanaRpc({ url: config.solana.rpcUrl });
+  const jupiter = new JupiterClient({ apiKey: config.jupiter.apiKey });
+  const portfolio = new PortfolioService({
+    client,
+    rpc,
+    assess: (mint) => guard.assess(mint),
+    onProblem: (what, message) => logger.warn(`portfolio: ${what} failed`, { message }),
+  });
+  // The connect and sign pages need a public https address. Without one, watch-only wallets and the portfolio still work.
+  const publicBaseUrl = config.http.publicBaseUrl;
+  const connector = publicBaseUrl ? new WalletConnector({ store: walletStore, publicBaseUrl }) : null;
+  const trades = publicBaseUrl
+    ? new TradeService({
+        guard,
+        client,
+        jupiter,
+        rpc,
+        wallets: walletStore,
+        limits: { maxTradeUsd: config.trading.maxTradeUsd, maxSlippageBps: config.trading.maxSlippageBps, maxPriceImpactPct: config.trading.maxPriceImpactPct },
+        logger,
+      })
+    : null;
+  const desk = new TradeDesk({ wallets: walletStore, portfolio, connector, trades, logger });
+  if (!publicBaseUrl) {
+    logger.warn("PUBLIC_BASE_URL is not set, so wallets cannot be connected and trades cannot be approved. Set it to your https tunnel or host address.");
+  }
+  if (rpc.usesPublicEndpoint) {
+    logger.warn("SOLANA_RPC_URL is not set: using the public Solana endpoint, which is rate-limited. A free Helius key is enough.");
+  }
+
   // "Ask anything": Claude with CoinGecko tools. Null without an Anthropic key; both front-ends then keep to token checks.
+  // Its wallet tools go through the desk, which can show a portfolio and put a trade card in the chat. It cannot execute one.
   const agent = createAgent({
     llm,
-    tools: createAgentTools({ guard, client, onError: (tool, message) => logger.warn(`agent tool ${tool} failed`, { message }) }),
+    tools: createAgentTools({ guard, client, wallet: desk, onError: (tool, message) => logger.warn(`agent tool ${tool} failed`, { message }) }),
     logger,
   });
 
@@ -66,7 +110,8 @@ async function main(): Promise<void> {
   await linkStore.load();
   const linker = new AccountLinker(linkStore);
 
-  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker, agent });
+  // createBot hands the desk the bot's API, which is how trade cards and results reach a chat.
+  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker, agent, desk });
   try {
     await bot.init();
   } catch (err) {
@@ -94,19 +139,31 @@ async function main(): Promise<void> {
     guard,
     agent,
     linker,
-    phone: createTelegramNotifier(bot.api),
+    phone: createTelegramNotifier(bot.api, desk),
     tickerOf: (coinId) => coinIndex.symbolOf(coinId),
     trending,
     logger,
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,
   });
-  const app = createHttpApp({ skill, verifySignature: config.alexa.verifySignature, skillId: config.alexa.skillId, logger });
+  const walletPages =
+    connector && trades
+      ? createWalletRouter({
+          connector,
+          trades,
+          onCancelled: (plan) => desk.cardCancelled(plan),
+          botUsername: bot.botInfo.username,
+          strictCsp: config.trading.strictCsp,
+          logger,
+        })
+      : null;
+  const app = createHttpApp({ skill, verifySignature: config.alexa.verifySignature, skillId: config.alexa.skillId, walletPages, logger });
   let server: Server | null = null;
   try {
     server = await listen(app, config.http.port);
     server.on("error", (err) => logger.error(`HTTP server error: ${err.message}`));
-    logger.info(`HTTP server listening on port ${config.http.port} (POST /alexa, GET /healthz)`);
+    logger.info(`HTTP server listening on port ${config.http.port} (POST /alexa, GET /healthz${walletPages ? ", wallet pages under /w" : ""})`);
+    if (!config.trading.strictCsp) logger.warn("WALLET_PAGES_CSP=false: the wallet pages are served without a Content-Security-Policy. Use this for diagnosis only.");
     if (!config.alexa.verifySignature) {
       logger.warn("ALEXA_VERIFY_SIGNATURE=false: /alexa accepts unsigned requests. Use this for local tests only, never on a public URL.");
     }

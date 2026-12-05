@@ -1,6 +1,8 @@
 import type { Api } from "grammy";
-import type { PhoneAnswer, PhoneNotifier, PhoneReport } from "../alexa/phone.js";
+import type { PhoneAnswer, PhoneNotifier, PhoneReport, TradeProposalOutcome } from "../alexa/phone.js";
 import type { VoiceTrade } from "../alexa/voice.js";
+import type { TradeRequest } from "../trade/types.js";
+import type { TradeDesk } from "./desk.js";
 import {
   alexaAnswerFailedMessage,
   alexaAnswerMessage,
@@ -17,8 +19,18 @@ import {
  * Pushes messages to a linked Telegram chat on behalf of the Alexa skill.
  * It reuses the bot's own cards, so a report asked for by voice is identical
  * to one asked for by text, with one line on top saying where it came from.
+ *
+ * With a trade desk, a trade confirmed by voice becomes the same trade card a
+ * typed order gets, to approve in the wallet app. Voice never approves anything.
  */
-export function createTelegramNotifier(api: Pick<Api, "sendMessage">): PhoneNotifier {
+
+/** A voice order in the trade desk's terms. The units line up one to one. */
+export function tradeRequestFromVoice(trade: VoiceTrade): TradeRequest {
+  return { side: trade.side, token: trade.tokenQuery, amount: trade.amount, unit: trade.unit };
+}
+
+export function createTelegramNotifier(api: Pick<Api, "sendMessage">, desk: TradeDesk | null = null): PhoneNotifier {
+  const trading = desk?.tradingEnabled === true;
   const send = async (chatId: number, message: OutMessage): Promise<void> => {
     await api.sendMessage(chatId, message.text, {
       parse_mode: "HTML",
@@ -39,6 +51,7 @@ export function createTelegramNotifier(api: Pick<Api, "sendMessage">): PhoneNoti
         alternativesCount: Math.max(0, report.ranked.length - 1),
         otherChainCount: report.otherChainCount,
         notes: report.notes,
+        trading,
       });
       await send(chatId, withHeader(`about ${subject}`, card));
       if (report.query !== null && report.ranked.length > 1) {
@@ -58,8 +71,16 @@ export function createTelegramNotifier(api: Pick<Api, "sendMessage">): PhoneNoti
       await send(chatId, answer ? alexaAnswerMessage(question, answer) : alexaAnswerFailedMessage(question));
     },
 
-    async sendTradeProposal(chatId: number, trade: VoiceTrade): Promise<void> {
+    async sendTradeProposal(chatId: number, trade: VoiceTrade): Promise<TradeProposalOutcome | void> {
+      if (desk) return desk.propose(chatId, tradeRequestFromVoice(trade), "alexa");
       await send(chatId, tradeProposalMessage(trade));
     },
+
+    ...(desk
+      ? {
+          sendPortfolio: (chatId: number) => desk.voicePortfolio(chatId),
+          sendWalletConnect: (chatId: number) => desk.sendConnect(chatId, `${fromAlexaHeader("to connect your wallet")}`),
+        }
+      : {}),
   };
 }

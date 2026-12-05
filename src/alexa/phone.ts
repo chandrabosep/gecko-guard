@@ -38,6 +38,35 @@ export interface PhoneNotifier {
    * Alexa's time limit. `answer` is null when it could not be finished at all.
    */
   sendAnswer(chatId: number, question: string, answer: PhoneAnswer | null): Promise<void>;
-  /** A trade the user asked for by voice. It is only a request: nothing is executed. */
-  sendTradeProposal(chatId: number, trade: VoiceTrade): Promise<void>;
+  /**
+   * A trade the user asked for by voice and confirmed with a spoken yes. It goes
+   * to the phone as a trade card to approve in the wallet app; nothing is
+   * executed here. Resolves with what was sent, when the phone side knows.
+   */
+  sendTradeProposal(chatId: number, trade: VoiceTrade): Promise<TradeProposalOutcome | void>;
+  /**
+   * "What's in my wallet": sends the full portfolio to the phone and resolves
+   * with the few numbers worth saying aloud. Absent when wallets are off.
+   */
+  sendPortfolio?(chatId: number): Promise<VoicePortfolio>;
+  /** "Connect my wallet": sends the connect link to the phone. Resolves false when wallets cannot be connected on this server. */
+  sendWalletConnect?(chatId: number): Promise<boolean>;
 }
+
+/** What reached the phone after a spoken yes. */
+export type TradeProposalOutcome =
+  /** A trade card with approval buttons. */
+  | "card"
+  /** No wallet that can trade is connected, so the connect link was sent instead. */
+  | "needs_wallet"
+  /** The trade was not prepared (a limit, no balance, no route); the reason was sent. */
+  | "refused"
+  /** Trading is not switched on for this bot; a note saying so was sent. */
+  | "unavailable";
+
+/** A portfolio in the few facts that fit a spoken answer. */
+export type VoicePortfolio =
+  | { kind: "ok"; totalUsd: number | null; count: number; top: Array<{ name: string; valueUsd: number | null }> }
+  | { kind: "empty" }
+  | { kind: "no_wallet" }
+  | { kind: "failed" };

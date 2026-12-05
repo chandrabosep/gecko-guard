@@ -12,7 +12,16 @@ export const CB = {
   buy: "buy",
   alternatives: "alt",
   query: "q",
+  /** "Buy $5" under the amount question: payload is "<dollars>:<mint>". */
+  buyAmount: "ba",
+  /** A trade card's own buttons: payload is "<action>:<trade id>". */
+  trade: "tr",
+  /** Wallet buttons: payload is the action. */
+  wallet: "w",
 } as const;
+
+export const TRADE_ACTION = { acknowledgeRisk: "ack", cancel: "x" } as const;
+export const WALLET_ACTION = { connect: "connect", disconnect: "disconnect", portfolio: "portfolio" } as const;
 
 export function byteLength(text: string): number {
   return Buffer.byteLength(text, "utf8");
@@ -28,8 +37,14 @@ export const callbackData = {
   check: (mint: string) => build(CB.check, mint),
   /** "Explain more" for a mint address. */
   more: (mint: string) => build(CB.more, mint),
-  /** "Buy" (coming soon) for a mint address. */
+  /** "Buy" under a verdict card: asks how much. */
   buy: (mint: string) => build(CB.buy, mint),
+  /** A fixed dollar amount of a mint. */
+  buyAmount: (usd: number, mint: string) => build(CB.buyAmount, `${usd}:${mint}`),
+  /** "I understand the risk" on a red-token trade card. */
+  tradeAcknowledge: (tradeId: string) => build(CB.trade, `${TRADE_ACTION.acknowledgeRisk}:${tradeId}`),
+  tradeCancel: (tradeId: string) => build(CB.trade, `${TRADE_ACTION.cancel}:${tradeId}`),
+  wallet: (action: (typeof WALLET_ACTION)[keyof typeof WALLET_ACTION]) => build(CB.wallet, action),
   /** "Show other tokens with this name" for a normalized query. */
   alternatives: (query: string) => build(CB.alternatives, query),
   /** Check a name or ticker. */

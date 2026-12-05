@@ -1158,7 +1158,7 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
     const text = sent[0]?.text ?? "";
     expect(text).toContain("<b>Trade request: Buy ₹500 of BONK</b>");
     expect(text).toContain("Nothing has been bought.");
-    expect(text).toContain("Approving a trade with your wallet arrives in the next phase.");
+    expect(text).toContain("Approving trades with a wallet isn't switched on for this bot");
     const markup = sent[0]?.options["reply_markup"] as { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> };
     expect(markup.inline_keyboard.flat()).toEqual([{ text: "Check BONK first", callback_data: "q:bonk" }]);
   });

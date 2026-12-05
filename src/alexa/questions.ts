@@ -90,6 +90,8 @@ export type QuestionRoute =
   | { kind: "send_report" }
   | { kind: "link" }
   | { kind: "code" }
+  /** "connect my wallet": the connect link goes to the phone. */
+  | { kind: "wallet" }
   | { kind: "portfolio" }
   /** A buy or sell order. Trades stay on their own intents, with a spoken read-back. */
   | { kind: "trade"; side: "buy" | "sell" }
@@ -103,6 +105,7 @@ export type QuestionRoute =
 export const SEND_REPORT_RE = /\bsend\b.*\b(report|telegram|phone)\b/;
 const LINK_RE = /\b(link|connect|pair)\b.*\b(telegram|phone|account)\b|\bpairing code\b/;
 const CODE_RE = /^(what(?:'s| is| was)|repeat|say|tell me|read|give me) (?:me )?(?:the|my) (?:pairing )?code(?: again)?$/;
+const WALLET_RE = /\b(link|connect|add|set up|setup|change)\b.*\bwallet\b/;
 const PORTFOLIO_RE = /\bmy (portfolio|holdings|bags?|balance)\b|\bin my wallet\b|\bwhat do i (own|hold|have)\b/;
 const REPEAT_RE = /^(what did you say|(can|could) you (repeat|say) that(?: again)?|tell me again|say that again)$/;
 const HELP_RE = /^((can|could) you help(?: me)?|what can (you|i) (do|say|ask)(?: here)?|how (do|does) (this|it|you) work)$/;
@@ -118,6 +121,7 @@ export function routeQuestion(question: string): QuestionRoute {
   // Before "link": asking what the code was must read the live code out, not issue a new one.
   if (CODE_RE.test(text)) return { kind: "code" };
   if (LINK_RE.test(text)) return { kind: "link" };
+  if (WALLET_RE.test(text)) return { kind: "wallet" };
   if (PORTFOLIO_RE.test(text)) return { kind: "portfolio" };
   if (REPEAT_RE.test(text)) return { kind: "repeat" };
   if (HELP_RE.test(text)) return { kind: "help" };

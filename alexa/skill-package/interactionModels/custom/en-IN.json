@@ -252,6 +252,22 @@
           ]
         },
         {
+          "name": "ConnectWalletIntent",
+          "slots": [],
+          "samples": [
+            "connect my wallet",
+            "to connect my wallet",
+            "connect wallet",
+            "connect a wallet",
+            "link my wallet",
+            "to link my wallet",
+            "add my wallet",
+            "set up my wallet",
+            "connect my phantom wallet",
+            "connect my solflare wallet"
+          ]
+        },
+        {
           "name": "LinkAccountIntent",
           "slots": [],
           "samples": [
