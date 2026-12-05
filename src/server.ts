@@ -1,13 +1,14 @@
 import type { IncomingHttpHeaders, Server } from "node:http";
 import type { Skill } from "ask-sdk-core";
 import { ExpressAdapter } from "ask-sdk-express-adapter";
-import express, { type Express } from "express";
+import express, { type Express, type Router } from "express";
 import { silentLogger, type Logger } from "./logger.js";
 
 /**
- * The HTTP side of the process: `POST /alexa` for the Alexa skill and
- * `GET /healthz` for the host. Telegram does not come through here; the bot
- * uses long polling.
+ * The HTTP side of the process: `POST /alexa` for the Alexa skill,
+ * `GET /healthz` for the host, and, when wallets are switched on, the connect
+ * and sign pages under `/w` that a wallet app opens. Telegram does not come
+ * through here; the bot uses long polling.
  */
 
 export interface HttpAppOptions {
@@ -20,6 +21,8 @@ export interface HttpAppOptions {
   verifySignature: boolean;
   /** When set, a request for any other skill is refused with 400. */
   skillId?: string | undefined;
+  /** The wallet connect and sign pages with their API (src/web/walletPages.ts), mounted at /w. */
+  walletPages?: Router | null;
   logger?: Logger;
 }
 
@@ -47,6 +50,9 @@ export function createHttpApp(options: HttpAppOptions): Express {
   app.get("/healthz", (_req, res) => {
     res.json({ ok: true });
   });
+
+  // Mounted on its own path with its own JSON parser, so nothing here touches the body of an Alexa request.
+  if (options.walletPages) app.use("/w", options.walletPages);
 
   // No body parser may run before the adapter: it verifies the signature over the raw body.
   const verifiers = options.skillId ? [skillIdVerifier(options.skillId)] : [];
