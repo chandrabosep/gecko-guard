@@ -305,15 +305,17 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 | "what's trending on Solana", "how has JUP done this week", "why is BONK rated risky", "compare BONK and WIF", "what is a rug pull", "question: how do wallets work" | The agent answers in about 40 words, keeps the session open and asks "Anything else?". Too slow for voice: the written answer goes to Telegram (linked), or you are asked to try again (not linked). See [Asking questions](#asking-questions). |
 | "repeat", "say that again" | Says the last answer again. |
 | anything it does not understand | A hint that you can ask in your own words, and the session stays open. |
-| "buy 500 rupees of BONK", "sell half my BONK" | Reads the order back and asks. On "yes" it sends a trade request to Telegram. **Alexa never executes a trade.** Wallet approval arrives in the next phase. |
-| "what's in my wallet" | "Coming soon." |
+| "buy 500 rupees of BONK", "sell half my BONK" | Reads the order back and asks. On "yes" the trade card goes to Telegram with its approve buttons, and Alexa says "I've sent it to your phone for approval. Nothing is bought until you approve it in your wallet." **Alexa never executes a trade.** If no wallet is connected the connect link is sent instead; if the trade is refused (a limit, no balance) the reason is sent. Either way Alexa says which. See [docs/trading.md](trading.md). |
+| "what's in my wallet", "show my portfolio" | Speaks the total value and the three biggest holdings, and sends the full list to Telegram. With no wallet connected, sends the connect link. |
+| "connect my wallet" | Sends the connect buttons to Telegram. A wallet can only be connected from the wallet app on the phone. |
 
 Design points worth knowing when you demo it:
 
 - **Time limit.** Alexa drops a response after about 8 seconds. The skill answers by 6.5 seconds no matter what: if the lookup is still running it says so and finishes the report on Telegram.
 - **No model writes a spoken verdict.** For a token check the answer is assembled from the risk engine's own phrases and numbers taken from CoinGecko API data, rounded and written as words ("130 thousand dollars"). Claude, when configured, writes the longer explanation on the Telegram card, where the number guard applies.
 - **Questions are answered by the agent, under a guard.** Its spoken answer may only contain numbers that are in the CoinGecko data it fetched for that question, a verdict only as the risk engine reported it, and no advice. An answer that fails the check twice is replaced by a fixed sentence. Symbols and emoji are turned into words or dropped before Alexa speaks.
-- **Voice is not authority.** Anyone in the room can talk to a speaker, so voice can only *ask* for a trade to be sent to the linked phone.
+- **Voice is not authority.** Anyone in the room can talk to a speaker, so voice can only *ask* for a trade card to be sent to the linked phone. The card is approved, or ignored, in the wallet app by the wallet's owner. Buying, selling and the portfolio need `PUBLIC_BASE_URL` and a connected wallet: [docs/trading.md](trading.md).
+- **The interaction model has a `ConnectWalletIntent`.** If your skill was built from an earlier copy of the model, paste `en-US.json` (and `en-IN.json`) into the JSON Editor again and build. Until then "connect my wallet" still works when Alexa files it under a question intent, but less reliably.
 - **Linking.** The code is spoken by Alexa and typed into Telegram, never the other way round, so speech recognition cannot garble it. Links are stored in `DATA_DIR/links.json`. If you disable and re-enable the skill, Amazon gives you a new user ID and you link again.
 
 ## Troubleshooting
