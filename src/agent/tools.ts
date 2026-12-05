@@ -11,12 +11,22 @@ import type { Candidate } from "../resolve/rank.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
 import type { RiskReport, Verdict } from "../risk/types.js";
 import { tokenLabel, type Assessed, type GeckoGuard, type LookupResult } from "../service.js";
+import type { BaseAsset } from "../solana/constants.js";
+import { formatAmountNumber } from "../trade/amounts.js";
+import type { TradeOrigin, TradeRequest, TradeUnit } from "../trade/types.js";
 import type { TokenFacts } from "../types.js";
+import type { Portfolio } from "../wallet/portfolio.js";
 
 /**
  * The agent's tools: thin wrappers over the resolver, the risk engine and the
  * CoinGecko client. The model chooses which to call; these functions decide
  * what it gets to see.
+ *
+ * Two of them touch the user's wallet. `wallet_portfolio` reads it.
+ * `prepare_trade` puts a trade card in the chat and nothing more: no tool here
+ * signs, sends or executes anything, and none could, because the server holds
+ * no key. A trade only happens when the user approves the card in their own
+ * wallet app.
  *
  * Every result is compact JSON with numbers already formatted the way the
  * cards show them ("$129.7K", "40.7%"), so the model copies instead of
@@ -31,7 +41,14 @@ export const TOOL_NAMES = {
   trending: "trending_solana",
   history: "token_price_history",
   movers: "solana_top_movers",
+  portfolio: "wallet_portfolio",
+  prepareTrade: "prepare_trade",
 } as const;
+
+/** Tools that read or act on one chat's wallet. They need to know which chat is asking, and are never cached. */
+export const WALLET_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.portfolio, TOOL_NAMES.prepareTrade]);
+
+const TRADE_UNITS = ["USD", "INR", "EUR", "GBP", "SOL", "USDC", "TOKEN", "PERCENT"] as const satisfies readonly TradeUnit[];
 
 const TOKEN_QUERY = "Token name, ticker (e.g. BONK) or Solana contract address, as the user gave it.";
 
@@ -122,6 +139,41 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: TOOL_NAMES.portfolio,
+    description:
+      "What the user's own connected Solana wallet holds: total value and each holding with its amount and dollar value (CoinGecko data), " +
+      "plus Gecko Guard's quick risk rating for the biggest tokens. Read-only. " +
+      "Call it when the user asks about their own wallet, portfolio, holdings, balance or bags. It takes no input.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: TOOL_NAMES.prepareTrade,
+    description:
+      "Prepares a buy or sell as a TRADE CARD in the user's chat: Gecko Guard checks the token, takes a live Jupiter quote and shows the costs with approve buttons. " +
+      "It executes nothing and cannot: a trade only happens if the user then approves the card in their own wallet app. " +
+      "Call it ONLY when the user's current message is a direct order to buy or sell, with the amount stated in that message " +
+      "(for example \"buy $5 of it\" or \"sell half of that\" about a token from this conversation). " +
+      "Never call it for a question such as \"should I buy X?\", for a hint, or on your own initiative, and never choose or change an amount yourself.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        side: { type: "string", enum: ["buy", "sell"], description: "buy or sell, as the user said." },
+        token: { type: "string", description: `The token to buy or sell. ${TOKEN_QUERY} Prefer the contract address when the conversation has one.` },
+        amount: { type: "number", description: "The amount exactly as the user stated it. For \"half\" use 50 with unit PERCENT, for \"all\" use 100 with unit PERCENT." },
+        unit: {
+          type: "string",
+          enum: [...TRADE_UNITS],
+          description: "Unit of the amount: USD dollars, INR rupees, EUR euros, GBP pounds, SOL, USDC, TOKEN for units of the token itself, PERCENT for a share of the user's holding (sell only).",
+        },
+        pay_with: { type: "string", enum: ["SOL", "USDC"], description: "For a buy, what to pay with. For a sell, what to receive. SOL unless the user said USDC." },
+      },
+      required: ["side", "token", "amount", "unit", "pay_with"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 // ------------------------------------------------------------------ inputs
@@ -134,6 +186,14 @@ const InputSchemas = {
   [TOOL_NAMES.trending]: z.object({ limit: z.number().int() }),
   [TOOL_NAMES.history]: z.object({ query: QuerySchema, days: z.number().int() }),
   [TOOL_NAMES.movers]: z.object({ limit: z.number().int() }),
+  [TOOL_NAMES.portfolio]: z.object({}),
+  [TOOL_NAMES.prepareTrade]: z.object({
+    side: z.enum(["buy", "sell"]),
+    token: QuerySchema,
+    amount: z.number().positive().finite(),
+    unit: z.enum(TRADE_UNITS),
+    pay_with: z.enum(["SOL", "USDC"]),
+  }),
 } as const;
 
 type ToolName = keyof typeof InputSchemas;
@@ -163,20 +223,94 @@ export interface ToolOutcome {
   checked: CheckedToken[];
 }
 
+/** Who is asking. Set by the front-end for each message; the model cannot supply or change it. */
+export interface ToolContext {
+  /** The Telegram chat the message came from. Wallet tools refuse without it. */
+  chatId?: number | undefined;
+  /** The user's message for this turn, as typed. `prepare_trade` checks the order against it. */
+  userText?: string | undefined;
+}
+
 export interface AgentTools {
   definitions: ToolDefinition[];
   /** Never rejects: a failure comes back as an error result the model can read. */
-  run(name: string, input: unknown): Promise<ToolOutcome>;
+  run(name: string, input: unknown, context?: ToolContext): Promise<ToolOutcome>;
+}
+
+/**
+ * The wallet side of the app, as the agent sees it (the trade desk implements
+ * this). `propose` can only put a card in the chat. There is no method here
+ * that signs or sends a trade, so no tool can.
+ */
+export interface AgentWalletAccess {
+  portfolioData(chatId: number): Promise<{ portfolio: Portfolio; mode: "signed" | "watch" } | null>;
+  propose(chatId: number, request: TradeRequest, origin: TradeOrigin): Promise<"card" | "needs_wallet" | "refused" | "unavailable">;
 }
 
 export interface AgentToolsDeps {
   guard: Pick<GeckoGuard, "lookup" | "resolve">;
   client: Pick<CoinGeckoClient, "getTrendingPools" | "getTokenOhlcv" | "getPoolOhlcv" | "getToken" | "getCoinsMarkets" | "supportsTokenOhlcv">;
+  /** Wallet, portfolio and trade cards. Without it the two wallet tools answer "not set up". */
+  wallet?: AgentWalletAccess | null;
   now?: () => Date;
   /** How long an identical call is answered from memory. */
   cacheTtlMs?: number;
   onError?: (tool: string, message: string) => void;
 }
+
+// ------------------------------------------------------------- trade gate
+
+/** What an order starts with, once any lead-in is removed. An order is an instruction: it begins with the verb. */
+const ORDER_START: Record<"buy" | "sell", RegExp> = {
+  buy: /^(buy|purchase|get me|grab|ape|swap|invest|put)\b/,
+  sell: /^(sell|dump|cash out|swap|exit|get rid of|offload)\b/,
+};
+/** "ok,", "yes please", "go ahead and": words people put in front of an instruction. */
+const LEAD_IN_RE = /^(?:(?:please|pls|ok|okay|yes|yeah|yep|sure|alright|right|so|then|and|now|hey|well|great|cool|fine|just|go ahead(?: and)?|let's|lets|let us)[\s,.!]+)+/;
+/** "can you", "I want to", "I'd like to": a request for the thing that follows. */
+const REQUEST_RE = /^(?:(?:can|could|would|will) you|i(?: would|'d) like(?: you)? to|i want(?: you)? to|i wanna|i need to|i'll|i will)\s+/;
+const PORTION_WORDS: ReadonlyArray<readonly [number, RegExp]> = [
+  [100, /\b(all|everything|entire|whole)\b/i],
+  [50, /\bhalf\b/i],
+  [25, /\b(a )?quarter\b/i],
+];
+
+/**
+ * True when the user's own message for this turn is an instruction to buy (or
+ * sell): "buy $5 of it", "ok, sell half", "can you buy 500 rupees of that".
+ * Anything that merely mentions buying ("should I buy it?", "is it a good buy
+ * at $5", "what happens if I sell") is not. This is the code's check, not the
+ * model's: a trade card is never prepared because the model thought it a good idea.
+ */
+export function isExplicitOrder(userText: string, side: "buy" | "sell"): boolean {
+  const instruction = userText
+    .trim()
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(LEAD_IN_RE, "")
+    .replace(REQUEST_RE, "")
+    .replace(LEAD_IN_RE, "");
+  return ORDER_START[side].test(instruction);
+}
+
+/** True when the amount the model passed is one the user actually stated in this message. */
+export function amountWasStated(userText: string, amount: number, unit: TradeUnit): boolean {
+  const numbers = (userText.replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  if (numbers.some((n) => Math.abs(n - amount) <= Math.abs(amount) * 1e-9)) return true;
+  return unit === "PERCENT" && PORTION_WORDS.some(([percent, re]) => percent === amount && re.test(userText));
+}
+
+const TRADE_NOTE = {
+  card:
+    "A trade card with a live quote, the costs, the risk check and approve buttons was sent to the chat as a separate message. " +
+    "NOTHING has been bought or sold. The trade only happens if the user approves it in their own wallet app. " +
+    "Tell the user that in one or two sentences. Do not state prices or amounts yourself: the card has them.",
+  needs_wallet:
+    "No trade was prepared: the user has no wallet connected that can trade. A message with connect buttons was sent to the chat. Tell the user to connect their wallet and then send the order again.",
+  refused:
+    "No trade was prepared. The reason was sent to the chat as a separate message (for example a limit, too little balance, or no route). Tell the user to read it. Do not guess the reason.",
+  unavailable: "No trade was prepared: buying and selling are not switched on for this bot. A message saying so was sent to the chat.",
+} as const;
 
 export const TOOL_CACHE_TTL_MS = 60_000;
 /** Category id on CoinGecko for the movers tool. */
@@ -416,8 +550,53 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
 
   const ok = (payload: unknown, checked: CheckedToken[] = []): ToolOutcome => ({ content: JSON.stringify(payload), isError: false, checked });
   const fail = (message: string): ToolOutcome => ({ content: JSON.stringify({ error: message }), isError: true, checked: [] });
+  const wallet = deps.wallet ?? null;
+  const NO_CHAT = "This is only available in a private Telegram chat with the bot. By voice the user can say: what's in my wallet, or: buy 500 rupees of BONK.";
 
-  const handlers: { [K in ToolName]: (input: z.infer<(typeof InputSchemas)[K]>) => Promise<ToolOutcome> } = {
+  const handlers: { [K in ToolName]: (input: z.infer<(typeof InputSchemas)[K]>, context: ToolContext) => Promise<ToolOutcome> } = {
+    async wallet_portfolio(_input, context) {
+      if (!wallet) return fail("Wallets are not set up on this bot.");
+      if (context.chatId === undefined) return fail(NO_CHAT);
+      const found = await wallet.portfolioData(context.chatId);
+      if (!found) {
+        return ok({ connected: false, message: "The user has not connected a wallet. They can send /wallet to connect one, or /wallet <address> to watch one." });
+      }
+      const { portfolio, mode } = found;
+      return ok({
+        connected: true,
+        wallet_mode: mode === "signed" ? "connected and verified" : "watch-only (cannot trade)",
+        total_value: formatUsd(portfolio.totalUsd),
+        different_assets_held: formatCount(portfolio.totalHoldings),
+        holdings: portfolio.holdings.slice(0, 12).map((h) => ({
+          token: tokenLabel({ name: h.name, symbol: h.symbol, mint: h.mint }),
+          contract_address: h.native ? "native SOL" : h.mint,
+          amount: h.amount === null ? "unknown" : formatAmountNumber(h.amount),
+          value: h.valueUsd === null ? "no price available" : formatUsd(h.valueUsd),
+          change_24h: formatChangePct(h.change24hPct),
+          ...(h.verdict ? { quick_risk_rating: `${VERDICT_DISPLAY[h.verdict].emoji} ${VERDICT_DISPLAY[h.verdict].label}` } : {}),
+        })),
+        ...(portfolio.unvalued > 0 ? { tokens_without_a_price: formatCount(portfolio.unvalued) } : {}),
+        note: "Values are from CoinGecko data. A quick risk rating is Gecko Guard's own; it is not a full check and not advice. Use check_token for a full verdict. Do not add the values up yourself.",
+        as_of: portfolio.fetchedAt,
+      });
+    },
+
+    async prepare_trade(input, context) {
+      if (!wallet) return fail("Trading is not set up on this bot.");
+      if (context.chatId === undefined) return fail(NO_CHAT);
+      const said = context.userText ?? "";
+      // The model asks; the code decides. Both checks read the user's own words for this turn.
+      if (!isExplicitOrder(said, input.side)) {
+        return fail(`Not prepared: the user's message is not a direct order to ${input.side}. Only prepare a trade when the user tells you to ${input.side} in their current message. Answer their question instead.`);
+      }
+      if (!amountWasStated(said, input.amount, input.unit)) {
+        return fail("Not prepared: the amount must be stated by the user in their current message. Ask them to send the whole order, for example: buy $5 of BONK.");
+      }
+      const request: TradeRequest = { side: input.side, token: input.token, amount: input.amount, unit: input.unit, counter: input.pay_with as BaseAsset };
+      const outcome = await wallet.propose(context.chatId, request, "agent");
+      return ok({ status: outcome === "card" ? "trade_card_sent" : outcome === "needs_wallet" ? "wallet_needed" : "not_prepared", executed: false, note: TRADE_NOTE[outcome] });
+    },
+
     async check_token({ query }) {
       const found = await guard.lookup(query);
       if (found.kind === "empty") return fail("No token was given.");
@@ -538,17 +717,19 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
 
   return {
     definitions: TOOL_DEFINITIONS,
-    async run(name: string, input: unknown): Promise<ToolOutcome> {
+    async run(name: string, input: unknown, context: ToolContext = {}): Promise<ToolOutcome> {
       if (!isToolName(name)) return fail(`Unknown tool "${name}".`);
       const parsed = InputSchemas[name].safeParse(input);
       if (!parsed.success) return fail(`Invalid input for ${name}: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}`);
 
+      // Wallet tools answer for one chat and one of them has an effect: never from the cache.
+      const cacheable = !WALLET_TOOLS.has(name);
       const key = `${name}:${JSON.stringify(parsed.data)}`;
-      const hit = cache.get(key);
+      const hit = cacheable ? cache.get(key) : undefined;
       if (hit) return hit;
       try {
-        const outcome = await (handlers[name] as (input: unknown) => Promise<ToolOutcome>)(parsed.data);
-        if (!outcome.isError) cache.set(key, outcome, ttl);
+        const outcome = await (handlers[name] as (input: unknown, context: ToolContext) => Promise<ToolOutcome>)(parsed.data, context);
+        if (!outcome.isError && cacheable) cache.set(key, outcome, ttl);
         return outcome;
       } catch (err) {
         deps.onError?.(name, err instanceof Error ? `${err.name}: ${err.message}` : String(err));

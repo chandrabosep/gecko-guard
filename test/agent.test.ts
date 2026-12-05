@@ -157,7 +157,16 @@ describe("agent loop", () => {
   });
 
   it("every tool is strict, with all properties required and no numeric limits in its schema", () => {
-    expect(TOOL_DEFINITIONS.map((t) => t.name)).toEqual(["check_token", "compare_tokens", "search_tokens", "trending_solana", "token_price_history", "solana_top_movers"]);
+    expect(TOOL_DEFINITIONS.map((t) => t.name)).toEqual([
+      "check_token",
+      "compare_tokens",
+      "search_tokens",
+      "trending_solana",
+      "token_price_history",
+      "solana_top_movers",
+      "wallet_portfolio",
+      "prepare_trade",
+    ]);
     for (const tool of TOOL_DEFINITIONS) {
       const schema = tool.input_schema as unknown as { properties: Record<string, unknown>; required: string[]; additionalProperties: boolean };
       expect(tool.strict, tool.name).toBe(true);
@@ -166,8 +175,10 @@ describe("agent loop", () => {
       expect(JSON.stringify(schema), tool.name).not.toMatch(/"(minimum|maximum|minLength|maxLength|minItems|maxItems)"/);
       expect((tool.description ?? "").length, tool.name).toBeGreaterThan(80);
     }
-    // No tool trades, signs or moves anything.
-    expect(TOOL_DEFINITIONS.map((t) => t.name).join(" ")).not.toMatch(/buy|sell|swap|trade|send|transfer|sign/);
+    // No tool executes, signs or moves anything. The one tool about trading only prepares a card (test/agentWallet.test.ts).
+    const names = TOOL_DEFINITIONS.map((t) => t.name);
+    expect(names.join(" ")).not.toMatch(/buy|sell|swap|execute|send|transfer|sign|submit|approve/);
+    expect(names.filter((name) => /trade/.test(name))).toEqual(["prepare_trade"]);
   });
 
   it("the voice profile uses the fast model, a short budget, the spoken-answer rules and no fallbacks parameter", async () => {

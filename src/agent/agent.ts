@@ -57,6 +57,11 @@ export interface AskOptions {
   /** Wall-clock budget for the whole answer. */
   timeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * Which chat is asking. Only with it can the wallet tools do anything, and
+   * they only ever act on this chat. Front-ends set it; the model never does.
+   */
+  context?: { chatId?: number | undefined } | undefined;
 }
 
 export interface AgentUsage {
@@ -267,7 +272,7 @@ export class CryptoAgent {
                   content: "Tool-call limit for this message reached. Answer now with the data you already have, and say what you could not look up.",
                 };
               }
-              const outcome = await this.deps.tools.run(call.name, call.input);
+              const outcome = await this.deps.tools.run(call.name, call.input, { chatId: options.context?.chatId, userText });
               if (!outcome.isError) {
                 toolResults.push(outcome.content);
                 if (!toolsUsed.includes(call.name)) toolsUsed.push(call.name);
