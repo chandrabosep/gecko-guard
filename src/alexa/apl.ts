@@ -43,9 +43,16 @@ const LEVEL_TAG: Record<string, string> = {
   good: "GOOD",
 };
 
+/**
+ * True for a screen-enabled device. The spec way is `supportedInterfaces["Alexa.Presentation.APL"]`,
+ * but some simulators and newer multi-viewport devices (the developer console's Hub profile among
+ * them) leave that empty while still sending `context.Viewport` — which only ever appears for a
+ * device that actually has a screen — so that is checked too.
+ */
 export function supportsApl(input: HandlerInput): boolean {
-  const supported = input.requestEnvelope.context?.System?.device?.supportedInterfaces;
-  return Boolean(supported && "Alexa.Presentation.APL" in supported);
+  const context = input.requestEnvelope.context;
+  const supported = context?.System?.device?.supportedInterfaces;
+  return Boolean((supported && "Alexa.Presentation.APL" in supported) || context?.Viewport);
 }
 
 /** Whether this card is worth putting on screen (an empty row list would just show a title). */

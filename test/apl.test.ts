@@ -19,6 +19,13 @@ describe("supportsApl", () => {
   it("is false with no device context at all (e.g. a SessionEndedRequest)", () => {
     expect(supportsApl({ requestEnvelope: {} } as unknown as HandlerInput)).toBe(false);
   });
+
+  it("is true when context.Viewport is present even though supportedInterfaces is empty (the developer console's Hub profile does this)", () => {
+    const input = {
+      requestEnvelope: { context: { System: { device: { supportedInterfaces: {} } }, Viewport: { shape: "RECTANGLE" } } },
+    } as unknown as HandlerInput;
+    expect(supportsApl(input)).toBe(true);
+  });
 });
 
 describe("hasContent", () => {
