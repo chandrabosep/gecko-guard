@@ -20,11 +20,11 @@ describe("supportsApl", () => {
     expect(supportsApl({ requestEnvelope: {} } as unknown as HandlerInput)).toBe(false);
   });
 
-  it("is true when context.Viewport is present even though supportedInterfaces is empty (the developer console's Hub profile does this)", () => {
+  it("is false when context.Viewport is present but the interface was not declared (the developer console's Hub profile does this, and Alexa rejects a directive sent anyway)", () => {
     const input = {
       requestEnvelope: { context: { System: { device: { supportedInterfaces: {} } }, Viewport: { shape: "RECTANGLE" } } },
     } as unknown as HandlerInput;
-    expect(supportsApl(input)).toBe(true);
+    expect(supportsApl(input)).toBe(false);
   });
 });
 

@@ -44,15 +44,17 @@ const LEVEL_TAG: Record<string, string> = {
 };
 
 /**
- * True for a screen-enabled device. The spec way is `supportedInterfaces["Alexa.Presentation.APL"]`,
- * but some simulators and newer multi-viewport devices (the developer console's Hub profile among
- * them) leave that empty while still sending `context.Viewport` — which only ever appears for a
- * device that actually has a screen — so that is checked too.
+ * True for a screen-enabled device. This has to be the declared
+ * `supportedInterfaces["Alexa.Presentation.APL"]`, not just the presence of
+ * `context.Viewport`: Alexa's platform rejects the whole response ("There was
+ * a problem with the requested skill's response") if an APL directive is sent
+ * to a device that did not declare the interface. The developer console's Hub
+ * simulator profile sends Viewport data without declaring the interface, so
+ * it never gets a card; Echo Show profiles declare it correctly and do.
  */
 export function supportsApl(input: HandlerInput): boolean {
-  const context = input.requestEnvelope.context;
-  const supported = context?.System?.device?.supportedInterfaces;
-  return Boolean((supported && "Alexa.Presentation.APL" in supported) || context?.Viewport);
+  const supported = input.requestEnvelope.context?.System?.device?.supportedInterfaces;
+  return Boolean(supported && "Alexa.Presentation.APL" in supported);
 }
 
 /** Whether this card is worth putting on screen (an empty row list would just show a title). */
