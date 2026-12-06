@@ -1040,6 +1040,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
         intent: type === "IntentRequest" ? getIntentName(input.requestEnvelope) : undefined,
         locale: getLocale(input.requestEnvelope),
         newSession: input.requestEnvelope.session?.new,
+        supportedInterfaces: Object.keys(input.requestEnvelope.context?.System?.device?.supportedInterfaces ?? {}),
+        hasViewport: Boolean(input.requestEnvelope.context?.Viewport),
       });
     })
     .addResponseInterceptors((input, response) => {
