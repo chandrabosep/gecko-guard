@@ -7,7 +7,7 @@ import { tokenLabel } from "../service.js";
 import { checkAnswer, correctionNote, describeCheck } from "./guard.js";
 import type { AgentTurn } from "./memory.js";
 import { SYSTEM_PROMPT, VOICE_PROMPT } from "./prompt.js";
-import { verdictsOf, type AgentTools, type CheckedToken } from "./tools.js";
+import { verdictsOf, type AgentTools, type CheckedToken, type TrendingRow } from "./tools.js";
 
 /**
  * The conversational agent: Claude with CoinGecko tools.
@@ -83,6 +83,8 @@ export interface AgentAnswer {
   toolCalls: number;
   /** Tokens the risk engine assessed this turn. */
   checked: CheckedToken[];
+  /** The trending list `trending_solana` returned this turn, for a visual card. Undefined when that tool did not run. */
+  trendingTokens?: TrendingRow[];
   /** How many times the guard sent the draft back. */
   guardRetries: number;
   model: string;
@@ -132,6 +134,17 @@ function textOf(message: Message): string {
     .map((block) => block.text)
     .join("")
     .trim();
+}
+
+/** The `trending_solana` tool's rows, for a visual card. The tool's own JSON shape is trusted; a malformed result just means no card. */
+function parseTrendingTokens(toolContent: string): TrendingRow[] | undefined {
+  try {
+    const parsed: unknown = JSON.parse(toolContent);
+    const tokens = (parsed as { tokens?: unknown }).tokens;
+    return Array.isArray(tokens) && tokens.length > 0 ? (tokens as TrendingRow[]) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function historyMessages(history: readonly AgentTurn[]): MessageParam[] {
@@ -203,6 +216,7 @@ export class CryptoAgent {
     const toolResults: string[] = [];
     const toolsUsed: string[] = [];
     const checked: CheckedToken[] = [];
+    let trendingTokens: TrendingRow[] | undefined;
     const usage: AgentUsage = { requests: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
     let toolCalls = 0;
     let guardRetries = 0;
@@ -214,6 +228,7 @@ export class CryptoAgent {
       toolsUsed,
       toolCalls,
       checked,
+      ...(trendingTokens ? { trendingTokens } : {}),
       guardRetries,
       model,
       usage,
@@ -279,6 +294,7 @@ export class CryptoAgent {
                 for (const token of outcome.checked) {
                   if (!checked.some((c) => c.assessed.facts.mint === token.assessed.facts.mint)) checked.push(token);
                 }
+                if (call.name === "trending_solana") trendingTokens = parseTrendingTokens(outcome.content);
               }
               return { type: "tool_result", tool_use_id: call.id, content: outcome.content, ...(outcome.isError ? { is_error: true } : {}) };
             }),

@@ -122,8 +122,23 @@ describe("agent loop", () => {
     const answer = await new CryptoAgent({ llm, tools }).ask({ text: "is bonk safe and what's trending" });
 
     expect(answer.toolsUsed).toEqual(["check_token", "trending_solana"]);
+    expect(answer.trendingTokens).toEqual([{ rank: 1, token: "BB84", change_24h: "-23%", volume_24h: "$47.2K" }]);
     const results = (requests[1]!.params["messages"] as Array<{ content: any }>)[2]!.content as Array<{ tool_use_id: string }>;
     expect(results.map((r) => r.tool_use_id)).toEqual([a.id, b.id]);
+  });
+
+  it("leaves trendingTokens undefined when trending_solana did not run", async () => {
+    const { llm } = fakeLlm([says("A rug pull is when a token's creators take the money and disappear.")]);
+    const answer = await new CryptoAgent({ llm, tools: fakeTools().tools }).ask({ text: "what is a rug pull" });
+    expect(answer.trendingTokens).toBeUndefined();
+  });
+
+  it("leaves trendingTokens undefined when the trending list came back empty", async () => {
+    const call = toolUse(TOOL_NAMES.trending, { limit: 5 });
+    const { llm } = fakeLlm([callsTools(call), says("The trending list is empty right now.")]);
+    const { tools } = fakeTools({ [TOOL_NAMES.trending]: { content: JSON.stringify({ tokens: [] }), isError: false, checked: [] } });
+    const answer = await new CryptoAgent({ llm, tools }).ask({ text: "what's trending" });
+    expect(answer.trendingTokens).toBeUndefined();
   });
 
   it("sends the request the current models accept: effort, cached system prompt, strict tools, no forced tool choice", async () => {

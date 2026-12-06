@@ -17,6 +17,7 @@ import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
+import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
@@ -231,18 +232,24 @@ function isOneShot(input: HandlerInput): boolean {
  * sends the next thing the user says to Alexa itself, not to this skill, so
  * every response that expects more goes through here and carries a reprompt.
  */
-function converse(input: HandlerInput, speech: string, reprompt: string, memo: Memo = "remember"): Response {
+function converse(input: HandlerInput, speech: string, reprompt: string, memo: Memo = "remember", card?: CardData): Response {
   if (memo !== "skip") {
     const { lastWasCode: _previous, ...rest } = state(input);
     setState(input, { ...rest, lastSpeech: speech, lastReprompt: reprompt, ...(memo === "code" ? { lastWasCode: true } : {}) });
   }
-  return input.responseBuilder.speak(speech).reprompt(reprompt).getResponse();
+  const builder = input.responseBuilder.speak(speech).reprompt(reprompt);
+  if (card && hasContent(card) && supportsApl(input)) builder.addDirective(cardDirective(card));
+  return builder.getResponse();
 }
 
 /** Ends a one-shot request; in an open conversation, asks what is next. */
-function answer(input: HandlerInput, text: string): Response {
-  if (isOneShot(input)) return input.responseBuilder.speak(ssml(text)).withShouldEndSession(true).getResponse();
-  return converse(input, ssml(`${text} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt));
+function answer(input: HandlerInput, text: string, card?: CardData): Response {
+  if (isOneShot(input)) {
+    const builder = input.responseBuilder.speak(ssml(text)).withShouldEndSession(true);
+    if (card && hasContent(card) && supportsApl(input)) builder.addDirective(cardDirective(card));
+    return builder.getResponse();
+  }
+  return converse(input, ssml(`${text} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", card);
 }
 
 /** Asks a question and keeps the session open for the reply. */
@@ -654,9 +661,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
     const shared = found.query !== null && found.ranked.length > 1;
     const verdict = voiceVerdict({ assessed: found.assessed, query: found.query, sameNameCount: found.ranked.length });
+    const card = verdictCard(found.assessed, found.ranked.length);
     // Unlinked: the report waits a few minutes, and goes out by itself if the user links in that time.
     noteToken(input, token, chatId === null);
-    if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`);
+    if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`, card);
 
     // The card goes out in the background (it may wait for Claude). Say "sent" only if it really was.
     const delivery = await settleWithin(deliverReport(chatId, found), Math.min(graceMs, deadline - clock()));
@@ -668,7 +676,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
             ? SAY.reportAndListSent
             : SAY.reportSent
           : SAY.reportFailed;
-    return answer(input, `${verdict} ${tail}`);
+    return answer(input, `${verdict} ${tail}`, card);
   };
 
   /** A question that outlived the voice deadline: answer it in full, in writing, on the phone. */
@@ -722,7 +730,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
         }
         setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
         logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
-        return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt));
+        const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens) : undefined;
+        return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", trendingData);
       }
     }
 
@@ -867,7 +876,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       case "failed":
         return answer(input, SAY.portfolioFailed);
       case "ok":
-        return answer(input, `${voicePortfolio(loaded.value)} ${SAY.portfolioTail}`);
+        return answer(input, `${voicePortfolio(loaded.value)} ${SAY.portfolioTail}`, portfolioCard(loaded.value));
     }
   };
 

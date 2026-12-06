@@ -608,6 +608,26 @@ describe("'send the report' after a question", () => {
   const askTrending = (skill: Parameters<typeof invoke>[0], options: Parameters<typeof intentRequest>[2] = {}) =>
     invoke(skill, question("QuestionWhatsIntent", "trending on solana today", options));
 
+  it("attaches a trending APL card on a screen-enabled device, built from the tool's own rows", async () => {
+    const trendingTokens = [{ rank: 1, token: "Fartcoin", contract_address: "mint1", price: "$0.91", change_24h: "+12%", volume_24h: "$1M", trades_24h: "900", pool_size: "$500K", pool_age: "2 years", listed_on_coingecko: "yes" }];
+    const { skill } = await setup({ agent: trendingAgent({ trendingTokens }) });
+    const reply = await askTrending(skill, { apl: true });
+    const directives = reply.envelope.response.directives ?? [];
+    expect(directives).toHaveLength(1);
+    const datasources = (directives[0] as { datasources?: { payload?: { title?: string; rows?: unknown[] } } }).datasources;
+    expect(datasources?.payload?.title).toBe("Trending on Solana");
+    expect(datasources?.payload?.rows).toEqual([{ label: "1. Fartcoin", value: "$0.91  +12%" }]);
+  });
+
+  it("adds no directive on a voice-only device, or when the agent found nothing to list", async () => {
+    const trendingTokens = [{ rank: 1, token: "Fartcoin", contract_address: "mint1", price: "$0.91", change_24h: "+12%", volume_24h: "$1M", trades_24h: "900", pool_size: "$500K", pool_age: "2 years", listed_on_coingecko: "yes" }];
+    const { skill: voiceOnlyDevice } = await setup({ agent: trendingAgent({ trendingTokens }) });
+    expect((await askTrending(voiceOnlyDevice)).envelope.response.directives ?? []).toHaveLength(0);
+
+    const { skill: noTrendingData } = await setup({ agent: trendingAgent() });
+    expect((await askTrending(noTrendingData, { apl: true })).envelope.response.directives ?? []).toHaveLength(0);
+  });
+
   it("the live bug: 'send the report to my telegram' arrives with {token} = 'the report', and the trending answer is sent, never a token", async () => {
     const agent = trendingAgent();
     const { skill, queries, reports, answers } = await setup({ linked: true, agent });

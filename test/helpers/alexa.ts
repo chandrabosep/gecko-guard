@@ -30,6 +30,8 @@ export interface EnvelopeOptions {
   locale?: string;
   /** Defaults to now, which is what the timestamp check needs. */
   timestamp?: string;
+  /** True for a screen-enabled device (Echo Show, the developer console's Hub simulator). */
+  apl?: boolean;
 }
 
 function authorityJson(authority: string, match: { id: string; name: string } | null) {
@@ -77,7 +79,7 @@ function wrap(request: Record<string, unknown>, options: EnvelopeOptions, withSe
       System: {
         application,
         user,
-        device: { deviceId: "amzn1.ask.device.TEST", supportedInterfaces: {} },
+        device: { deviceId: "amzn1.ask.device.TEST", supportedInterfaces: options.apl ? { "Alexa.Presentation.APL": {} } : {} },
         apiEndpoint: "https://api.amazonalexa.com",
         apiAccessToken: "test-token-not-real",
       },

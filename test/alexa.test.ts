@@ -184,6 +184,29 @@ describe("launch, help and housekeeping", () => {
     expect(reply.text).toContain("Your portfolio is coming soon.");
   });
 
+  it("attaches a portfolio APL card, only on a screen-enabled device", async () => {
+    const { phone, reports } = fakePhone();
+    const { skill } = await setup({
+      linked: true,
+      deps: {
+        phone: {
+          ...phone,
+          sendPortfolio: async () => ({ kind: "ok", totalUsd: 1_250, count: 2, top: [{ name: "BONK", valueUsd: 900 }] }),
+        },
+      },
+    });
+    const withScreen = await invoke(skill, intentRequest("PortfolioIntent", {}, { apl: true }));
+    const directives = withScreen.envelope.response.directives ?? [];
+    expect(directives).toHaveLength(1);
+    const datasources = (directives[0] as { datasources?: { payload?: { title?: string; subtitle?: string } } }).datasources;
+    expect(datasources?.payload?.title).toBe("Your wallet");
+    expect(datasources?.payload?.subtitle).toBe("$1.3K across 2 holdings");
+
+    const voiceOnly = await invoke(skill, intentRequest("PortfolioIntent"));
+    expect(voiceOnly.envelope.response.directives ?? []).toHaveLength(0);
+    expect(reports).toEqual([]);
+  });
+
   it("refuses a request addressed to a different skill", async () => {
     const { skill } = await setup({ deps: { skillId: TEST_SKILL_ID } });
     expect((await invoke(skill, launchRequest())).text).toContain("Welcome");
@@ -214,6 +237,19 @@ describe("AskTokenIntent", () => {
     expect(reply.text).toMatch(/For the full report on your phone, say: link my telegram\.$/);
     expect(guard.queries).toEqual(["bonk"]);
     expect(reports).toEqual([]);
+  });
+
+  it("attaches a verdict APL card only on a screen-enabled device", async () => {
+    const { skill } = await setup();
+    const withScreen = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true, apl: true }));
+    const directives = withScreen.envelope.response.directives ?? [];
+    expect(directives).toHaveLength(1);
+    expect(directives[0]).toMatchObject({ type: "Alexa.Presentation.APL.RenderDocument" });
+    const datasources = (directives[0] as { datasources?: { payload?: { title?: string } } }).datasources;
+    expect(datasources?.payload?.title).toBe("Bonk");
+
+    const voiceOnly = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
+    expect(voiceOnly.envelope.response.directives ?? []).toHaveLength(0);
   });
 
   it("when linked, sends the full report to Telegram and only then says it was sent", async () => {

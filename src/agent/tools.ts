@@ -466,11 +466,24 @@ function mintOfRef(id: string | undefined): string | null {
   return id.startsWith("solana_") ? id.slice("solana_".length) : id;
 }
 
-function trendingRows(res: RawPoolListResponse, limit: number, now: Date): Array<Record<string, unknown>> {
+export interface TrendingRow {
+  rank: number;
+  token: string;
+  contract_address: string;
+  price: string;
+  change_24h: string;
+  volume_24h: string;
+  trades_24h: string;
+  pool_size: string;
+  pool_age: string;
+  listed_on_coingecko: string;
+}
+
+function trendingRows(res: RawPoolListResponse, limit: number, now: Date): TrendingRow[] {
   const tokens = new Map<string, RawIncludedToken>();
   for (const item of res.included ?? []) if (item.type === "token") tokens.set(item.id, item);
   const seen = new Set<string>();
-  const rows: Array<Record<string, unknown>> = [];
+  const rows: TrendingRow[] = [];
   for (const pool of res.data ?? []) {
     if (rows.length >= limit) break;
     const ref = pool.relationships?.base_token?.data;
