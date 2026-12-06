@@ -17,7 +17,7 @@ export interface SummaryRow {
   note?: string;
 }
 
-/** ₹500, $10, €5.50, ₹5,190.04. Whole amounts without decimals, others with two (up to four under one unit). */
+/** $500, $10, €5.50, $5,190.04. Whole amounts without decimals, others with two (up to four under one unit). */
 export function formatMoney(amount: number, fiat: FiatCode): string {
   const options = Number.isInteger(amount) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(amount) < 1 ? 4 : 2 };
   return `${FIAT[fiat].symbol}${amount.toLocaleString("en-US", options)}`;
@@ -114,7 +114,7 @@ export function refusalText(refusal: Refusal, side: "buy" | "sell", limits: Trad
       return `Which token do you want to ${verb}? For example: ${side === "buy" ? "buy $5 of BONK" : "sell half my BONK"}.`;
     case "no_amount":
       return side === "buy"
-        ? "How much do you want to buy? Give an amount, for example: buy $5 of BONK, or buy 500 rupees of BONK."
+        ? "How much do you want to buy? Give an amount, for example: buy $5 of BONK."
         : "How much do you want to sell? For example: sell half my BONK, sell all my BONK, or sell $5 of BONK.";
     case "token_not_found":
       return `I couldn't find a Solana token called "${refusal.query}". Check the spelling, or use the token's contract address.`;

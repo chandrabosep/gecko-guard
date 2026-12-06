@@ -36,7 +36,7 @@ const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
  * "v1.2", a contract address).
  */
 const CLAIM_RE = new RegExp(
-  String.raw`(?<![A-Za-z0-9_.])([$€£₹]\s?)?(${NUMBER})(?:\s?(thousand|million|billion|trillion)\b|(bn|[kmbt])(?![A-Za-z0-9])|\s?(%|percent\b)|(x)(?![A-Za-z0-9])|\s(cents?)\b)?`,
+  String.raw`(?<![A-Za-z0-9_.])([$€£]\s?)?(${NUMBER})(?:\s?(thousand|million|billion|trillion)\b|(bn|[kmbt])(?![A-Za-z0-9])|\s?(%|percent\b)|(x)(?![A-Za-z0-9])|\s(cents?)\b)?`,
   "gi",
 );
 /** ISO dates and timestamps ("2026-12-04T16:00:00.000Z"). Their parts are dates, not figures. */

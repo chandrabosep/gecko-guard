@@ -191,7 +191,7 @@ export function buyAmountMessage(symbol: string, mint: string): OutMessage {
   return {
     text:
       `How much <b>${name}</b> do you want to buy?\n\n` +
-      `Pick an amount, or type your own: <code>buy 500 rupees of ${name}</code>, <code>buy 0.05 SOL of ${name}</code>.\n\n` +
+      `Pick an amount, or type your own: <code>buy $5 of ${name}</code>, <code>buy 0.05 SOL of ${name}</code>.\n\n` +
       "You'll see the full details and a live quote first. Nothing is bought until you approve it in your wallet app.",
     keyboard,
   };
@@ -295,7 +295,7 @@ export function tradeUsageMessage(side: "buy" | "sell"): OutMessage {
   return {
     text:
       side === "buy"
-        ? "Tell me how much of which token, for example:\n• <code>/buy $5 of BONK</code>\n• <code>/buy 500 rupees of WIF</code>\n• <code>/buy 0.05 SOL of JUP</code>\n\nYou pay with SOL unless you add “with USDC”."
+        ? "Tell me how much of which token, for example:\n• <code>/buy $5 of BONK</code>\n• <code>/buy $5 of WIF</code>\n• <code>/buy 0.05 SOL of JUP</code>\n\nYou pay with SOL unless you add “with USDC”."
         : "Tell me how much of which token, for example:\n• <code>/sell half my BONK</code>\n• <code>/sell all my WIF</code>\n• <code>/sell $5 of JUP</code>\n\nYou receive SOL unless you add “for USDC”.",
   };
 }

@@ -210,14 +210,14 @@ describe("/portfolio", () => {
 });
 
 describe("buy and sell: a trade card to approve in the wallet", () => {
-  it("buy 500 rupees of BONK: the card shows the conversion, the quote, the costs, the verdict and approve buttons", async () => {
+  it("buy $5 of BONK: the card shows the conversion, the quote, the costs, the verdict and approve buttons", async () => {
     const h = harness();
-    const [card] = await h.text("buy 500 rupees of BONK");
+    const [card] = await h.text("buy $5 of BONK");
     const body = bodyOf(card);
     expect(body).toContain("🧾 <b>Buy BONK</b> · waiting for your approval");
-    expect(body).toMatch(/You pay: <b>0\.09\d+ SOL<\/b>/);
-    // The rate is the recorded CoinGecko simple price for SOL in rupees.
-    expect(body).toContain("<i>₹500 at 1 SOL = ₹5,262.79 (CoinGecko rate)</i>");
+    expect(body).toMatch(/You pay: <b>0\.08\d+ SOL<\/b>/);
+    // The rate is the recorded CoinGecko simple price for SOL in dollars.
+    expect(body).toContain("<i>$5 at 1 SOL = $56.60 (CoinGecko rate)</i>");
     expect(body).toContain("You receive (estimate): <b>328,976 BONK</b>");
     expect(body).toContain("At the very least: <b>327,331 BONK</b>");
     expect(body).toContain("Price impact: <b>0.57%</b>");
@@ -401,7 +401,7 @@ describe("help and commands", () => {
     const h = harness();
     const help = bodyOf((await h.text("/help"))[0]);
     expect(help).toContain("/wallet  connect or view your wallet");
-    expect(help).toContain("<code>buy 500 rupees of WIF</code>");
+    expect(help).toContain("<code>buy $5 of WIF</code>");
     expect(help).toContain("The trade only happens if you approve it in your own wallet app. I never hold your keys.");
     expect(help).not.toContain("next phase");
     const start = bodyOf((await h.text("/start"))[0]);

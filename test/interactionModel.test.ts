@@ -391,10 +391,10 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     }
   });
 
-  it("CURRENCY covers rupees, dollars, USDC and SOL with the ids the handlers map", () => {
+  it("CURRENCY covers dollars, USDC and SOL with the ids the handlers map", () => {
     const currency = types.get("CURRENCY");
-    expect(currency?.values.map((v) => v.id).sort()).toEqual(["INR", "SOL", "USD", "USDC"]);
-    expect(currency?.values.find((v) => v.id === "INR")?.name.value).toBe("rupees");
+    expect(currency?.values.map((v) => v.id).sort()).toEqual(["SOL", "USD", "USDC"]);
+    expect(currency?.values.find((v) => v.id === "USD")?.name.value).toBe("dollars");
     expect(types.get("PORTION")?.values.map((v) => v.id).sort()).toEqual(["ALL", "HALF", "QUARTER"]);
   });
 });

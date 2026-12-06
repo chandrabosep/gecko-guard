@@ -199,7 +199,7 @@ describe("launch, help and housekeeping", () => {
         } },
       },
     });
-    const pending = { pendingTrade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" } };
+    const pending = { pendingTrade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "USD" } };
     const reply = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: pending }));
     expect(reply.text).toBe("Sorry, something went wrong on my side. Please try again.");
     expect(reply.ended).toBe(true);
@@ -443,7 +443,7 @@ describe("linking", () => {
 });
 
 describe("buy and sell by voice", () => {
-  const buySlots = { amount: "500", currency: matched("rupees", "INR"), token: BONK };
+  const buySlots = { amount: "500", currency: matched("dollars", "USD"), token: BONK };
 
   it("an unlinked user is asked to link first, and nothing is stored", async () => {
     const { skill, trades } = await setup();
@@ -456,10 +456,10 @@ describe("buy and sell by voice", () => {
   it("reads the order back and waits for a yes; nothing is sent yet", async () => {
     const { skill, trades } = await setup({ linked: true });
     const reply = await invoke(skill, intentRequest("BuyIntent", buySlots));
-    expect(reply.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    expect(reply.text).toBe("You want to buy 500 dollars of bonk. Should I send it to your phone for approval?");
     expect(reply.ended).toBe(false);
     expect(reply.reprompt).toContain("Say yes to send it to your phone, or no to cancel.");
-    expect(reply.attributes["pendingTrade"]).toEqual({ side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" });
+    expect(reply.attributes["pendingTrade"]).toEqual({ side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "USD" });
     expect(trades).toEqual([]);
   });
 
@@ -467,7 +467,7 @@ describe("buy and sell by voice", () => {
     const { skill, trades, guard } = await setup({ linked: true });
     const asked = await invoke(skill, intentRequest("BuyIntent", buySlots));
     const reply = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: asked.attributes }));
-    expect(trades).toEqual([{ chatId: CHAT_ID, trade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" } }]);
+    expect(trades).toEqual([{ chatId: CHAT_ID, trade: { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "USD" } }]);
     expect(reply.text).toContain("I've sent it to your Telegram.");
     expect(reply.text).toContain("nothing has been bought");
     expect(reply.attributes).not.toHaveProperty("pendingTrade");
@@ -535,8 +535,8 @@ describe("buy and sell by voice", () => {
 
   it("sell reads back amounts and portions", async () => {
     const { skill, trades } = await setup({ linked: true });
-    const byAmount = await invoke(skill, intentRequest("SellIntent", { amount: "500", currency: matched("rupees", "INR"), token: BONK }));
-    expect(byAmount.text).toBe("You want to sell 500 rupees of bonk. Should I send it to your phone for approval?");
+    const byAmount = await invoke(skill, intentRequest("SellIntent", { amount: "500", currency: matched("dollars", "USD"), token: BONK }));
+    expect(byAmount.text).toBe("You want to sell 500 dollars of bonk. Should I send it to your phone for approval?");
 
     const half = await invoke(skill, intentRequest("SellIntent", { portion: matched("half", "HALF"), token: BONK }));
     expect(half.text).toContain("You want to sell half of your bonk.");
@@ -553,10 +553,10 @@ describe("buy and sell by voice", () => {
     const cases: Array<[Record<string, SlotSpec>, string]> = [
       [{ token: BONK }, "How much bonk do you want to buy?"],
       [{ amount: "?", token: BONK }, "How much bonk do you want to buy?"],
-      [{ amount: "0", currency: matched("rupees", "INR"), token: BONK }, "How much bonk do you want to buy?"],
-      [{ amount: "500", currency: matched("rupees", "INR") }, "Which token do you want to buy?"],
-      [{ amount: "500", currency: unmatched("euros"), token: BONK }, "I can take amounts in rupees, dollars, U S D C or SOL."],
-      [{ amount: "5000000000", currency: matched("rupees", "INR"), token: BONK }, "That amount is too large for me."],
+      [{ amount: "0", currency: matched("dollars", "USD"), token: BONK }, "How much bonk do you want to buy?"],
+      [{ amount: "500", currency: matched("dollars", "USD") }, "Which token do you want to buy?"],
+      [{ amount: "500", currency: unmatched("euros"), token: BONK }, "I can take amounts in dollars, U S D C or SOL."],
+      [{ amount: "5000000000", currency: matched("dollars", "USD"), token: BONK }, "That amount is too large for me."],
     ];
     for (const [slots, expected] of cases) {
       const reply = await invoke(skill, intentRequest("BuyIntent", slots));
@@ -652,9 +652,9 @@ describe("repeat", () => {
 
   it("repeats a trade read-back without losing the pending order", async () => {
     const { skill, trades } = await setup({ linked: true });
-    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: BONK }));
+    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("dollars", "USD"), token: BONK }));
     const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes: asked.attributes }));
-    expect(reply.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    expect(reply.text).toBe("You want to buy 500 dollars of bonk. Should I send it to your phone for approval?");
     expect(reply.attributes["pendingTrade"]).toEqual(asked.attributes["pendingTrade"]);
     expect(trades).toEqual([]);
   });
@@ -1151,12 +1151,12 @@ describe("on recorded CoinGecko data, through the real Telegram notifier", () =>
 
   it("a trade request arrives as a Telegram message that says nothing was bought and approval comes later", async () => {
     const { skill, sent } = await replaySetup();
-    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "bonk") }));
+    const asked = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("dollars", "USD"), token: matched("bonk", "bonk") }));
     await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: asked.attributes }));
 
     expect(sent).toHaveLength(1);
     const text = sent[0]?.text ?? "";
-    expect(text).toContain("<b>Trade request: Buy ₹500 of BONK</b>");
+    expect(text).toContain("<b>Trade request: Buy $500 of BONK</b>");
     expect(text).toContain("Nothing has been bought.");
     expect(text).toContain("Approving trades with a wallet isn't switched on for this bot");
     const markup = sent[0]?.options["reply_markup"] as { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> };

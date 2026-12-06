@@ -17,15 +17,15 @@ const STOPWORDS = new Set([
   "some", "any", "all", "half", "everything", "now", "today", "right", "really", "think", "or", "and", "vs", "versus",
   "compare", "better", "than", "from", "out", "there", "here", "just", "also", "so", "if", "then", "want", "wanna",
   "like", "need", "more", "much", "many", "worth", "bit", "little", "hey", "hi", "hello", "yo", "gm", "bot",
-  "using", "pay", "paying", "paid", "rupee", "rupees", "dollar", "dollars", "euro", "euros", "pound", "pounds",
+  "using", "pay", "paying", "paid", "dollar", "dollars", "euro", "euros", "pound", "pounds",
 ]);
 
 const UNIT_WORDS: Record<string, Currency> = {
   sol: "SOL", solana: "SOL", usdc: "USDC", usd: "USD", dollar: "USD", dollars: "USD", bucks: "USD",
-  rupee: "INR", rupees: "INR", inr: "INR", rs: "INR", euro: "EUR", euros: "EUR", eur: "EUR", pound: "GBP", pounds: "GBP", gbp: "GBP",
+  euro: "EUR", euros: "EUR", eur: "EUR", pound: "GBP", pounds: "GBP", gbp: "GBP",
 };
 
-const MONEY_SIGNS: Record<string, Currency> = { $: "USD", "₹": "INR", "€": "EUR", "£": "GBP" };
+const MONEY_SIGNS: Record<string, Currency> = { $: "USD", "€": "EUR", "£": "GBP" };
 
 interface Amount {
   amount: number;
@@ -35,13 +35,12 @@ interface Amount {
 /** Finds an amount and returns the text with that amount removed. */
 function extractAmount(text: string, allowAll: boolean): { amount?: Amount; rest: string } {
   const patterns: Array<[RegExp, (m: RegExpExecArray) => Amount | null]> = [
-    [/([$₹€£])\s?(\d+(?:\.\d+)?)/i, (m) => {
+    [/([$€£])\s?(\d+(?:\.\d+)?)/i, (m) => {
       const unit = MONEY_SIGNS[m[1] ?? ""];
       return unit ? { amount: Number(m[2]), currency: unit } : null;
     }],
-    [/\b(?:rs\.?|inr)\s?(\d+(?:\.\d+)?)/i, (m) => ({ amount: Number(m[1]), currency: "INR" })],
     [/(\d+(?:\.\d+)?)\s*(%|percent\b)/i, (m) => ({ amount: Number(m[1]), currency: "PERCENT" })],
-    [/(\d+(?:\.\d+)?)\s*(sol|solana|usdc|usd|dollars?|bucks|rupees?|inr|rs|euros?|eur|pounds?|gbp)\b/i, (m) => {
+    [/(\d+(?:\.\d+)?)\s*(sol|solana|usdc|usd|dollars?|bucks|euros?|eur|pounds?|gbp)\b/i, (m) => {
       const unit = UNIT_WORDS[(m[2] ?? "").toLowerCase()];
       return unit ? { amount: Number(m[1]), currency: unit } : null;
     }],

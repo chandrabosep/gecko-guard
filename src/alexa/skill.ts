@@ -165,8 +165,8 @@ const SAY = {
   questionSlowUnlinked: "That one is taking longer than I have time for here. Ask me again in a moment, or say link my telegram to get full answers on your phone.",
   questionFailed: "Sorry, I couldn't answer that just now. Please try again, or ask me about a token.",
   tradeHow: (side: "buy" | "sell") =>
-    `I never trade by myself. To send a ${side} request to your phone, say it as an order with an amount, like: ${side} 500 rupees of BONK.`,
-  tradeHowReprompt: "Say, for example: buy 500 rupees of BONK. Or ask me about a token.",
+    `I never trade by myself. To send a ${side} request to your phone, say it as an order with an amount, like: ${side} $5 of BONK.`,
+  tradeHowReprompt: "Say, for example: buy $5 of BONK. Or ask me about a token.",
   nothingToRepeat: "There's nothing to repeat yet. You can ask: is BONK safe?",
   goodbye: "Goodbye.",
   anythingElse: "Anything else?",
@@ -338,7 +338,7 @@ function userIdOf(input: HandlerInput): string | null {
   }
 }
 
-const CURRENCY_UNITS: Record<string, TradeUnit> = { INR: "INR", USD: "USD", USDC: "USDC", SOL: "SOL" };
+const CURRENCY_UNITS: Record<string, TradeUnit> = { USD: "USD", USDC: "USDC", SOL: "SOL" };
 const PORTIONS: Record<string, number> = { ALL: 100, HALF: 50, QUARTER: 25 };
 
 /** For logs. Telegram errors can echo the request URL, which contains the bot token, so that is masked. */
@@ -762,7 +762,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   /** Reads the trade slots. Returns the trade, or the question to ask when something is missing. */
   const readTrade = (input: HandlerInput, side: "buy" | "sell"): { trade: VoiceTrade } | { question: string } => {
     const token = tokenSlot(input, lookups);
-    const example = side === "buy" ? "buy 500 rupees of BONK" : "sell 500 rupees of BONK";
+    const example = side === "buy" ? "buy $5 of BONK" : "sell $5 of BONK";
     if (!token) return { question: `Which token do you want to ${side}? Say, for example: ${example}.` };
 
     const base = { side, tokenSpoken: token.spoken, tokenDisplay: token.display, tokenQuery: token.queries[0] ?? token.spoken };
@@ -771,17 +771,17 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const percent = portion ? PORTIONS[portion.id.toUpperCase()] : undefined;
     if (amount === undefined && percent !== undefined) return { trade: { ...base, amount: percent, unit: "PERCENT" } };
 
-    const how = side === "buy" ? `buy 500 rupees of ${token.spoken}` : `sell 500 rupees of ${token.spoken}, or sell all my ${token.spoken}`;
+    const how = side === "buy" ? `buy $5 of ${token.spoken}` : `sell $5 of ${token.spoken}, or sell all my ${token.spoken}`;
     if (amount === undefined) return { question: `How much ${token.spoken} do you want to ${side}? Say, for example: ${how}.` };
     if (amount > MAX_TRADE_AMOUNT) return { question: `That amount is too large for me. Say, for example: ${how}.` };
 
     const currency = resolvedSlot(input, "currency");
     const saidCurrency = rawSlot(input, "currency");
     if (saidCurrency && !currency) {
-      return { question: `I can take amounts in rupees, dollars, U S D C or SOL. Say, for example: ${how}.` };
+      return { question: `I can take amounts in dollars, U S D C or SOL. Say, for example: ${how}.` };
     }
     const unit = currency ? CURRENCY_UNITS[currency.id.toUpperCase()] : "TOKEN";
-    if (!unit) return { question: `I can take amounts in rupees, dollars, U S D C or SOL. Say, for example: ${how}.` };
+    if (!unit) return { question: `I can take amounts in dollars, U S D C or SOL. Say, for example: ${how}.` };
     return { trade: { ...base, amount, unit } };
   };
 

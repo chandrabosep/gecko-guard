@@ -35,13 +35,13 @@ async function setup(options: TradingStackOptions & { linked?: boolean } = {}) {
   return { ...stack, skill };
 }
 
-const buySlots = { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "bonk") };
+const buySlots = { amount: "5", currency: matched("dollars", "USD"), token: matched("bonk", "bonk") };
 
 describe("Alexa: buy and sell end in a trade card on the phone", () => {
   it("a spoken yes sends the trade card with approval buttons, and Alexa says it is waiting for approval", async () => {
     const h = await setup();
     const asked = await invoke(h.skill, intentRequest("BuyIntent", buySlots));
-    expect(asked.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    expect(asked.text).toBe("You want to buy 5 dollars of bonk. Should I send it to your phone for approval?");
     // Nothing was looked up, quoted or sent before the yes.
     expect(h.sent).toEqual([]);
     expect(h.calls.orders).toEqual([]);
@@ -55,7 +55,7 @@ describe("Alexa: buy and sell end in a trade card on the phone", () => {
     const card = h.sent[0]!;
     expect(card.chatId).toBe(TEST_CHAT);
     expect(card.text).toMatch(/^🎙 <i>You asked Alexa to buy<\/i>\n\n🧾 <b>Buy BONK<\/b> · waiting for your approval/);
-    expect(card.text).toContain("₹500 at 1 SOL = ₹5,262.79 (CoinGecko rate)");
+    expect(card.text).toContain("$5 at 1 SOL = $56.60 (CoinGecko rate)");
     expect(card.text).toContain("Risk check: <b>Looks okay</b>");
     expect(card.text).toContain("<b>Nothing happens until you approve in your wallet.</b>");
     expect(buttonsOf(card).map((b) => b.text)).toEqual(["Approve in Phantom", "Approve in Solflare", "Cancel"]);
@@ -130,7 +130,7 @@ describe("Alexa: buy and sell end in a trade card on the phone", () => {
   });
 
   it("a voice order maps onto a trade request unit for unit", () => {
-    expect(tradeRequestFromVoice({ side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" })).toEqual({ side: "buy", token: "bonk", amount: 500, unit: "INR" });
+    expect(tradeRequestFromVoice({ side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 5, unit: "USD" })).toEqual({ side: "buy", token: "bonk", amount: 5, unit: "USD" });
     expect(tradeRequestFromVoice({ side: "sell", tokenSpoken: "wif", tokenDisplay: "WIF", tokenQuery: "wif", amount: 100, unit: "PERCENT" })).toEqual({ side: "sell", token: "wif", amount: 100, unit: "PERCENT" });
   });
 });

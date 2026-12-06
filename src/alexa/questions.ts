@@ -112,7 +112,7 @@ const HELP_RE = /^((can|could) you help(?: me)?|what can (you|i) (do|say|ask)(?:
 
 /**
  * Where a question should go. The fixed intents win: if Alexa filed "can you
- * send the report to my telegram" or "could you buy 500 rupees of bonk" under
+ * send the report to my telegram" or "could you buy $5 of bonk" under
  * a catch-all, it is sent back to the handler that owns it.
  */
 export function routeQuestion(question: string): QuestionRoute {
@@ -134,7 +134,7 @@ export function routeQuestion(question: string): QuestionRoute {
     return { kind: "agent" };
   }
 
-  // "could you buy 500 rupees of bonk": an order, not a question about buying.
+  // "could you buy $5 of bonk": an order, not a question about buying.
   const withoutPolite = text.replace(/^(can|could|would|will) you (please )?/, "").replace(/^please /, "");
   if (withoutPolite !== text || /^(buy|sell)\b/.test(text)) {
     const intent = parseIntentRegex(withoutPolite);

@@ -17,7 +17,7 @@ const IntentSchema = z.object({
   currency: z
     .enum(CURRENCIES)
     .nullable()
-    .describe("Unit of the amount: USD dollars, INR rupees, EUR euros, GBP pounds, SOL, USDC, PERCENT of a holding, or TOKEN for units of the token itself."),
+    .describe("Unit of the amount: USD dollars, EUR euros, GBP pounds, SOL, USDC, PERCENT of a holding, or TOKEN for units of the token itself."),
 });
 
 const SYSTEM = `You classify one message sent to a Solana token-safety assistant for beginners.

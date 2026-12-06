@@ -4,7 +4,6 @@ import type { BaseAsset } from "../solana/constants.js";
 /** Ordinary currencies an amount can be stated in. Converted with CoinGecko's simple price. */
 export const FIAT = {
   USD: { symbol: "$", vs: "usd", name: "US dollars" },
-  INR: { symbol: "₹", vs: "inr", name: "Indian rupees" },
   EUR: { symbol: "€", vs: "eur", name: "euros" },
   GBP: { symbol: "£", vs: "gbp", name: "British pounds" },
 } as const;
@@ -53,7 +52,7 @@ export interface TradeAsset {
 export type Conversion =
   /** The amount was given in the asset that is paid or sold: nothing to convert. */
   | { kind: "direct" }
-  /** "500 rupees of BONK": money turned into the asset that pays. */
+  /** "$5 of BONK": money turned into the asset that pays. */
   | { kind: "fiat_to_asset"; fiat: FiatCode; amount: number; asset: string; assetPriceInFiat: number }
   /** "buy 1000 BONK": a number of tokens priced in dollars, then turned into the asset that pays. */
   | { kind: "tokens_to_asset"; tokens: number; tokenSymbol: string; tokenPriceUsd: number; asset: string; assetPriceUsd: number }

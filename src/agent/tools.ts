@@ -48,7 +48,7 @@ export const TOOL_NAMES = {
 /** Tools that read or act on one chat's wallet. They need to know which chat is asking, and are never cached. */
 export const WALLET_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.portfolio, TOOL_NAMES.prepareTrade]);
 
-const TRADE_UNITS = ["USD", "INR", "EUR", "GBP", "SOL", "USDC", "TOKEN", "PERCENT"] as const satisfies readonly TradeUnit[];
+const TRADE_UNITS = ["USD", "EUR", "GBP", "SOL", "USDC", "TOKEN", "PERCENT"] as const satisfies readonly TradeUnit[];
 
 const TOKEN_QUERY = "Token name, ticker (e.g. BONK) or Solana contract address, as the user gave it.";
 
@@ -166,7 +166,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         unit: {
           type: "string",
           enum: [...TRADE_UNITS],
-          description: "Unit of the amount: USD dollars, INR rupees, EUR euros, GBP pounds, SOL, USDC, TOKEN for units of the token itself, PERCENT for a share of the user's holding (sell only).",
+          description: "Unit of the amount: USD dollars, EUR euros, GBP pounds, SOL, USDC, TOKEN for units of the token itself, PERCENT for a share of the user's holding (sell only).",
         },
         pay_with: { type: "string", enum: ["SOL", "USDC"], description: "For a buy, what to pay with. For a sell, what to receive. SOL unless the user said USDC." },
       },
@@ -277,7 +277,7 @@ const PORTION_WORDS: ReadonlyArray<readonly [number, RegExp]> = [
 
 /**
  * True when the user's own message for this turn is an instruction to buy (or
- * sell): "buy $5 of it", "ok, sell half", "can you buy 500 rupees of that".
+ * sell): "buy $5 of it", "ok, sell half", "can you buy $5 of that".
  * Anything that merely mentions buying ("should I buy it?", "is it a good buy
  * at $5", "what happens if I sell") is not. This is the code's check, not the
  * model's: a trade card is never prepared because the model thought it a good idea.
@@ -551,7 +551,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
   const ok = (payload: unknown, checked: CheckedToken[] = []): ToolOutcome => ({ content: JSON.stringify(payload), isError: false, checked });
   const fail = (message: string): ToolOutcome => ({ content: JSON.stringify({ error: message }), isError: true, checked: [] });
   const wallet = deps.wallet ?? null;
-  const NO_CHAT = "This is only available in a private Telegram chat with the bot. By voice the user can say: what's in my wallet, or: buy 500 rupees of BONK.";
+  const NO_CHAT = "This is only available in a private Telegram chat with the bot. By voice the user can say: what's in my wallet, or: buy $5 of BONK.";
 
   const handlers: { [K in ToolName]: (input: z.infer<(typeof InputSchemas)[K]>, context: ToolContext) => Promise<ToolOutcome> } = {
     async wallet_portfolio(_input, context) {

@@ -205,7 +205,7 @@ export function voiceError(err: unknown): string {
 // ------------------------------------------------------------------- trades
 
 /** Units a voice trade can be stated in. PERCENT = share of a holding; TOKEN = units of the token itself. */
-export type TradeUnit = "INR" | "USD" | "USDC" | "SOL" | "TOKEN" | "PERCENT";
+export type TradeUnit = "USD" | "USDC" | "SOL" | "TOKEN" | "PERCENT";
 
 export interface VoiceTrade {
   side: "buy" | "sell";
@@ -219,13 +219,11 @@ export interface VoiceTrade {
   unit: TradeUnit;
 }
 
-/** "500 rupees of bonk", "1.5 SOL of bonk", "1000 bonk", "half of your bonk". */
+/** "$5 of bonk", "1.5 SOL of bonk", "1000 bonk", "half of your bonk". */
 export function spokenTradeAmount(trade: Pick<VoiceTrade, "amount" | "unit" | "tokenSpoken">): string {
   const n = spokenExact(trade.amount);
   const one = trade.amount === 1;
   switch (trade.unit) {
-    case "INR":
-      return `${n} ${one ? "rupee" : "rupees"} of ${trade.tokenSpoken}`;
     case "USD":
       return `${n} ${one ? "dollar" : "dollars"} of ${trade.tokenSpoken}`;
     case "USDC":

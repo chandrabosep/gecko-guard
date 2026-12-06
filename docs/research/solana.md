@@ -60,7 +60,7 @@ Legacy status:
 
 `GET /order?inputMint=&outputMint=&amount=&taker=` [LIVE]
 
-- `amount` is in the input token's smallest unit. `swapMode` is `ExactIn` only [DOC]. So "buy 500 rupees of BONK" means "spend 500 rupees worth of SOL or USDC".
+- `amount` is in the input token's smallest unit. `swapMode` is `ExactIn` only [DOC]. So "buy $5 of BONK" means "spend $5 worth of SOL or USDC".
 - Without `taker` you get a quote and `transaction: null` (good for the preview message) [DOC].
 - With `taker`, `transaction` is a base64 v0 transaction. Decoded today: version 0, exactly one required signer (the taker), 1030 bytes [LIVE].
 - If the taker cannot afford it, `transaction` is `""` and `errorCode`/`errorMessage` are set (1 = insufficient funds, 2 = insufficient SOL for gas, for aggregator routers) [DOC]. Handle this; it is the common failure for new users.
@@ -147,7 +147,7 @@ Docs recommend simulating to set the compute limit at about 1.2x consumed (my sa
 ### 1.6 Other Jupiter endpoints worth using
 
 - Token search and safety data: `GET https://api.jup.ag/tokens/v2/search?query=<symbol|name|mint[,mint...]>` [LIVE]. See section 3.
-- Prices: `GET https://api.jup.ag/price/v3?ids=<mint,mint>` returns `usdPrice`, `decimals`, `priceChange24h`, `liquidity` [LIVE]. Use CoinGecko for the INR conversion since it is the sponsor.
+- Prices: `GET https://api.jup.ag/price/v3?ids=<mint,mint>` returns `usdPrice`, `decimals`, `priceChange24h`, `liquidity` [LIVE]. Use CoinGecko for the fiat conversion since it is the sponsor.
 - Wallet holdings: `GET https://api.jup.ag/ultra/v1/holdings/<address>` [LIVE]. The same path under `/swap/v2/holdings/<address>` also answered [LIVE], but I did not find it in the V2 docs, so treat the V2 path as [UNVERIFIED]. It returned HTTP 500 for one very large account.
 - Token warnings: `GET https://api.jup.ag/ultra/v1/shield?mints=<mint,mint>` returns `{ warnings: { <mint>: [] } }` [LIVE].
 
@@ -550,7 +550,7 @@ Suggested pre-trade check for the bot's preview: `isVerified`, mint authority di
 
 ```
 Telegram user ── text ──> grammY bot ──> intent parser ──> Jupiter tokens/v2 search (resolve mint, risk data)
-                                                      ├──> CoinGecko (INR price)   Helius RPC (balances)
+                                                      ├──> CoinGecko (USD price)   Helius RPC (balances)
                                                       └──> Jupiter /order without taker (quote for the preview)
         <── preview + [Approve in Phantom] [Approve in Solflare] [Cancel] ──┘   intent saved: token, tg user,
                                                                                 wallet, mints, amount, expiry

@@ -25,8 +25,8 @@ const CHAT = 7;
 const BONK_MINT = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 const WIF_MINT = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
 const FAKE_MINT = "FakeBonk11111111111111111111111111111111111";
-/** CoinGecko simple price as recorded live: rupees and dollars per SOL and per USDC. */
-const PRICES = { solana: { usd: 55.82, inr: 5190.04, last_updated_at: 1796500414 }, "usd-coin": { usd: 0.999566, inr: 92.94, last_updated_at: 1796500414 } };
+/** CoinGecko simple price as recorded live: euros and dollars per SOL and per USDC. */
+const PRICES = { solana: { usd: 55.82, eur: 5190.04, last_updated_at: 1796500414 }, "usd-coin": { usd: 0.999566, eur: 92.94, last_updated_at: 1796500414 } };
 const BONK_PRICE = 0.0000017;
 
 const RED: Partial<TokenFacts> = { liquidityUsd: 400, holderCount: 12, top10HolderPct: 97, mintAuthority: "yes", freezeAuthority: "yes", coingeckoListed: false };
@@ -170,18 +170,18 @@ const signedBy = (unsigned: string, wallet: TestWallet) => toBase64(signTransact
 // --------------------------------------------------------------- conversion
 
 describe("turning what was said into an exact amount (CoinGecko rates)", () => {
-  it("buy 500 rupees of BONK: rupees become SOL at CoinGecko's SOL price in rupees, and the rate is stated", async () => {
+  it("buy 500 euros of BONK: euros become SOL at CoinGecko's SOL price in euros, and the rate is stated", async () => {
     const h = harness();
-    const plan = await h.card(buy(500, "INR"));
+    const plan = await h.card(buy(500, "EUR"));
     expect(plan.input.mint).toBe(SOL_MINT);
     expect(plan.output.mint).toBe(BONK_MINT);
     // 500 / 5190.04 = 0.096338371… SOL
     expect(plan.amountRaw).toBe(96_338_371n);
-    expect(plan.conversion).toEqual({ kind: "fiat_to_asset", fiat: "INR", amount: 500, asset: "SOL", assetPriceInFiat: 5190.04 });
-    expect(conversionNote(plan)).toBe("₹500 at 1 SOL = ₹5,190.04 (CoinGecko rate)");
+    expect(plan.conversion).toEqual({ kind: "fiat_to_asset", fiat: "EUR", amount: 500, asset: "SOL", assetPriceInFiat: 5190.04 });
+    expect(conversionNote(plan)).toBe("€500 at 1 SOL = €5,190.04 (CoinGecko rate)");
     // In dollars, through the same CoinGecko answer: 0.096338371 SOL x $55.82.
     expect(plan.estimateUsd).toBeCloseTo(5.3776, 3);
-    expect(h.calls.prices).toEqual([{ ids: ["solana", "usd-coin"], vs: ["usd", "inr"] }]);
+    expect(h.calls.prices).toEqual([{ ids: ["solana", "usd-coin"], vs: ["usd", "eur"] }]);
     // Jupiter is asked for exactly that amount, for this wallet.
     expect(h.calls.orders).toEqual([{ inputMint: SOL_MINT, outputMint: BONK_MINT, amount: 96_338_371n, taker: h.wallet.address }]);
   });
@@ -246,7 +246,7 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     expect(plan.amountRaw).toBe(123_456n);
   });
 
-  it("sell $5 of BONK and sell 500 rupees of BONK: money becomes tokens at CoinGecko's token price", async () => {
+  it("sell $5 of BONK and sell 500 euros of BONK: money becomes tokens at CoinGecko's token price", async () => {
     const h = harness({ balances: [bonkBalance(10n ** 13n)] });
     const dollars = await h.card(sell(5, "USD"));
     // $5 / $0.0000017 = 2,941,176.47058 BONK (5 decimals)
@@ -254,10 +254,10 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     expect(dollars.estimateUsd).toBeCloseTo(5, 6);
     expect(conversionNote(dollars)).toBe("$5 of BONK at $0.0000017 each (CoinGecko rate)");
 
-    const rupees = await h.card(sell(500, "INR"));
-    // ₹500 -> SOL -> dollars with the same CoinGecko answer: 500 / 5190.04 x 55.82 = $5.3776…
-    expect(rupees.estimateUsd).toBeCloseTo((500 / 5190.04) * 55.82, 6);
-    expect(conversionNote(rupees)).toContain("₹500 (about $5.38) of BONK");
+    const euros = await h.card(sell(500, "EUR"));
+    // €500 -> SOL -> dollars with the same CoinGecko answer: 500 / 5190.04 x 55.82 = $5.3776…
+    expect(euros.estimateUsd).toBeCloseTo((500 / 5190.04) * 55.82, 6);
+    expect(conversionNote(euros)).toContain("€500 (about $5.38) of BONK");
   });
 
   it("selling pays out SOL unless USDC was asked for", async () => {
@@ -292,7 +292,7 @@ describe("limits and refusals: nothing is prepared, and the reason is plain", ()
   it("a trade above the dollar limit is refused before Jupiter is even asked", async () => {
     const h = harness();
     expect(await h.refusal(buy(50.01, "USD"))).toMatchObject({ code: "over_cap", capUsd: 50 });
-    expect(await h.refusal(buy(5000, "INR"))).toMatchObject({ code: "over_cap" }); // about $53.78
+    expect(await h.refusal(buy(5000, "EUR"))).toMatchObject({ code: "over_cap" }); // about $53.78
     expect(await h.refusal(buy(1, "SOL"))).toMatchObject({ code: "over_cap" }); // $55.82
     expect(h.calls.orders).toEqual([]);
     // Exactly at the limit is allowed.
@@ -809,11 +809,11 @@ describe("when Jupiter's /execute will not take the transaction", () => {
 describe("the trade in words (shared by the Telegram card and the sign page)", () => {
   it("lists what is paid, what is expected, the floor, the value, impact and fees, all from the quote", async () => {
     const h = harness();
-    const plan = await h.card(buy(500, "INR"));
+    const plan = await h.card(buy(500, "EUR"));
     expect(tradeTitle(plan)).toBe("Buy BONK");
     const rows = tradeRows(plan);
     expect(rows.map((r) => r.label)).toEqual(["You pay", "You receive (estimate)", "At the very least", "Value", "Price impact", "Jupiter fee", "Network fee"]);
-    expect(rows[0]).toEqual({ label: "You pay", value: "0.09633 SOL", note: "₹500 at 1 SOL = ₹5,190.04 (CoinGecko rate)" });
+    expect(rows[0]).toEqual({ label: "You pay", value: "0.09633 SOL", note: "€500 at 1 SOL = €5,190.04 (CoinGecko rate)" });
     expect(rows[1]?.value).toBe("328,976 BONK");
     expect(rows[2]).toEqual({ label: "At the very least", value: "327,331 BONK", note: "If the price slips more than 0.5% the swap cancels itself" });
     expect(rows[3]).toEqual({ label: "Value", value: "about $0.56", note: "Jupiter's valuation" });
@@ -836,15 +836,18 @@ describe("reading an order from a message", () => {
   const request = (text: string) => tradeRequestFromIntent(parseIntentRegex(text), text);
 
   it("reads the orders in the brief", () => {
-    expect(request("buy 500 rupees of BONK")).toEqual({ side: "buy", token: "BONK", amount: 500, unit: "INR", counter: undefined });
     expect(request("buy $10 of WIF")).toEqual({ side: "buy", token: "WIF", amount: 10, unit: "USD", counter: undefined });
     expect(request("sell half my WIF")).toEqual({ side: "sell", token: "WIF", amount: 50, unit: "PERCENT", counter: undefined });
     expect(request("sell all my PEPE")).toEqual({ side: "sell", token: "PEPE", amount: 100, unit: "PERCENT", counter: undefined });
   });
 
+  it("no longer reads rupees as a currency: INR was dropped", () => {
+    expect(request("buy 500 rupees of BONK")).not.toMatchObject({ unit: "INR" });
+    expect(request("buy ₹250 of bonk")).not.toMatchObject({ unit: "INR" });
+    expect(request("buy rs 250 worth of bonk")).not.toMatchObject({ unit: "INR" });
+  });
+
   it("reads other currencies, what to pay with, and what to be paid in", () => {
-    expect(request("buy ₹250 of bonk")).toMatchObject({ amount: 250, unit: "INR", token: "bonk" });
-    expect(request("buy rs 250 worth of bonk")).toMatchObject({ amount: 250, unit: "INR", token: "bonk" });
     expect(request("buy 5 euros of jup")).toMatchObject({ amount: 5, unit: "EUR", token: "jup" });
     expect(request("buy £3 of jup")).toMatchObject({ amount: 3, unit: "GBP", token: "jup" });
     expect(request("buy 0.05 sol of bonk")).toMatchObject({ amount: 0.05, unit: "SOL", token: "bonk" });

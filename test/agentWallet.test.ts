@@ -119,7 +119,7 @@ describe("prepare_trade", () => {
     // Stated amounts pass, including the words for a share.
     expect((await tools.run(TOOL_NAMES.prepareTrade, { ...order, side: "sell", amount: 50, unit: "PERCENT" }, said("sell half of it"))).isError).toBe(false);
     expect((await tools.run(TOOL_NAMES.prepareTrade, { ...order, side: "sell", amount: 100, unit: "PERCENT" }, said("ok sell all of that"))).isError).toBe(false);
-    expect((await tools.run(TOOL_NAMES.prepareTrade, { ...order, amount: 1000, unit: "INR" }, said("buy 1,000 rupees of it"))).isError).toBe(false);
+    expect((await tools.run(TOOL_NAMES.prepareTrade, { ...order, amount: 1000, unit: "EUR" }, said("buy 1,000 euros of it"))).isError).toBe(false);
     expect(proposals).toHaveLength(3);
   });
 

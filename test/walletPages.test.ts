@@ -221,7 +221,7 @@ describe("connect API: sign a message to prove the wallet is yours", () => {
 describe("trade API: summary, fresh order, signed transaction, result", () => {
   async function withCard(options: TradingStackOptions = {}, token = "BONK") {
     const h = await start(options);
-    const prepared = await h.trades!.prepare(TEST_CHAT, { side: "buy", token, amount: 500, unit: "INR" });
+    const prepared = await h.trades!.prepare(TEST_CHAT, { side: "buy", token, amount: 5, unit: "USD" });
     if (prepared.kind !== "card") throw new Error(`no card: ${prepared.kind}`);
     return { ...h, plan: prepared.plan };
   }
@@ -242,7 +242,7 @@ describe("trade API: summary, fresh order, signed transaction, result", () => {
       token: { symbol: "BONK", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
       risk: { level: "green", label: "Looks okay" },
     });
-    expect(body["rows"][0]).toMatchObject({ label: "You pay", note: "₹500 at 1 SOL = ₹5,262.79 (CoinGecko rate)" });
+    expect(body["rows"][0]).toMatchObject({ label: "You pay", note: "$5 at 1 SOL = $56.60 (CoinGecko rate)" });
     expect(body["rows"].map((r: { label: string }) => r.label)).toEqual(["You pay", "You receive (estimate)", "At the very least", "Value", "Price impact", "Jupiter fee", "Network fee"]);
     // The summary carries no transaction and no secret beyond what the page already has.
     expect(JSON.stringify(body)).not.toContain(h.unsigned.slice(0, 40));

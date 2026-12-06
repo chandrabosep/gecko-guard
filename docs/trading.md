@@ -27,12 +27,12 @@ sequenceDiagram
     participant W as Wallet app (Phantom / Solflare)
     participant C as Solana mainnet
 
-    U->>T: buy 500 rupees of BONK
+    U->>T: buy $5 of BONK
     T->>S: order (read by code, not by a model)
     S->>CG: resolve BONK, token facts
     S->>S: risk engine: green / yellow / red
-    S->>CG: simple/price (SOL in INR and USD)
-    S->>S: 500 INR -> SOL, check the dollar limit
+    S->>CG: simple/price (SOL in USD)
+    S->>S: $5 -> SOL, check the dollar limit
     S->>J: GET /order (quote for the user's wallet)
     S->>S: check price impact, slippage, value
     S-->>T: trade card + one-time link
@@ -65,15 +65,15 @@ If Jupiter's `/execute` does not take the signed transaction, the server sends t
 | `/wallet <address>` | Watch an address. Portfolio only. No trading, because nothing proves the wallet is yours |
 | `/wallet disconnect` | The address is forgotten |
 | `/portfolio` or `what's in my wallet` | Holdings with values, a total, and a quick risk rating on the biggest tokens |
-| `buy 500 rupees of BONK`, `buy $10 of WIF`, `/buy 0.05 SOL of JUP` | A trade card. You pay with SOL unless you add `with USDC` |
+| `buy $5 of BONK`, `buy $10 of WIF`, `/buy 0.05 SOL of JUP` | A trade card. You pay with SOL unless you add `with USDC` |
 | `sell half my WIF`, `sell all my PEPE`, `/sell $5 of BONK` | A trade card. You receive SOL unless you add `for USDC` |
 | **Buy** under a verdict card | Asks how much ($1, $5, $10 or type your own), then makes the card |
 
-Amounts can be in rupees, dollars, euros, pounds, SOL, USDC, a number of tokens, or a share of a holding (half, all, 25%).
+Amounts can be in dollars, euros, pounds, SOL, USDC, a number of tokens, or a share of a holding (half, all, 25%).
 
 | To Alexa | What happens |
 |---|---|
-| "…buy 500 rupees of BONK" / "…sell half my BONK" | Alexa reads the order back. On "yes" the trade card goes to your Telegram: "I've sent it to your phone for approval." |
+| "…buy $5 of BONK" / "…sell half my BONK" | Alexa reads the order back. On "yes" the trade card goes to your Telegram: "I've sent it to your phone for approval." |
 | "…what's in my wallet" | The total and the three biggest holdings aloud. The full list goes to Telegram |
 | "…connect my wallet" | The connect buttons go to Telegram |
 
@@ -126,7 +126,7 @@ Before a card is shown, in this order:
 2. **Token.** The usual resolver picks the token and the card shows its contract address. For a sale it picks, among the tokens sharing that name, the one your wallet actually holds.
 3. **Risk.** The risk engine runs on every buy. If the token cannot be checked, no buy is prepared.
 4. **Amount.** What you said becomes an exact input amount:
-   - Rupees, dollars, euros, pounds: divided by CoinGecko's `simple/price` for SOL (or USDC) in that currency. The card states the rate: `₹500 at 1 SOL = ₹5,246.32 (CoinGecko rate)`.
+   - Dollars, euros, pounds: divided by CoinGecko's `simple/price` for SOL (or USDC) in that currency. The card states the rate: `$500 at 1 SOL = $5,246.32 (CoinGecko rate)`.
    - A number of tokens to buy: priced with CoinGecko's token price. Jupiter swaps an exact amount *paid*, so the amount received is marked as an estimate.
    - Half, all, 25%: integer arithmetic on the raw on-chain balance, read from the RPC node at that moment. "All" is every last unit.
    - Selling SOL keeps 0.01 SOL back for fees.
@@ -236,7 +236,7 @@ At start the log line `Gecko Guard starting` shows `walletPages` (your address +
 ## Check it without a phone
 
 ```bash
-pnpm trade:dry-check                              # buy 500 rupees of BONK
+pnpm trade:dry-check                              # buy $5 of BONK
 pnpm trade:dry-check "sell half my BONK" <wallet address>
 ```
 
@@ -274,7 +274,7 @@ Things worth trying while you are there:
 - Decline in Phantom: the page says nothing was sent, and offers a fresh quote.
 - Open an approve link, wait two minutes in Phantom's approval sheet, then approve: nothing is sent, and the page offers a fresh quote.
 - A token the bot rates 🔴: the card has **I understand the risk** and no approve button.
-- With Alexa linked: "Alexa, ask Gecko Guard to buy 100 rupees of BONK", then "yes". The card arrives in Telegram.
+- With Alexa linked: "Alexa, ask Gecko Guard to buy $5 of BONK", then "yes". The card arrives in Telegram.
 
 What a first buy of a token costs besides the trade: Jupiter's fee (0.1% on most pairs, already inside the quote), a network fee of a fraction of a cent, and a one-off deposit of about 0.0015 SOL for the new token account, which Solana returns when the account is closed.
 

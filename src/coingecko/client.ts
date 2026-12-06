@@ -355,7 +355,7 @@ export class CoinGeckoClient {
 
   /**
    * GET /simple/price — CoinGecko's price of listed coins in ordinary currencies
-   * (`solana` in `usd` and `inr`, say). This is the rate a "500 rupees of BONK"
+   * (`solana` in `usd` and `eur`, say). This is the rate a "$5 of BONK"
    * order is converted at.
    */
   getSimplePrice(ids: string[], vsCurrencies: string[]): Promise<RawSimplePrice> {

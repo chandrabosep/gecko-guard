@@ -466,10 +466,10 @@ describe("a slot resolved through a dynamic entity is looked up by its mint addr
   it("a trade request carries the address to look up and the ticker to show", async () => {
     const { trending } = await warm();
     const { skill, trades } = await setup({ trending, linked: true });
-    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: dynamicMatch("quantum pepe", QEPE.mint) }));
-    expect(order.text).toBe("You want to buy 500 rupees of quantum pepe. Should I send it to your phone for approval?");
+    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("dollars", "USD"), token: dynamicMatch("quantum pepe", QEPE.mint) }));
+    expect(order.text).toBe("You want to buy 500 dollars of quantum pepe. Should I send it to your phone for approval?");
     await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: order.attributes }));
-    expect(trades).toEqual([{ side: "buy", tokenSpoken: "quantum pepe", tokenDisplay: "QEPE", tokenQuery: QEPE.mint, amount: 500, unit: "INR" }]);
+    expect(trades).toEqual([{ side: "buy", tokenSpoken: "quantum pepe", tokenDisplay: "QEPE", tokenQuery: QEPE.mint, amount: 500, unit: "USD" }]);
   });
 
   it("still works when the token has dropped out of the cached list: the name stands in for the ticker", async () => {

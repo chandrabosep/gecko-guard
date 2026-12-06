@@ -92,7 +92,7 @@ export interface HelpOptions {
   trading?: boolean;
 }
 
-const TRADE_EXAMPLES = ["<code>buy $5 of BONK</code>", "<code>buy 500 rupees of WIF</code>", "<code>sell half my BONK</code>", "<code>sell all my WIF</code>"].join("\n• ");
+const TRADE_EXAMPLES = ["<code>buy $5 of BONK</code>", "<code>buy $5 of WIF</code>", "<code>sell half my BONK</code>", "<code>sell all my WIF</code>"].join("\n• ");
 
 export function helpMessage(options: HelpOptions = {}): OutMessage {
   const questions = options.questions
@@ -544,8 +544,6 @@ function tradeAmountText(trade: VoiceTrade): string {
   const n = formatAmount(trade.amount);
   const token = esc(trade.tokenDisplay);
   switch (trade.unit) {
-    case "INR":
-      return `₹${n} of ${token}`;
     case "USD":
       return `$${n} of ${token}`;
     case "USDC":

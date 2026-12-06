@@ -343,7 +343,7 @@ export class TradeService {
         amountRaw = toRaw(amount, target.decimals);
         conversion = { kind: "direct" };
       } else {
-        // A value: "sell $5 of BONK", "sell 500 rupees of BONK", "sell 0.1 SOL of BONK".
+        // A value: "sell $5 of BONK", "sell €5 of BONK", "sell 0.1 SOL of BONK".
         let usdValue: number | null;
         if (fiat === "USD") usdValue = amount;
         else if (fiat) {

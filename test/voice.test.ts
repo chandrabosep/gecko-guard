@@ -207,14 +207,13 @@ describe("other spoken lines", () => {
 });
 
 describe("trade read-back", () => {
-  const base: VoiceTrade = { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "INR" };
+  const base: VoiceTrade = { side: "buy", tokenSpoken: "bonk", tokenDisplay: "BONK", tokenQuery: "bonk", amount: 500, unit: "USD" };
 
   it("reads the order back and asks before sending anything", () => {
-    expect(tradeReadback(base)).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    expect(tradeReadback(base)).toBe("You want to buy 500 dollars of bonk. Should I send it to your phone for approval?");
   });
 
   it.each<[Partial<VoiceTrade>, string]>([
-    [{ amount: 1, unit: "INR" }, "1 rupee of bonk"],
     [{ amount: 20, unit: "USD" }, "20 dollars of bonk"],
     [{ amount: 1, unit: "USD" }, "1 dollar of bonk"],
     [{ amount: 25, unit: "USDC" }, "25 U S D C of bonk"],

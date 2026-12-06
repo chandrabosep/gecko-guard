@@ -1,9 +1,9 @@
 export const INTENT_TYPES = ["explain", "compare", "question", "buy", "sell", "portfolio", "help", "unknown"] as const;
 export type IntentType = (typeof INTENT_TYPES)[number];
 
-export const CURRENCIES = ["SOL", "USDC", "USD", "INR", "EUR", "GBP", "PERCENT", "TOKEN"] as const;
+export const CURRENCIES = ["SOL", "USDC", "USD", "EUR", "GBP", "PERCENT", "TOKEN"] as const;
 /**
- * Unit of `amount`. USD, INR, EUR and GBP are ordinary money (dollars, rupees,
+ * Unit of `amount`. USD, EUR and GBP are ordinary money (dollars,
  * euros, pounds); PERCENT = share of a holding ("sell half"); TOKEN = units of
  * the token itself.
  */

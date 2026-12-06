@@ -58,7 +58,7 @@ describe("portions of a balance", () => {
 });
 
 describe("money into an asset", () => {
-  it("500 rupees at 5,190.04 rupees per SOL is 0.096338371 SOL", () => {
+  it("500 dollars at 5,190.04 dollars per SOL is 0.096338371 SOL", () => {
     expect(moneyToRaw(500, 5190.04, 9)).toBe(96_338_371n);
   });
 

@@ -2,11 +2,11 @@
  * A live dry check of the trading path, with nothing signed and nothing sent.
  *
  *   pnpm trade:dry-check
- *   pnpm trade:dry-check "buy 500 rupees of BONK"
+ *   pnpm trade:dry-check "buy $5 of BONK"
  *   pnpm trade:dry-check "sell half my BONK" <wallet address>
  *
  * It runs the same code a real trade card runs, against the real services:
- *   - CoinGecko API   the token check, and the SOL price that turns rupees or dollars into SOL
+ *   - CoinGecko API   the token check, and the SOL price that turns dollars or euros into SOL
  *   - Jupiter         a live /order quote, with a transaction built for the wallet
  *   - a Solana RPC    balances (for a sale)
  *
@@ -42,11 +42,11 @@ async function main(): Promise<void> {
   // The bot token is not needed here; a placeholder keeps the shared config loader happy.
   const config = loadConfig({ ...process.env, TELEGRAM_BOT_TOKEN: process.env["TELEGRAM_BOT_TOKEN"] || "0:dry-check" });
 
-  const text = process.argv[2] ?? "buy 500 rupees of BONK";
+  const text = process.argv[2] ?? "buy $5 of BONK";
   const address = process.argv[3] ?? DEFAULT_WALLET;
   if (!decodePublicKey(address)) throw new Error("The second argument must be a Solana wallet address.");
   const request = tradeRequestFromIntent(parseIntentRegex(text), text);
-  if (!request) throw new Error(`"${text}" is not a buy or sell order. Try: "buy 500 rupees of BONK".`);
+  if (!request) throw new Error(`"${text}" is not a buy or sell order. Try: "buy $5 of BONK".`);
 
   const client = new CoinGeckoClient({ plan: config.coingecko.plan, apiKey: config.coingecko.apiKey });
   const guard = new GeckoGuard({ client, resolver: new TokenResolver(client, new CoinIndex(() => client.getCoinsList())), llm: null });
@@ -65,10 +65,8 @@ async function main(): Promise<void> {
   );
   console.log(`Limits:  $${limits.maxTradeUsd} per trade, ${limits.maxSlippageBps / 100}% slippage, ${limits.maxPriceImpactPct}% price impact\n`);
 
-  const simple = await client.getSimplePrice(["solana", "usd-coin"], ["usd", "inr"]);
-  console.log(
-    `CoinGecko /simple/price: 1 SOL = $${simple["solana"]?.["usd"]} = ₹${simple["solana"]?.["inr"]}, 1 USDC = $${simple["usd-coin"]?.["usd"]} = ₹${simple["usd-coin"]?.["inr"]}\n`,
-  );
+  const simple = await client.getSimplePrice(["solana", "usd-coin"], ["usd"]);
+  console.log(`CoinGecko /simple/price: 1 SOL = $${simple["solana"]?.["usd"]}, 1 USDC = $${simple["usd-coin"]?.["usd"]}\n`);
 
   const started = Date.now();
   const prepared = await trades.prepare(CHAT, request);

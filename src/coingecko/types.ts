@@ -280,8 +280,8 @@ export interface RawMarketCoin {
 }
 
 /**
- * GET /simple/price?ids=…&vs_currencies=… : `{ "solana": { "usd": 55.82, "inr": 5190.04, "last_updated_at": 1796500414 } }`.
- * Used to turn rupees or dollars into SOL or USDC.
+ * GET /simple/price?ids=…&vs_currencies=… : `{ "solana": { "usd": 55.82, "eur": 51.90, "last_updated_at": 1796500414 } }`.
+ * Used to turn dollars or euros into SOL or USDC.
  */
 export type RawSimplePrice = Record<string, Partial<Record<string, number | null>> | undefined>;
 

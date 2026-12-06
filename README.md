@@ -6,7 +6,7 @@ Ask about a token by name, ticker or contract address (or out loud: "Alexa, ask 
 
 You can also just ask, in your own words: "compare BONK and WIF", "what's trending on Solana today?", "how has JUP done this week?", "what is a rug pull?". Claude decides which CoinGecko API data to fetch and answers in plain English; the verdict still comes only from the rule engine. See [Ask anything (crypto)](#ask-anything-crypto).
 
-Connect a wallet and you can also ask "what's in my wallet", "buy 500 rupees of BONK" or "sell half my WIF". The bot checks the token, shows a live Jupiter quote with every cost, and gives you an approve button. The trade only happens if you approve it in Phantom or Solflare. Gecko Guard never holds a key. See [Wallet, portfolio and trading](#wallet-portfolio-and-trading).
+Connect a wallet and you can also ask "what's in my wallet", "buy $5 of BONK" or "sell half my WIF". The bot checks the token, shows a live Jupiter quote with every cost, and gives you an approve button. The trade only happens if you approve it in Phantom or Solflare. Gecko Guard never holds a key. See [Wallet, portfolio and trading](#wallet-portfolio-and-trading).
 
 Built for *Long Tail: a CoinGecko API Hackathon on Solana* (Consumer track).
 
@@ -66,7 +66,7 @@ The same process also listens on `PORT` (default 3000) for the Alexa skill and f
 ```bash
 pnpm test        # unit + replay tests, no network or keys needed
 pnpm typecheck
-pnpm trade:dry-check   # live: CoinGecko rate + a real Jupiter quote for "buy 500 rupees of BONK". Signs and sends nothing
+pnpm trade:dry-check   # live: CoinGecko rate + a real Jupiter quote for "buy $5 of BONK". Signs and sends nothing
 ```
 
 ## Ask anything (crypto)
@@ -108,10 +108,10 @@ Models are set in `.env`: `AGENT_MODEL` (default `claude-opus-5-5`) for Telegram
 | `/wallet` | Buttons that open the connect page inside Phantom or Solflare. You approve the connection and sign a short message (not a transaction, no fee). The server checks the signature and links the wallet to the chat |
 | `/wallet <address>` | Watch any address: portfolio only, no trading |
 | `/portfolio`, "what's in my wallet" | Each holding with its value, the total, and a 🟢 🟡 🔴 badge on the biggest tokens |
-| `buy 500 rupees of BONK`, `buy $10 of WIF`, `/buy 0.05 SOL of JUP` | A trade card (below). Pays with SOL, or `with USDC` |
+| `buy $5 of BONK`, `buy $10 of WIF`, `/buy 0.05 SOL of JUP` | A trade card (below). Pays with SOL, or `with USDC` |
 | `sell half my WIF`, `sell all my PEPE`, `/sell $5 of BONK` | A trade card. Pays out SOL, or `for USDC` |
 
-A trade card shows what you pay, the estimated amount you receive, the least you can receive, the price impact, the fees, the risk verdict, the token's contract address, and the conversion rate that was used ("₹500 at 1 SOL = ₹5,246.32 (CoinGecko rate)"). Under it: **Approve in Phantom**, **Approve in Solflare**, **Cancel**.
+A trade card shows what you pay, the estimated amount you receive, the least you can receive, the price impact, the fees, the risk verdict, the token's contract address, and the conversion rate that was used ("$500 at 1 SOL = $5,246.32 (CoinGecko rate)"). Under it: **Approve in Phantom**, **Approve in Solflare**, **Cancel**.
 
 What happens when you tap approve:
 
@@ -152,7 +152,7 @@ The skill is a second front-end on the same process and the same code path as th
 | "…what's trending on Solana", "…how has Jupiter done this week", "…what is a rug pull", "…compare BONK and WIF" | A spoken answer of about 40 words from the agent ([Ask anything](#ask-anything-crypto)). If it cannot be finished inside the time limit and you have linked Telegram, the full written answer is sent there. |
 | "…link my Telegram" | A six-digit code (10 minutes, single use). Send `/link 123456` to the bot. `/unlink` disconnects. "What's the code" reads the same code again. |
 | "…send the report to my Telegram" / "…send the BONK report to my Telegram" | The full card for the token you name. With no token named, whatever you asked about last: that token's card, or the written answer to your last question ("what's trending on Solana"). |
-| "…buy 500 rupees of BONK" / "…sell half my BONK" | Alexa reads the order back and asks. On "yes" the trade card, with its approve buttons, goes to your Telegram: "I've sent it to your phone for approval." **Alexa never executes a trade**: it only happens if you approve the card in your wallet app. |
+| "…buy $5 of BONK" / "…sell half my BONK" | Alexa reads the order back and asks. On "yes" the trade card, with its approve buttons, goes to your Telegram: "I've sent it to your phone for approval." **Alexa never executes a trade**: it only happens if you approve the card in your wallet app. |
 | "…what's in my wallet" | The total value and the three biggest holdings, spoken. The full list goes to Telegram. |
 | "…connect my wallet" | The connect buttons go to your Telegram, because a wallet can only be connected from the wallet app. |
 
@@ -199,7 +199,7 @@ All token data in the bot and the skill comes from the CoinGecko API. Nothing is
 | Ask anything: price history | `GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe}` (Analyst plan), else `GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | daily or hourly candles, reduced to start and end price, change, high, low, volume, best and worst day |
 | Ask anything: biggest movers | `GET /coins/markets?category=solana-ecosystem` | 24h and 7d change of the 250 largest listed Solana-ecosystem coins, sorted into gainers and losers |
 | Portfolio | `GET /onchain/wallets/{address}/balances?networks=solana` (Analyst plan) | the wallet's 50 largest holdings with amount, price, value and 24h change, the total value, and how many tokens it holds. On the Demo plan: balances from a Solana RPC node, priced with `tokens/multi` |
-| Trades: turning money into SOL | `GET /simple/price?ids=solana,usd-coin&vs_currencies=usd,inr` (kept for 30 seconds) | the price of SOL and USDC in dollars and in the currency the user named. "500 rupees" becomes an exact amount of SOL at this rate, and the trade card states the rate |
+| Trades: turning money into SOL | `GET /simple/price?ids=solana,usd-coin&vs_currencies=usd` (kept for 30 seconds) | the price of SOL and USDC in dollars and in the currency the user named. "$5" becomes an exact amount of SOL at this rate, and the trade card states the rate |
 | Trades: the token's price and decimals | `GET /onchain/networks/solana/tokens/{mint}` (the same call as the check) | the price used for "buy 1000 BONK" and "sell $5 of BONK", the value checked against the trade limit, and the decimals used to show amounts |
 | Alexa: the token names to listen for (`pnpm alexa:sync-tokens`, run weekly) | `GET /coins/markets?category=solana-ecosystem` and `GET /onchain/networks/solana/trending_pools` (24h, 6h, 1h) | id, name and ticker of the 250 largest listed coins and of the tokens trending at that moment. They become the `TOKEN` slot values of the Alexa interaction model, with spoken forms derived by rule |
 | Alexa: today's trending names, live | `GET /onchain/networks/solana/trending_pools` (kept for 15 minutes) | mint, name and ticker of the base token of each trending pool, sent to Alexa as dynamic entities at the start of a session. A match is checked by its mint address. A match on a generated value is turned into its ticker with `coins/list` |

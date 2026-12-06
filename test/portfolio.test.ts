@@ -110,10 +110,10 @@ describe("portfolio from CoinGecko's wallet endpoint (Analyst plan)", () => {
       return new Response(JSON.stringify(RECORDED_SIMPLE_PRICE), { status: 200 });
     }) as typeof fetch;
     const client = new CoinGeckoClient({ plan: "pro", apiKey: "CG-test", fetchImpl });
-    const price = await client.getSimplePrice(["solana", "usd-coin"], ["usd", "INR"]);
-    await client.getSimplePrice(["usd-coin", "solana"], ["inr", "usd"]);
-    expect(requests).toEqual(["https://pro-api.coingecko.com/api/v3/simple/price?ids=solana%2Cusd-coin&include_last_updated_at=true&vs_currencies=inr%2Cusd"]);
-    expect(price["solana"]?.["inr"]).toBe(RECORDED_SIMPLE_PRICE["solana"]?.["inr"]);
+    const price = await client.getSimplePrice(["solana", "usd-coin"], ["usd", "EUR"]);
+    await client.getSimplePrice(["usd-coin", "solana"], ["eur", "usd"]);
+    expect(requests).toEqual(["https://pro-api.coingecko.com/api/v3/simple/price?ids=solana%2Cusd-coin&include_last_updated_at=true&vs_currencies=eur%2Cusd"]);
+    expect(price["solana"]?.["eur"]).toBe(RECORDED_SIMPLE_PRICE["solana"]?.["eur"]);
   });
 
   it("a token without a value is listed last, counted, and left out of nothing it should not be", async () => {

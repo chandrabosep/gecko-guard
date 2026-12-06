@@ -6955,17 +6955,6 @@
           "name": "CURRENCY",
           "values": [
             {
-              "id": "INR",
-              "name": {
-                "value": "rupees",
-                "synonyms": [
-                  "rupee",
-                  "indian rupees",
-                  "i. n. r."
-                ]
-              }
-            },
-            {
               "id": "USD",
               "name": {
                 "value": "dollars",

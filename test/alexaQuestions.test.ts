@@ -174,7 +174,7 @@ describe("routing a question", () => {
   });
 
   it("an order phrased politely is a trade, and a question about buying is not", () => {
-    expect(routeQuestion("could you buy 500 rupees of bonk")).toEqual({ kind: "trade", side: "buy" });
+    expect(routeQuestion("could you buy 500 dollars of bonk")).toEqual({ kind: "trade", side: "buy" });
     expect(routeQuestion("can you sell half my bonk")).toEqual({ kind: "trade", side: "sell" });
     expect(routeQuestion("will you please buy some wif")).toEqual({ kind: "trade", side: "buy" });
     expect(routeQuestion("is it a good time to buy bonk").kind).toBe("agent");
@@ -340,16 +340,16 @@ describe("the fixed intents still win", () => {
 
   it("a trade phrased as a question is not passed to the agent and starts nothing", async () => {
     const { skill, agent, trades } = await setup({ linked: true });
-    const reply = await invoke(skill, question("QuestionCouldIntent", "you buy 500 rupees of bonk"));
-    expect(reply.text).toBe("I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy 500 rupees of BONK.");
+    const reply = await invoke(skill, question("QuestionCouldIntent", "you buy 500 dollars of bonk"));
+    expect(reply.text).toBe("I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of BONK.");
     expect(reply.attributes).not.toHaveProperty("pendingTrade");
     expect(reply.ended).toBe(false);
     expect(agent?.asked).toEqual([]);
     expect(trades).toEqual([]);
 
     // The fixed intent, with its spoken confirmation, is the only way to a trade request.
-    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("rupees", "INR"), token: matched("bonk", "bonk") }));
-    expect(order.text).toBe("You want to buy 500 rupees of bonk. Should I send it to your phone for approval?");
+    const order = await invoke(skill, intentRequest("BuyIntent", { amount: "500", currency: matched("dollars", "USD"), token: matched("bonk", "bonk") }));
+    expect(order.text).toBe("You want to buy 500 dollars of bonk. Should I send it to your phone for approval?");
     expect(trades).toEqual([]);
   });
 
