@@ -5,7 +5,7 @@
 # Change `app` to a name that is free on Fly, and `primary_region` to one near you
 # (bom = Mumbai, sin = Singapore, iad = Virginia).
 app = "gecko-guard"
-primary_region = "bom"
+primary_region = "sin"
 
 [build]
   dockerfile = "Dockerfile"
