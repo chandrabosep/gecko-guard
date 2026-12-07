@@ -7,6 +7,7 @@ import type { WalletConnector } from "../wallet/connect.js";
 import { browseLink, walletPageUrl } from "../wallet/links.js";
 import type { Portfolio, PortfolioService } from "../wallet/portfolio.js";
 import type { WalletLink, WalletStore } from "../wallet/store.js";
+import { sendOptions } from "./banner.js";
 import { fromAlexaHeader, type OutMessage } from "./messages.js";
 import {
   needsWalletIntro,
@@ -62,6 +63,8 @@ export interface TradeDeskDeps {
   /** Null when PUBLIC_BASE_URL is not set: there is nowhere to serve the connect and sign pages from. */
   connector: WalletConnector | null;
   trades: TradeService | null;
+  /** Public address the banner pictures are served from (src/bot/banner.ts). */
+  bannerBaseUrl?: string | undefined;
   logger?: Logger;
   now?: () => number;
 }
@@ -293,11 +296,7 @@ export class TradeDesk {
   /** Sends a message and resolves with its id. */
   private async send(chatId: number, message: OutMessage): Promise<number> {
     if (!this.api) throw new Error("the trade desk is not attached to a bot yet");
-    const sent = await this.api.sendMessage(chatId, message.text, {
-      parse_mode: "HTML",
-      link_preview_options: { is_disabled: true },
-      ...(message.keyboard ? { reply_markup: message.keyboard } : {}),
-    });
+    const sent = await this.api.sendMessage(chatId, message.text, sendOptions(message, this.deps.bannerBaseUrl));
     return sent.message_id;
   }
 
@@ -305,11 +304,7 @@ export class TradeDesk {
   private async edit(chatId: number, messageId: number | null | undefined, message: OutMessage): Promise<void> {
     if (!this.api || messageId === null || messageId === undefined) return;
     try {
-      await this.api.editMessageText(chatId, messageId, message.text, {
-        parse_mode: "HTML",
-        link_preview_options: { is_disabled: true },
-        ...(message.keyboard ? { reply_markup: message.keyboard } : {}),
-      });
+      await this.api.editMessageText(chatId, messageId, message.text, sendOptions(message, this.deps.bannerBaseUrl));
     } catch (err) {
       this.logger.debug("could not edit a trade card", { error: describe(err) });
     }

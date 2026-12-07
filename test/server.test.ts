@@ -74,6 +74,15 @@ describe("HTTP server", () => {
     expect((await fetch(`${base}/assets/alexa/..%2f..%2fpackage.json`)).status).not.toBe(200);
   });
 
+  it("serves the banners above Telegram messages", async () => {
+    const base = await start({ verifySignature: true });
+    const res = await fetch(`${base}/assets/telegram/banner-welcome.jpg?v=1`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+    expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+    expect((await fetch(`${base}/assets/telegram/nope.jpg`)).status).toBe(404);
+  });
+
   it("POST /alexa runs the skill and returns a response envelope (verification off)", async () => {
     const base = await start({ verifySignature: false });
     const res = await post(base, launchRequest());

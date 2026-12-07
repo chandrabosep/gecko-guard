@@ -9,6 +9,7 @@ import { VERDICT_DISPLAY } from "../risk/labels.js";
 import type { ReasonLevel, RiskReason, Verdict } from "../risk/types.js";
 import { tokenLabel, type TokenCheck } from "../service.js";
 import type { TokenFacts, TriState } from "../types.js";
+import type { Banner } from "./banner.js";
 import { callbackData } from "./callbacks.js";
 
 /**
@@ -20,6 +21,8 @@ import { callbackData } from "./callbacks.js";
 export interface OutMessage {
   text: string;
   keyboard?: InlineKeyboard;
+  /** A picture shown above the text (src/bot/banner.ts). */
+  banner?: Banner;
 }
 
 /**
@@ -65,6 +68,7 @@ export function startMessage(firstName?: string, options: StartOptions = {}): Ou
       "and it only happens if you approve it in your own wallet app. I never hold your keys and can't move your money. Send /help for more."
     : "I only look things up. I can't move your money. Send /help for more.";
   return {
+    banner: "welcome",
     text:
       `${hello}I'm <b>Gecko Guard</b> 🦎\n\n` +
       "Tell me the name of any Solana token and I'll explain in plain English how risky it looks, " +
@@ -162,6 +166,9 @@ function agentTextToHtml(text: string): string {
  * when tools supplied data (plus the rating note when a verdict is involved),
  * and a button to the full verdict card for each token that was checked.
  */
+/** The agent tool that lists what is trending (TOOL_NAMES.trending in src/agent/tools.ts). */
+export const TRENDING_TOOL = "trending_solana";
+
 export function agentReplyMessage(reply: AgentReply): OutMessage {
   const lines = [agentTextToHtml(reply.text)];
   if (reply.toolsUsed.length > 0) lines.push("", reply.checked.length > 0 ? DATA_FOOTER : ATTRIBUTION_HTML);
@@ -174,7 +181,8 @@ export function agentReplyMessage(reply: AgentReply): OutMessage {
     keyboard.text(`Full report: ${truncate(assessed.facts.symbol ?? assessed.facts.name ?? "token", 20)}`, data).row();
     buttons++;
   }
-  return buttons > 0 ? { text: lines.join("\n"), keyboard } : { text: lines.join("\n") };
+  const banner = reply.toolsUsed.includes(TRENDING_TOOL) ? ({ banner: "trending" } as const) : {};
+  return buttons > 0 ? { text: lines.join("\n"), keyboard, ...banner } : { text: lines.join("\n"), ...banner };
 }
 
 export function agentBusyMessage(retryAfterMs: number): OutMessage {
@@ -349,7 +357,7 @@ export function verdictCard(check: TokenCheck, context: CardContext): OutMessage
   const buy = callbackData.buy(facts.mint);
   if (buy) keyboard.text(context.trading ? "Buy" : "Buy (coming soon)", buy);
 
-  return { text: lines.join("\n"), keyboard };
+  return { text: lines.join("\n"), keyboard, banner: report.verdict };
 }
 
 // ------------------------------------------------------- alternatives list
@@ -502,6 +510,7 @@ export function linkUsageMessage(codeMinutes: number): OutMessage {
 
 export function linkedMessage(): OutMessage {
   return {
+    banner: "linked",
     text:
       "✅ <b>Alexa is linked to this chat.</b>\n\n" +
       "When you ask Alexa about a token, the full report arrives here. " +
@@ -573,7 +582,7 @@ export function tradeProposalMessage(trade: VoiceTrade): OutMessage {
     `<b>Trade request: ${verb} ${tradeAmountText(trade)}</b>\n\n` +
     `Nothing has been ${done}. Alexa only passes the request on and can't move your money.\n\n` +
     "Approving trades with a wallet isn't switched on for this bot, so this is only a note of what you asked for.";
-  return data ? { text, keyboard } : { text };
+  return data ? { text, keyboard, banner: "trade" } : { text, banner: "trade" };
 }
 
 /** A voice lookup that ran past Alexa's time limit and then failed. */

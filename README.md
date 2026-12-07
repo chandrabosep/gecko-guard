@@ -177,7 +177,7 @@ A skill in development only works for the Amazon account that owns it, so the Te
 | Variable | Purpose | Default |
 |---|---|---|
 | `PORT` | Port for `POST /alexa` and `GET /healthz` | `3000` |
-| `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa`; the wallet pages are this plus `/w`; the pictures on Alexa's opening screen are this plus `/assets/alexa` (on Render, `RENDER_EXTERNAL_URL` serves for the pictures when this is not set) | none |
+| `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa`; the wallet pages are this plus `/w`; the pictures on Alexa's opening screen are this plus `/assets/alexa`, and the banners above Telegram messages are this plus `/assets/telegram` (on Render, `RENDER_EXTERNAL_URL` serves for both sets of pictures when this is not set; with neither, Telegram messages are plain text) | none |
 | `ALEXA_SKILL_ID` | Your skill's ID; requests for other skills are refused | none |
 | `ALEXA_VERIFY_SIGNATURE` | Signature and timestamp checks. Leave on | `true` |
 | `ALEXA_DYNAMIC_ENTITIES` | Send today's trending tokens to Alexa at the start of each session | `true` |
@@ -265,7 +265,7 @@ src/
   wallet/      wallet store (addresses only), one-time link tokens, connect by signed message, wallet deep links, portfolio
   trade/       amount arithmetic, the trade service (prepare, fresh order, submit with fallback), the words for cards and refusals
   web/         routes, security headers and JSON API of the wallet pages
-  server.ts    Express app: POST /alexa (signature-verified), GET /healthz, the card pictures under /assets/alexa,
+  server.ts    Express app: POST /alexa (signature-verified), GET /healthz, the card pictures under /assets/alexa, the Telegram banners under /assets/telegram,
                and the wallet pages under /w
   service.ts   front-end independent core used by both Telegram and Alexa
   index.ts     entrypoint: one process runs the bot and the HTTP server

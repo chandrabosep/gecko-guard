@@ -35,6 +35,7 @@ import {
   verdictCard,
   type OutMessage,
 } from "./messages.js";
+import { sendOptions } from "./banner.js";
 import { isSimpleTokenCheck } from "./routing.js";
 import { buyAmountMessage, QUICK_BUY_USD, tradeGoneMessage, tradeUsageMessage, walletPrivateOnlyMessage } from "./walletMessages.js";
 
@@ -54,6 +55,8 @@ export interface CreateBotOptions {
    * get the "not available" reply and the cards have no working Buy button.
    */
   desk?: TradeDesk | null;
+  /** Public address the banner pictures are served from (src/bot/banner.ts). Without it messages carry no picture. */
+  bannerBaseUrl?: string | undefined;
   /** Agent answers allowed per chat per hour. */
   agentCallsPerHour?: number;
   /** Clock for the agent's rate limit and conversation memory (tests). */
@@ -101,11 +104,7 @@ export function createBot(options: CreateBotOptions): Bot {
   const cardOptions = { trading };
 
   const send = (ctx: Context, message: OutMessage) =>
-    ctx.reply(message.text, {
-      parse_mode: "HTML",
-      link_preview_options: { is_disabled: true },
-      ...(message.keyboard ? { reply_markup: message.keyboard } : {}),
-    });
+    ctx.reply(message.text, sendOptions(message, options.bannerBaseUrl));
 
   const sendError = async (ctx: Context, err: unknown, where: string) => {
     logger.error(`${where} failed`, { error: err instanceof Error ? `${err.name}: ${err.message}` : String(err) });

@@ -43,6 +43,7 @@ interface HarnessOptions {
   agent?: CreateBotOptions["agent"];
   agentCallsPerHour?: number;
   now?: () => number;
+  bannerBaseUrl?: string;
 }
 
 function harness(guard: GeckoGuard, options: HarnessOptions = {}) {
@@ -55,6 +56,7 @@ function harness(guard: GeckoGuard, options: HarnessOptions = {}) {
     ...(options.agent !== undefined ? { agent: options.agent } : {}),
     ...(options.agentCallsPerHour !== undefined ? { agentCallsPerHour: options.agentCallsPerHour } : {}),
     ...(options.now ? { now: options.now } : {}),
+    ...(options.bannerBaseUrl ? { bannerBaseUrl: options.bannerBaseUrl } : {}),
   });
   bot.api.config.use(async (_prev, method, payload) => {
     sent.push({ method, payload: payload as Record<string, unknown> });
@@ -120,6 +122,15 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
     expect(bodyOf(reply)).toContain("Gecko Guard");
     expect(bodyOf(reply)).toContain("/check PEPE");
     expect(reply?.payload["parse_mode"]).toBe("HTML");
+  });
+
+  it("/start carries the welcome banner when the pictures have a public address", async () => {
+    const [reply] = await harness(guard, { bannerBaseUrl: "https://gecko.example" }).text("/start");
+    expect(reply?.payload["link_preview_options"]).toEqual({
+      url: "https://gecko.example/assets/telegram/banner-welcome.jpg?v=1",
+      prefer_large_media: true,
+      show_above_text: true,
+    });
   });
 
   it("/help explains the colours, and a command produces exactly one reply", async () => {

@@ -2,6 +2,7 @@ import type { Api } from "grammy";
 import type { PhoneAnswer, PhoneNotifier, PhoneReport, TradeProposalOutcome } from "../alexa/phone.js";
 import type { VoiceTrade } from "../alexa/voice.js";
 import type { TradeRequest } from "../trade/types.js";
+import { sendOptions } from "./banner.js";
 import type { TradeDesk } from "./desk.js";
 import {
   alexaAnswerFailedMessage,
@@ -29,14 +30,10 @@ export function tradeRequestFromVoice(trade: VoiceTrade): TradeRequest {
   return { side: trade.side, token: trade.tokenQuery, amount: trade.amount, unit: trade.unit };
 }
 
-export function createTelegramNotifier(api: Pick<Api, "sendMessage">, desk: TradeDesk | null = null): PhoneNotifier {
+export function createTelegramNotifier(api: Pick<Api, "sendMessage">, desk: TradeDesk | null = null, bannerBaseUrl?: string): PhoneNotifier {
   const trading = desk?.tradingEnabled === true;
   const send = async (chatId: number, message: OutMessage): Promise<void> => {
-    await api.sendMessage(chatId, message.text, {
-      parse_mode: "HTML",
-      link_preview_options: { is_disabled: true },
-      ...(message.keyboard ? { reply_markup: message.keyboard } : {}),
-    });
+    await api.sendMessage(chatId, message.text, sendOptions(message, bannerBaseUrl));
   };
   const withHeader = (what: string, message: OutMessage): OutMessage => ({
     ...message,

@@ -169,7 +169,7 @@ export function portfolioMessage(portfolio: Portfolio, mode: WalletLink["mode"])
     keyboard.text(`Check ${(h.symbol ?? h.name ?? "token").slice(0, 20)}`, data).row();
     buttons++;
   }
-  return buttons > 0 ? { text: lines.join("\n"), keyboard } : { text: lines.join("\n") };
+  return buttons > 0 ? { text: lines.join("\n"), keyboard, banner: "wallet" } : { text: lines.join("\n"), banner: "wallet" };
 }
 
 export function portfolioFailedMessage(): OutMessage {
@@ -261,7 +261,7 @@ export function tradeCardMessage(plan: TradePlan, options: TradeCardOptions): Ou
   }
   const cancel = callbackData.tradeCancel(plan.id);
   if (cancel) keyboard.text("Cancel", cancel);
-  return { text: lines.join("\n"), keyboard };
+  return { text: lines.join("\n"), keyboard, banner: "trade" };
 }
 
 /** The card once it can no longer be approved. Same header, no buttons. */
@@ -272,7 +272,7 @@ export function tradeClosedCardMessage(plan: TradePlan, why: "cancelled" | "expi
       : why === "expired"
         ? "⌛ This trade card has expired. Nothing was bought or sold. Send the request again if you still want it."
         : "📨 Approved in your wallet and sent. The result is below.";
-  return { text: `🧾 <b>${esc(tradeTitle(plan))}</b>\n\n${note}` };
+  return { text: `🧾 <b>${esc(tradeTitle(plan))}</b>\n\n${note}`, banner: "trade" };
 }
 
 export function tradeRefusedMessage(refusal: Refusal, side: "buy" | "sell", limits: TradeLimits, fromAlexa = false): OutMessage {

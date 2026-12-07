@@ -84,7 +84,7 @@ async function main(): Promise<void> {
         logger,
       })
     : null;
-  const desk = new TradeDesk({ wallets: walletStore, portfolio, connector, trades, logger });
+  const desk = new TradeDesk({ wallets: walletStore, portfolio, connector, trades, bannerBaseUrl: config.http.assetBaseUrl, logger });
   if (!publicBaseUrl) {
     logger.warn("PUBLIC_BASE_URL is not set, so wallets cannot be connected and trades cannot be approved. Set it to your https tunnel or host address.");
   }
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
   const linker = new AccountLinker(linkStore);
 
   // createBot hands the desk the bot's API, which is how trade cards and results reach a chat.
-  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker, agent, desk });
+  const bot = createBot({ token: config.telegram.botToken, guard, logger, linker, agent, desk, bannerBaseUrl: config.http.assetBaseUrl });
   try {
     await bot.init();
   } catch (err) {
@@ -144,7 +144,7 @@ async function main(): Promise<void> {
     guard,
     agent,
     linker,
-    phone: createTelegramNotifier(bot.api, desk),
+    phone: createTelegramNotifier(bot.api, desk, config.http.assetBaseUrl),
     tickerOf: (coinId) => coinIndex.symbolOf(coinId),
     trending,
     logger,
