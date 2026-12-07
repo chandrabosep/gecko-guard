@@ -198,9 +198,9 @@ describe("launch, help and housekeeping", () => {
     const withScreen = await invoke(skill, intentRequest("PortfolioIntent", {}, { apl: true }));
     const directives = withScreen.envelope.response.directives ?? [];
     expect(directives).toHaveLength(1);
-    const datasources = (directives[0] as { datasources?: { payload?: { title?: string; subtitle?: string } } }).datasources;
-    expect(datasources?.payload?.title).toBe("Your wallet");
-    expect(datasources?.payload?.subtitle).toBe("$1.3K across 2 holdings");
+    const datasources = (directives[0] as { datasources?: { card?: { title?: string; subtitle?: string } } }).datasources;
+    expect(datasources?.card?.title).toBe("Your wallet");
+    expect(datasources?.card?.subtitle).toBe("$1.3K across 2 holdings");
 
     const voiceOnly = await invoke(skill, intentRequest("PortfolioIntent"));
     expect(voiceOnly.envelope.response.directives ?? []).toHaveLength(0);
@@ -245,8 +245,8 @@ describe("AskTokenIntent", () => {
     const directives = withScreen.envelope.response.directives ?? [];
     expect(directives).toHaveLength(1);
     expect(directives[0]).toMatchObject({ type: "Alexa.Presentation.APL.RenderDocument" });
-    const datasources = (directives[0] as { datasources?: { payload?: { title?: string } } }).datasources;
-    expect(datasources?.payload?.title).toBe("Bonk");
+    const datasources = (directives[0] as { datasources?: { card?: { title?: string } } }).datasources;
+    expect(datasources?.card?.title).toBe("Bonk");
 
     const voiceOnly = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: true }));
     expect(voiceOnly.envelope.response.directives ?? []).toHaveLength(0);

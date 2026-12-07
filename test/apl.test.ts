@@ -101,8 +101,25 @@ describe("trendingCard", () => {
 
 describe("cardDirective", () => {
   it("wraps the card data in an Alexa.Presentation.APL.RenderDocument directive", () => {
-    const directive = cardDirective({ title: "Hi", rows: [] }) as { type: string; datasources?: { payload?: CardData } };
+    const directive = cardDirective({ title: "Hi", rows: [] }) as { type: string; datasources?: { card?: CardData } };
     expect(directive.type).toBe("Alexa.Presentation.APL.RenderDocument");
-    expect(directive.datasources?.payload?.title).toBe("Hi");
+    expect(directive.datasources?.card?.title).toBe("Hi");
+  });
+
+  // `payload` is the whole datasources object. A binding that skips the data
+  // source's name resolves to nothing and the screen stays black.
+  it("reads every binding through the data source's own name", () => {
+    const directive = cardDirective({ title: "Hi", rows: [] }) as unknown as { document: unknown; datasources: Record<string, unknown> };
+    const keys = Object.keys(directive.datasources);
+    const bindings = JSON.stringify(directive.document).match(/\$\{payload\.[A-Za-z]+/g) ?? [];
+    expect(bindings.length).toBeGreaterThan(0);
+    for (const binding of bindings) expect(keys).toContain(binding.slice("${payload.".length));
+  });
+
+  // A Container has no backgroundColor; only a Frame paints one.
+  it("paints the background with a Frame at the root", () => {
+    const directive = cardDirective({ title: "Hi", rows: [] }) as unknown as { document: { mainTemplate: { item: { type: string; backgroundColor?: string } } } };
+    expect(directive.document.mainTemplate.item.type).toBe("Frame");
+    expect(directive.document.mainTemplate.item.backgroundColor).toBeTruthy();
   });
 });

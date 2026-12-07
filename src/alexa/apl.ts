@@ -48,9 +48,10 @@ const LEVEL_TAG: Record<string, string> = {
  * `supportedInterfaces["Alexa.Presentation.APL"]`, not just the presence of
  * `context.Viewport`: Alexa's platform rejects the whole response ("There was
  * a problem with the requested skill's response") if an APL directive is sent
- * to a device that did not declare the interface. The developer console's Hub
- * simulator profile sends Viewport data without declaring the interface, so
- * it never gets a card; Echo Show profiles declare it correctly and do.
+ * to a device that did not declare the interface. A device only declares it
+ * once "Alexa Presentation Language" is switched on for the skill (console:
+ * Build, Interfaces); until then even a Hub profile sends Viewport data
+ * without the interface, and gets no card.
  */
 export function supportsApl(input: HandlerInput): boolean {
   const supported = input.requestEnvelope.context?.System?.device?.supportedInterfaces;
@@ -87,7 +88,15 @@ export function trendingCard(tokens: readonly TrendingRow[]): CardData {
   return { title: "Trending on Solana", subtitle: "Attention, not safety — not a verdict", rows };
 }
 
-/** The one APL layout every card kind renders through; only `datasources.payload` differs. */
+/**
+ * The one APL layout every card kind renders through; only `datasources.card`
+ * differs.
+ *
+ * Two things here are easy to get wrong and both give a silent black screen:
+ * - The `payload` parameter is bound to the WHOLE datasources object, so the
+ *   card is read as `payload.card.*`, never `payload.*`.
+ * - A Container has no `backgroundColor`; only a Frame paints one.
+ */
 function document(): Record<string, unknown> {
   return {
     type: "APL",
@@ -95,68 +104,77 @@ function document(): Record<string, unknown> {
     mainTemplate: {
       parameters: ["payload"],
       item: {
-        type: "Container",
+        type: "Frame",
         width: "100%",
         height: "100%",
         backgroundColor: "#15181c",
-        paddingLeft: "5%",
-        paddingRight: "5%",
-        paddingTop: "4%",
-        paddingBottom: "4%",
-        items: [
-          {
-            type: "Container",
-            direction: "row",
-            alignItems: "center",
-            items: [
-              {
-                type: "Frame",
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: "${payload.badgeColor}",
-                when: "${payload.badgeColor != null}",
-              },
-              {
-                type: "Text",
-                text: "${payload.title}",
-                fontSize: "32dp",
-                color: "#ffffff",
-                fontWeight: "700",
-                paddingLeft: "16dp",
-              },
-            ],
-          },
-          {
-            type: "Text",
-            text: "${payload.subtitle}",
-            when: "${payload.subtitle != null}",
-            fontSize: "22dp",
-            color: "#aab4bd",
-            paddingTop: "8dp",
-            paddingBottom: "16dp",
-          },
-          {
-            type: "Sequence",
-            width: "100%",
-            grow: 1,
-            scrollDirection: "vertical",
-            data: "${payload.rows}",
-            items: [
-              {
-                type: "Container",
-                direction: "row",
-                justifyContent: "spaceBetween",
-                paddingTop: "10dp",
-                paddingBottom: "10dp",
-                items: [
-                  { type: "Text", text: "${data.label}", fontSize: "24dp", color: "#d3dae0", maxLines: 1, grow: 1 },
-                  { type: "Text", text: "${data.value}", fontSize: "24dp", color: "#ffffff", fontWeight: "700", textAlign: "right" },
-                ],
-              },
-            ],
-          },
-        ],
+        item: {
+          type: "Container",
+          width: "100%",
+          height: "100%",
+          paddingLeft: "5%",
+          paddingRight: "5%",
+          paddingTop: "4%",
+          paddingBottom: "4%",
+          items: [
+            {
+              type: "Container",
+              direction: "row",
+              alignItems: "center",
+              items: [
+                {
+                  type: "Frame",
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: "${payload.card.badgeColor}",
+                  when: "${payload.card.badgeColor != null}",
+                },
+                {
+                  type: "Text",
+                  text: "${payload.card.title}",
+                  fontSize: "32dp",
+                  color: "#ffffff",
+                  fontWeight: "700",
+                  paddingLeft: "16dp",
+                  maxLines: 1,
+                  shrink: 1,
+                },
+              ],
+            },
+            {
+              type: "Text",
+              text: "${payload.card.subtitle}",
+              when: "${payload.card.subtitle != null}",
+              fontSize: "22dp",
+              color: "#aab4bd",
+              paddingTop: "8dp",
+              paddingBottom: "16dp",
+            },
+            {
+              type: "Sequence",
+              width: "100%",
+              grow: 1,
+              shrink: 1,
+              scrollDirection: "vertical",
+              data: "${payload.card.rows}",
+              items: [
+                {
+                  type: "Container",
+                  width: "100%",
+                  direction: "row",
+                  justifyContent: "spaceBetween",
+                  paddingTop: "10dp",
+                  paddingBottom: "10dp",
+                  items: [
+                    { type: "Text", text: "${data.label}", fontSize: "24dp", color: "#d3dae0", maxLines: 1, grow: 1, shrink: 1 },
+                    { type: "Text", text: "${data.value}", fontSize: "24dp", color: "#ffffff", fontWeight: "700", textAlign: "right", paddingLeft: "16dp" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
       },
     },
   };
@@ -167,6 +185,6 @@ export function cardDirective(data: CardData): Directive {
     type: "Alexa.Presentation.APL.RenderDocument",
     token: "geckoGuardCard",
     document: document(),
-    datasources: { payload: data },
+    datasources: { card: data },
   } as Directive;
 }

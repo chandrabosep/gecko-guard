@@ -614,9 +614,9 @@ describe("'send the report' after a question", () => {
     const reply = await askTrending(skill, { apl: true });
     const directives = reply.envelope.response.directives ?? [];
     expect(directives).toHaveLength(1);
-    const datasources = (directives[0] as { datasources?: { payload?: { title?: string; rows?: unknown[] } } }).datasources;
-    expect(datasources?.payload?.title).toBe("Trending on Solana");
-    expect(datasources?.payload?.rows).toEqual([{ label: "1. Fartcoin", value: "$0.91  +12%" }]);
+    const datasources = (directives[0] as { datasources?: { card?: { title?: string; rows?: unknown[] } } }).datasources;
+    expect(datasources?.card?.title).toBe("Trending on Solana");
+    expect(datasources?.card?.rows).toEqual([{ label: "1. Fartcoin", value: "$0.91  +12%" }]);
   });
 
   it("adds no directive on a voice-only device, or when the agent found nothing to list", async () => {
