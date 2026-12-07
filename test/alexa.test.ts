@@ -516,6 +516,20 @@ describe("linking", () => {
     expect(reply.card?.content).toContain("@gecko_guard_test_bot");
   });
 
+  it("on a screen, shows the code in the skill's own card with a QR code that opens the bot", async () => {
+    const { skill } = await setup();
+    const reply = await invoke(skill, intentRequest("LinkAccountIntent", {}, { newSession: true, apl: true }));
+    const apl = (reply.envelope.response.directives ?? []).filter((d) => d.type === "Alexa.Presentation.APL.RenderDocument");
+    expect(apl).toHaveLength(1);
+    const card = (apl[0] as { datasources?: { card?: { title?: string; subtitle?: string; pair?: { digits?: string[]; qr?: { path?: string } } } } }).datasources?.card;
+    expect(card?.title).toBe("Link your Telegram");
+    expect(card?.subtitle).toContain("@gecko_guard_test_bot");
+    expect(card?.pair?.digits?.join("")).toBe("481516");
+    expect(card?.pair?.qr?.path).toMatch(/^M\d+ \d+h/);
+    // The Alexa app on a phone still gets the plain card.
+    expect(reply.card?.content).toContain("/link 481516");
+  });
+
   it("keeps listening after the code, even on a one-shot request, so the user can ask for it again", async () => {
     const { skill } = await setup();
     for (const newSession of [true, false]) {

@@ -241,10 +241,12 @@ On an Echo Show, or with a **Hub** device chosen in the simulator's **Device Dis
 | `is <token> safe` | The token's picture and name, the verdict as a coloured badge, price (with the 24h change), liquidity and 24h volume as tiles, and the top three reasons, each tagged with its level. |
 | `what's trending on solana` | The trending tokens in order, each with its picture, price and 24h change in green or red. |
 | `what's in my wallet` | The total value, the number of holdings, and the three largest. |
+| `link my telegram` | The message to send (`/link` and the code, one digit per tile), how long the code lasts, and a QR code. Scanning it opens the bot in Telegram with the code filled in, so tapping **Start** links the account without typing. |
 
 - **The interface must be on** (Part 3, step 11). The skill sends a card only to a device that declares `Alexa.Presentation.APL`; sending one to a device that did not makes Alexa reject the whole response.
 - **Token pictures are CoinGecko's own**: the coin's image for a listed coin, otherwise the image on the onchain token record. A token with none shows a circle with its first letter. In the wallet card only SOL has a picture when the holdings come from CoinGecko's wallet-balances endpoint, which returns no images.
 - **The two pictures on the opening screen are served by the app**, from [`web/alexa`](../web/alexa) at `/assets/alexa`. The skill has to know its own public address to point Alexa at them: `PUBLIC_BASE_URL`, or on Render the `RENDER_EXTERNAL_URL` that Render sets by itself. With neither, the opening screen is drawn without them.
+- **The QR code is drawn by the screen**, as a vector graphic written into the card (`src/alexa/qr.ts`), so no picture of a pairing code is ever hosted. It points at `https://t.me/<bot>?start=link_<code>`, which the bot treats like `/link <code>`.
 - The gecko mark and the cubes are CoinGecko's and the hackathon's artwork. The colours of the cards follow CoinGecko's; nothing else of theirs is used.
 - The layout is one APL document for every card, in `src/alexa/apl.ts`. Three things fail without any error on a device and are noted there: the `payload` parameter is the whole `datasources` object, a `Container` has no background colour, and padding in percent is ignored.
 

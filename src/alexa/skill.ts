@@ -18,7 +18,7 @@ import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { suggestionDeck, type Suggestion } from "./suggest.js";
-import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
+import { cardDirective, hasContent, pairCard, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
@@ -672,7 +672,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const bot = deps.botUsername ? `@${deps.botUsername}` : "the Gecko Guard bot";
     const expires = minutesLeft === undefined ? `in ${total} minutes` : `in about ${minutesLeft} ${minutesLeft === 1 ? "minute" : "minutes"}`;
     input.responseBuilder.withSimpleCard("Gecko Guard pairing code", `Send this message to ${bot} in Telegram:\n/link ${code}\n\nThe code works once and expires ${expires}.`);
-    return converse(input, speech, ssml(SAY.codeReprompt), "code");
+    return converse(input, speech, ssml(SAY.codeReprompt), "code", pairCard({ code, botUsername: deps.botUsername, expires, assetBaseUrl: deps.assetBaseUrl }));
   };
 
   /** A brand new code. Any earlier code for the account stops working. */

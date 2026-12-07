@@ -2,6 +2,7 @@ import type { HandlerInput } from "ask-sdk-core";
 import type { Directive } from "ask-sdk-model";
 import type { TrendingRow } from "../agent/tools.js";
 import { formatChangePct, formatUsd, shortAddress } from "../format.js";
+import { qrPath } from "./qr.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
 import type { RiskReport, Verdict } from "../risk/types.js";
 import { tokenLabel } from "../service.js";
@@ -46,6 +47,17 @@ export interface CardRow {
   tag?: CardTag;
 }
 
+/** A Telegram pairing code, drawn large, with a QR code that opens the bot with the code already filled in. */
+export interface CardPair {
+  /** The command the code follows: "/link". */
+  command: string;
+  /** The code, one character per tile. */
+  digits: string[];
+  /** How long the code lasts. */
+  note: string;
+  qr?: { size: number; path: string; caption: string };
+}
+
 export interface CardData {
   title: string;
   subtitle?: string;
@@ -56,6 +68,7 @@ export interface CardData {
   rows: CardRow[];
   /** Artwork (https URL) behind the whole card, its subject on the right. The text then keeps to the left. */
   art?: string;
+  pair?: CardPair;
 }
 
 /**
@@ -129,7 +142,7 @@ export function supportsApl(input: HandlerInput): boolean {
 
 /** Whether this card is worth putting on screen (a bare title would not be). */
 export function hasContent(card: CardData): boolean {
-  return card.rows.length > 0 || (card.stats?.length ?? 0) > 0;
+  return card.rows.length > 0 || (card.stats?.length ?? 0) > 0 || card.pair !== undefined;
 }
 
 type VerdictFacts = Pick<TokenFacts, "name" | "symbol" | "mint" | "priceUsd" | "liquidityUsd" | "volume24hUsd"> & Partial<Pick<TokenFacts, "priceChange24hPct" | "imageUrl">>;
@@ -230,6 +243,31 @@ export function welcomeCard(options: {
   };
 }
 
+/**
+ * The pairing code on a screen: the message to send, the code in tiles, and,
+ * when the bot's username is known, a QR code a phone can scan instead of
+ * typing. The QR opens `t.me/<bot>?start=link_<code>`, which the bot treats
+ * exactly like `/link <code>`.
+ */
+export function pairCard(options: { code: string; botUsername?: string | undefined; expires: string; assetBaseUrl?: string | undefined }): CardData {
+  const base = options.assetBaseUrl?.replace(/\/+$/, "");
+  const bot = options.botUsername ? `@${options.botUsername}` : "the Gecko Guard bot";
+  const qr = options.botUsername ? qrPath(`https://t.me/${options.botUsername}?start=link_${options.code}`) : null;
+  return {
+    title: "Link your Telegram",
+    subtitle: `Send this message to ${bot}`,
+    initial: "G",
+    ...(base ? { icon: `${base}${ASSETS_PATH}/gecko.png` } : {}),
+    rows: [],
+    pair: {
+      command: "/link",
+      digits: [...options.code],
+      note: `Works once. Expires ${options.expires}.`,
+      ...(qr ? { qr: { ...qr, caption: "Or scan with your phone" } } : {}),
+    },
+  };
+}
+
 /** A sentence that opens with one of these is written with a question mark. */
 const QUESTION_START_RE = /^(is|are|what|what's|how|should|which|why|who|when|where|can|does|do|will)\b/i;
 
@@ -294,6 +332,9 @@ const PILL = {
   },
 };
 
+/** Name of the QR graphic inside the document. */
+const PAIR_QR = "pairQr";
+
 /**
  * The one APL layout every card kind renders through; only `datasources.card`
  * differs.
@@ -304,11 +345,16 @@ const PILL = {
  * - A Container has no `backgroundColor`; only a Frame paints one.
  * - Padding given in percent is ignored. Use dp, or vw/vh for the page edges.
  */
-function document(): Record<string, unknown> {
+function document(data: CardData): Record<string, unknown> {
+  const qr = data.pair?.qr;
   return {
     type: "APL",
     version: "1.6",
     layouts: { TokenIcon: TOKEN_ICON, Pill: PILL },
+    // The QR code changes with every pairing code, so it is written into the document itself.
+    ...(qr
+      ? { graphics: { [PAIR_QR]: { type: "AVG", version: "1.1", width: qr.size, height: qr.size, items: [{ type: "path", pathData: qr.path, fill: "#07110C" }] } } }
+      : {}),
     mainTemplate: {
       parameters: ["payload"],
       item: {
@@ -436,6 +482,74 @@ function document(): Record<string, unknown> {
                     },
                   ],
                 },
+                // A pairing code: the message to send on the left, the QR code on the right.
+                {
+                  type: "Container",
+                  when: "${payload.card.pair}",
+                  width: "100%",
+                  grow: 1,
+                  shrink: 1,
+                  direction: "row",
+                  alignItems: "center",
+                  paddingTop: 12,
+                  items: [
+                    {
+                      type: "Container",
+                      grow: 1,
+                      shrink: 1,
+                      items: [
+                        {
+                          type: "Container",
+                          direction: "row",
+                          alignItems: "center",
+                          items: [
+                            { type: "Text", text: "${payload.card.pair.command}", fontSize: "9vh", fontWeight: "700", color: THEME.green },
+                            {
+                              type: "Container",
+                              direction: "row",
+                              spacing: 16,
+                              shrink: 1,
+                              data: "${payload.card.pair.digits}",
+                              items: [
+                                {
+                                  type: "Frame",
+                                  width: "6.2vw",
+                                  height: "17vh",
+                                  spacing: 8,
+                                  shrink: 1,
+                                  backgroundColor: THEME.surface,
+                                  borderColor: "#8DC63F66",
+                                  borderWidth: 2,
+                                  borderRadius: 14,
+                                  item: { type: "Text", width: "100%", height: "100%", text: "${data}", fontSize: "10vh", fontWeight: "700", color: THEME.text, textAlign: "center", textAlignVertical: "center" },
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                        { type: "Text", text: "${payload.card.pair.note}", fontSize: "4vh", color: THEME.muted, paddingTop: "4vh" },
+                      ],
+                    },
+                    {
+                      type: "Container",
+                      when: "${payload.card.pair.qr && viewport.shape != 'round'}",
+                      alignItems: "center",
+                      spacing: 24,
+                      items: [
+                        {
+                          type: "Frame",
+                          backgroundColor: "#FFFFFF",
+                          borderColor: THEME.green,
+                          borderWidth: 3,
+                          borderRadius: 18,
+                          padding: 8,
+                          item: { type: "VectorGraphic", source: PAIR_QR, width: "46vh", height: "46vh", scale: "best-fit" },
+                        },
+                        { type: "Text", text: "${payload.card.pair.qr.caption}", fontSize: "3.4vh", color: THEME.muted, paddingTop: 8 },
+                      ],
+                    },
+                  ],
+                },
                 // The list.
                 {
                   type: "Sequence",
@@ -504,7 +618,7 @@ export function cardDirective(data: CardData): Directive {
   return {
     type: "Alexa.Presentation.APL.RenderDocument",
     token: "geckoGuardCard",
-    document: document(),
+    document: document(data),
     datasources: { card: data },
   } as Directive;
 }

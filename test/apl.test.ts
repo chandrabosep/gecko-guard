@@ -1,6 +1,6 @@
 import type { HandlerInput } from "ask-sdk-core";
 import { describe, expect, it } from "vitest";
-import { cardDirective, hasContent, portfolioCard, supportsApl, THEME, trendingCard, verdictCard, welcomeCard } from "../src/alexa/apl.js";
+import { cardDirective, hasContent, pairCard, portfolioCard, supportsApl, THEME, trendingCard, verdictCard, welcomeCard } from "../src/alexa/apl.js";
 import { assessRisk } from "../src/risk/engine.js";
 import { healthyFacts } from "./helpers/facts.js";
 
@@ -33,6 +33,7 @@ describe("hasContent", () => {
     expect(hasContent({ title: "x", rows: [] })).toBe(false);
     expect(hasContent({ title: "x", rows: [{ label: "a", value: "b" }] })).toBe(true);
     expect(hasContent({ title: "x", stats: [{ label: "PRICE", value: "$1" }], rows: [] })).toBe(true);
+    expect(hasContent({ title: "x", rows: [], pair: { command: "/link", digits: ["1"], note: "" } })).toBe(true);
   });
 });
 
@@ -169,6 +170,38 @@ describe("welcomeCard", () => {
     expect(without.icon).toBeUndefined();
     expect(without.art).toBeUndefined();
     expect(without.initial).toBe("G");
+  });
+});
+
+describe("pairCard", () => {
+  it("shows the command, the code one digit per tile, and how long it lasts", () => {
+    const card = pairCard({ code: "481516", botUsername: "gecko_guard_bot", expires: "in 10 minutes", assetBaseUrl: "https://gecko-guard.example/" });
+    expect(card.title).toBe("Link your Telegram");
+    expect(card.subtitle).toBe("Send this message to @gecko_guard_bot");
+    expect(card.icon).toBe("https://gecko-guard.example/assets/alexa/gecko.png");
+    expect(card.pair?.command).toBe("/link");
+    expect(card.pair?.digits).toEqual(["4", "8", "1", "5", "1", "6"]);
+    expect(card.pair?.note).toBe("Works once. Expires in 10 minutes.");
+    expect(hasContent(card)).toBe(true);
+  });
+
+  it("puts the QR code into the document itself, as a vector graphic", () => {
+    const card = pairCard({ code: "481516", botUsername: "gecko_guard_bot", expires: "in 10 minutes" });
+    const size = card.pair?.qr?.size ?? 0;
+    expect(size).toBeGreaterThan(20);
+    const directive = cardDirective(card) as unknown as { document: { graphics?: Record<string, { type: string; width: number; height: number; items: Array<{ pathData: string }> }> } };
+    const graphic = directive.document.graphics?.["pairQr"];
+    expect(graphic).toMatchObject({ type: "AVG", width: size, height: size });
+    expect(graphic?.items[0]?.pathData).toBe(card.pair?.qr?.path);
+    expect(JSON.stringify(directive.document)).toContain('"source":"pairQr"');
+  });
+
+  it("has no QR code when the bot's username is unknown, and other cards carry no graphic", () => {
+    const card = pairCard({ code: "481516", expires: "in about 3 minutes" });
+    expect(card.subtitle).toBe("Send this message to the Gecko Guard bot");
+    expect(card.pair?.qr).toBeUndefined();
+    expect((cardDirective(card) as unknown as { document: { graphics?: unknown } }).document.graphics).toBeUndefined();
+    expect((cardDirective({ title: "Hi", rows: [] }) as unknown as { document: { graphics?: unknown } }).document.graphics).toBeUndefined();
   });
 });
 
