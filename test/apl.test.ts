@@ -1,6 +1,6 @@
 import type { HandlerInput } from "ask-sdk-core";
 import { describe, expect, it } from "vitest";
-import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, type CardData } from "../src/alexa/apl.js";
+import { cardDirective, hasContent, portfolioCard, supportsApl, THEME, trendingCard, verdictCard, welcomeCard } from "../src/alexa/apl.js";
 import { assessRisk } from "../src/risk/engine.js";
 import { healthyFacts } from "./helpers/facts.js";
 
@@ -29,22 +29,25 @@ describe("supportsApl", () => {
 });
 
 describe("hasContent", () => {
-  it("is false for a card with no rows, true otherwise", () => {
-    const empty: CardData = { title: "x", rows: [] };
-    const filled: CardData = { title: "x", rows: [{ label: "a", value: "b" }] };
-    expect(hasContent(empty)).toBe(false);
-    expect(hasContent(filled)).toBe(true);
+  it("is false for a card with neither rows nor numbers, true otherwise", () => {
+    expect(hasContent({ title: "x", rows: [] })).toBe(false);
+    expect(hasContent({ title: "x", rows: [{ label: "a", value: "b" }] })).toBe(true);
+    expect(hasContent({ title: "x", stats: [{ label: "PRICE", value: "$1" }], rows: [] })).toBe(true);
   });
 });
 
 describe("verdictCard", () => {
-  it("shows the token name, a badge color for the verdict, and its key numbers", () => {
+  it("shows the token name, a verdict badge, its key numbers, and the reasons as rows", () => {
     const facts = healthyFacts();
-    const card = verdictCard({ facts, report: assessRisk(facts) }, 1);
+    const report = assessRisk(facts);
+    const card = verdictCard({ facts, report }, 1);
     expect(card.title).toBe("Solid Test Token (SOLID)");
-    expect(card.badgeColor).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(card.rows.some((r) => r.label === "Price")).toBe(true);
-    expect(card.rows.some((r) => r.label === "Liquidity")).toBe(true);
+    expect(card.badge?.text).toBe("Looks okay");
+    expect(card.badge?.color).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(card.badge?.background).toMatch(/^#[0-9a-f]{8}$/i);
+    expect(card.stats?.map((s) => s.label)).toEqual(["PRICE", "LIQUIDITY", "24H VOLUME"]);
+    expect(card.rows).toHaveLength(Math.min(3, report.reasons.length));
+    expect(card.rows.every((r) => r.tag !== undefined)).toBe(true);
   });
 
   it("notes how many tokens share the name when there is more than one", () => {
@@ -53,44 +56,76 @@ describe("verdictCard", () => {
     expect(card.subtitle).toContain("3 tokens");
   });
 
-  it("skips a numeric row when the fact is unknown", () => {
+  it("skips a number when the fact is unknown", () => {
     const facts = healthyFacts({ liquidityUsd: null });
     const card = verdictCard({ facts, report: assessRisk(facts) }, 1);
-    expect(card.rows.some((r) => r.label === "Liquidity")).toBe(false);
+    expect(card.stats?.some((s) => s.label === "LIQUIDITY")).toBe(false);
+  });
+
+  it("colours the 24h change beside the price: green up, red down", () => {
+    const up = verdictCard({ facts: healthyFacts({ priceChange24hPct: 4.2 }), report: assessRisk(healthyFacts()) }, 1).stats?.[0];
+    const down = verdictCard({ facts: healthyFacts({ priceChange24hPct: -4.2 }), report: assessRisk(healthyFacts()) }, 1).stats?.[0];
+    expect(up).toMatchObject({ delta: "+4.2%", deltaColor: THEME.green });
+    expect(down).toMatchObject({ delta: "-4.2%", deltaColor: THEME.red });
+  });
+
+  it("uses the token's picture only when it is an https URL, and always gives a letter to fall back on", () => {
+    const report = assessRisk(healthyFacts());
+    const withImage = verdictCard({ facts: healthyFacts({ imageUrl: "https://coin-images.coingecko.com/coins/images/1/large/x.png" }), report }, 1);
+    expect(withImage.icon).toBe("https://coin-images.coingecko.com/coins/images/1/large/x.png");
+    // CoinGecko answers "missing.png" for a token with no image.
+    const missing = verdictCard({ facts: healthyFacts({ imageUrl: "missing.png" }), report }, 1);
+    expect(missing.icon).toBeUndefined();
+    expect(missing.initial).toBe("S");
   });
 });
 
 describe("portfolioCard", () => {
-  it("summarizes the total and lists each holding's value", () => {
+  it("shows the total and the count as numbers, and each holding's value as a row", () => {
     const card = portfolioCard({
       totalUsd: 1_250,
       count: 2,
       top: [
-        { name: "BONK", valueUsd: 900 },
+        { name: "BONK", valueUsd: 900, imageUrl: "https://coin-images.coingecko.com/bonk.png" },
         { name: "WIF", valueUsd: 350 },
       ],
     });
     expect(card.title).toBe("Your wallet");
-    expect(card.subtitle).toContain("2 holdings");
+    expect(card.stats).toEqual([
+      { label: "TOTAL VALUE", value: "$1.3K" },
+      { label: "HOLDINGS", value: "2" },
+    ]);
     expect(card.rows).toEqual([
-      { label: "BONK", value: "$900" },
-      { label: "WIF", value: "$350" },
+      { label: "BONK", value: "$900", icon: "https://coin-images.coingecko.com/bonk.png", initial: "B" },
+      { label: "WIF", value: "$350", initial: "W" },
     ]);
   });
 
-  it("says 'unknown' for a holding with no price", () => {
+  it("says 'unknown' for a holding with no price, and leaves the total out when nothing could be valued", () => {
     const card = portfolioCard({ totalUsd: null, count: 1, top: [{ name: "MYSTERY", valueUsd: null }] });
     expect(card.rows[0]?.value).toBe("unknown");
+    expect(card.stats).toEqual([{ label: "HOLDINGS", value: "1" }]);
   });
 });
 
 describe("trendingCard", () => {
-  it("lists each token with its rank, price and 24h change", () => {
-    const card = trendingCard([
-      { rank: 1, token: "BONK", contract_address: "mint1", price: "$0.000012", change_24h: "+5%", volume_24h: "$1M", trades_24h: "900", pool_size: "$500K", pool_age: "2 years", listed_on_coingecko: "yes" },
-    ]);
+  const row = (rank: number, token: string, mint: string, change: string) => ({ rank, token, contract_address: mint, price: "$0.000012", change_24h: change, volume_24h: "$1M", trades_24h: "900", pool_size: "$500K", pool_age: "2 years", listed_on_coingecko: "yes" });
+
+  it("lists each token with its rank, price, and a 24h change coloured by direction", () => {
+    const card = trendingCard([row(1, "BONK", "mint1", "+5%"), row(2, "WIF", "mint2", "-3%"), row(3, "NEW", "mint3", "unknown")]);
     expect(card.title).toBe("Trending on Solana");
-    expect(card.rows).toEqual([{ label: "1. BONK", value: "$0.000012  +5%" }]);
+    expect(card.rows.map((r) => [r.lead, r.label, r.value, r.tag?.text, r.tag?.color])).toEqual([
+      ["1", "BONK", "$0.000012", "+5%", THEME.green],
+      ["2", "WIF", "$0.000012", "-3%", THEME.red],
+      ["3", "NEW", "$0.000012", "unknown", THEME.neutral],
+    ]);
+  });
+
+  it("takes each token's picture from the caller, by mint", () => {
+    const card = trendingCard([row(1, "BONK", "mint1", "+5%"), row(2, "WIF", "mint2", "-3%")], (mint) => (mint === "mint1" ? "https://assets.geckoterminal.com/abc" : null));
+    expect(card.rows[0]?.icon).toBe("https://assets.geckoterminal.com/abc");
+    expect(card.rows[1]?.icon).toBeUndefined();
+    expect(card.rows[1]?.initial).toBe("W");
   });
 
   it("produces an empty-rows card for an empty list, so callers can skip it with hasContent", () => {
@@ -99,9 +134,17 @@ describe("trendingCard", () => {
   });
 });
 
+describe("welcomeCard", () => {
+  it("suggests linking Telegram until the account is linked, then the wallet", () => {
+    expect(welcomeCard({ linked: false }).rows.some((r) => r.label.includes("Link my Telegram"))).toBe(true);
+    expect(welcomeCard({ linked: true }).rows.some((r) => r.label.includes("wallet"))).toBe(true);
+    expect(hasContent(welcomeCard({ linked: true }))).toBe(true);
+  });
+});
+
 describe("cardDirective", () => {
   it("wraps the card data in an Alexa.Presentation.APL.RenderDocument directive", () => {
-    const directive = cardDirective({ title: "Hi", rows: [] }) as { type: string; datasources?: { card?: CardData } };
+    const directive = cardDirective({ title: "Hi", rows: [] }) as { type: string; datasources?: { card?: { title?: string } } };
     expect(directive.type).toBe("Alexa.Presentation.APL.RenderDocument");
     expect(directive.datasources?.card?.title).toBe("Hi");
   });
@@ -114,6 +157,12 @@ describe("cardDirective", () => {
     const bindings = JSON.stringify(directive.document).match(/\$\{payload\.[A-Za-z]+/g) ?? [];
     expect(bindings.length).toBeGreaterThan(0);
     for (const binding of bindings) expect(keys).toContain(binding.slice("${payload.".length));
+  });
+
+  // Padding in percent is ignored on a device, which leaves text against the screen edge.
+  it("gives no padding in percent", () => {
+    const directive = cardDirective({ title: "Hi", rows: [] }) as unknown as { document: unknown };
+    expect(JSON.stringify(directive.document)).not.toMatch(/"padding[A-Za-z]*":"[^"]*%"/);
   });
 
   // A Container has no backgroundColor; only a Frame paints one.

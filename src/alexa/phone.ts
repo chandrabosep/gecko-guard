@@ -66,7 +66,7 @@ export type TradeProposalOutcome =
 
 /** A portfolio in the few facts that fit a spoken answer. */
 export type VoicePortfolio =
-  | { kind: "ok"; totalUsd: number | null; count: number; top: Array<{ name: string; valueUsd: number | null }> }
+  | { kind: "ok"; totalUsd: number | null; count: number; top: Array<{ name: string; valueUsd: number | null; imageUrl?: string | null }> }
   | { kind: "empty" }
   | { kind: "no_wallet" }
   | { kind: "failed" };

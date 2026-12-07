@@ -184,6 +184,17 @@ describe("launch, help and housekeeping", () => {
     expect(reply.text).toContain("Your portfolio is coming soon.");
   });
 
+  it("opens on a welcome card of its own on a screen, in place of Alexa's stock title page", async () => {
+    const { skill } = await setup();
+    const withScreen = await invoke(skill, launchRequest({ apl: true }));
+    const apl = (withScreen.envelope.response.directives ?? []).filter((d) => d.type === "Alexa.Presentation.APL.RenderDocument");
+    expect(apl).toHaveLength(1);
+    expect((apl[0] as { datasources?: { card?: { title?: string } } }).datasources?.card?.title).toBe("Gecko Guard");
+
+    const voiceOnly = await invoke(skill, launchRequest());
+    expect((voiceOnly.envelope.response.directives ?? []).filter((d) => d.type === "Alexa.Presentation.APL.RenderDocument")).toHaveLength(0);
+  });
+
   it("attaches a portfolio APL card, only on a screen-enabled device", async () => {
     const { phone, reports } = fakePhone();
     const { skill } = await setup({
@@ -198,9 +209,12 @@ describe("launch, help and housekeeping", () => {
     const withScreen = await invoke(skill, intentRequest("PortfolioIntent", {}, { apl: true }));
     const directives = withScreen.envelope.response.directives ?? [];
     expect(directives).toHaveLength(1);
-    const datasources = (directives[0] as { datasources?: { card?: { title?: string; subtitle?: string } } }).datasources;
+    const datasources = (directives[0] as { datasources?: { card?: { title?: string; stats?: unknown[] } } }).datasources;
     expect(datasources?.card?.title).toBe("Your wallet");
-    expect(datasources?.card?.subtitle).toBe("$1.3K across 2 holdings");
+    expect(datasources?.card?.stats).toEqual([
+      { label: "TOTAL VALUE", value: "$1.3K" },
+      { label: "HOLDINGS", value: "2" },
+    ]);
 
     const voiceOnly = await invoke(skill, intentRequest("PortfolioIntent"));
     expect(voiceOnly.envelope.response.directives ?? []).toHaveLength(0);

@@ -20,12 +20,17 @@ import { rawToNumber } from "../trade/amounts.js";
  * cannot be priced is shown as such and left out of the total.
  */
 
+/** CoinGecko's picture of SOL. Native SOL is not a token, so no token record carries one. */
+const SOL_IMAGE_URL = "https://coin-images.coingecko.com/coins/images/4128/large/solana.png";
+
 export interface Holding {
   /** Mint address. Native SOL is given as the wrapped-SOL mint so it can be traded like any token. */
   mint: string;
   native: boolean;
   symbol: string | null;
   name: string | null;
+  /** The token's picture, when the data source gives one (the wallet-balances endpoint does not). */
+  imageUrl?: string | null;
   /** Units held, as a number for display. */
   amount: number | null;
   priceUsd: number | null;
@@ -135,6 +140,7 @@ export class PortfolioService {
         native,
         symbol: row.symbol ?? null,
         name: row.name ?? null,
+        ...(native ? { imageUrl: SOL_IMAGE_URL } : {}),
         amount,
         priceUsd: num(row.price_usd),
         valueUsd: num(row.value_usd),
@@ -186,6 +192,7 @@ export class PortfolioService {
         native: true,
         symbol: "SOL",
         name: "Solana",
+        imageUrl: SOL_IMAGE_URL,
         amount,
         priceUsd: solPrice,
         valueUsd: solPrice === null ? null : amount * solPrice,
@@ -202,6 +209,7 @@ export class PortfolioService {
         native: false,
         symbol: info?.symbol ?? null,
         name: info?.name ?? null,
+        imageUrl: info?.image_url ?? null,
         amount,
         priceUsd: price,
         valueUsd: price === null ? null : amount * price,

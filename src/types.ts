@@ -70,6 +70,8 @@ export interface TokenFacts {
   mint: string;
   name: string | null;
   symbol: string | null;
+  /** The token's picture, for screens. CoinGecko's own for a listed coin, else the one on the onchain record. */
+  imageUrl?: string | null;
 
   // --- CoinGecko listing (coins/{id}, coingecko_coin_id) ---
   /** true/false from `coingecko_coin_id`; null if no onchain call succeeded. */

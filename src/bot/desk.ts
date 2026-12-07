@@ -49,7 +49,7 @@ export type ProposeOutcome =
 
 /** What a voice front-end needs to say about a portfolio. The full list goes to the chat. */
 export type PortfolioSummary =
-  | { kind: "ok"; totalUsd: number | null; count: number; top: Array<{ name: string; valueUsd: number | null }> }
+  | { kind: "ok"; totalUsd: number | null; count: number; top: Array<{ name: string; valueUsd: number | null; imageUrl?: string | null }> }
   | { kind: "empty" }
   | { kind: "no_wallet" }
   | { kind: "failed" };
@@ -79,7 +79,7 @@ export function summarize(portfolio: Portfolio): PortfolioSummary {
     kind: "ok",
     totalUsd: portfolio.totalUsd,
     count: portfolio.totalHoldings,
-    top: portfolio.holdings.slice(0, 3).map((h) => ({ name: h.symbol ?? h.name ?? "an unnamed token", valueUsd: h.valueUsd })),
+    top: portfolio.holdings.slice(0, 3).map((h) => ({ name: h.symbol ?? h.name ?? "an unnamed token", valueUsd: h.valueUsd, imageUrl: h.imageUrl ?? null })),
   };
 }
 

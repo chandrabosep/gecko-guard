@@ -126,6 +126,8 @@ export interface RawTokenInfoAttributes {
   address?: string;
   name?: string | null;
   symbol?: string | null;
+  /** "missing.png" when the token has no image. */
+  image_url?: string | null;
   decimals?: number | null;
   coingecko_coin_id?: string | null;
   description?: string | null;
@@ -222,6 +224,7 @@ export interface RawCoin {
   id: string;
   symbol?: string | null;
   name?: string | null;
+  image?: { thumb?: string | null; small?: string | null; large?: string | null } | null;
   web_slug?: string | null;
   asset_platform_id?: string | null;
   platforms?: Record<string, string | null> | null;

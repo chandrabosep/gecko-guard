@@ -39,6 +39,8 @@ export interface TrendingToken {
   mint: string;
   symbol: string | null;
   name: string | null;
+  /** The token's picture, for the trending card on a screen. */
+  imageUrl?: string | null;
 }
 
 /** The directive for a list of trending tokens, most trending first. null when none of them can be said. */

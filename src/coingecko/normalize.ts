@@ -256,6 +256,7 @@ export interface SearchToken {
   name: string | null;
   symbol: string | null;
   coingeckoCoinId: string | null;
+  imageUrl?: string | null;
 }
 
 /**
@@ -309,6 +310,7 @@ export function baseTokensOfPools(res: RawPoolListResponse): SearchToken[] {
       name: token?.attributes.name ?? null,
       symbol: token?.attributes.symbol ?? null,
       coingeckoCoinId: token?.attributes.coingecko_coin_id ?? null,
+      imageUrl: token?.attributes.image_url ?? null,
     });
   }
   return out;
@@ -345,6 +347,7 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
   // Identity. Onchain names are self-reported; prefer CoinGecko's reviewed name when listed.
   facts.name = coin?.name ?? token?.name ?? info?.name ?? null;
   facts.symbol = coin?.symbol ? coin.symbol.toUpperCase() : (token?.symbol ?? info?.symbol ?? null);
+  facts.imageUrl = coin?.image?.large ?? coin?.image?.small ?? token?.image_url ?? info?.image_url ?? null;
 
   // Listing. `coingecko_coin_id` is on every onchain token object; null means not listed.
   if (token || info) {

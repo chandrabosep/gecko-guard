@@ -17,7 +17,7 @@ import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
-import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, type CardData } from "./apl.js";
+import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
@@ -253,8 +253,8 @@ function answer(input: HandlerInput, text: string, card?: CardData): Response {
 }
 
 /** Asks a question and keeps the session open for the reply. */
-function ask(input: HandlerInput, text: string, reprompt: string, memo: Memo = "remember"): Response {
-  return converse(input, ssml(text), ssml(reprompt), memo);
+function ask(input: HandlerInput, text: string, reprompt: string, memo: Memo = "remember", card?: CardData): Response {
+  return converse(input, ssml(text), ssml(reprompt), memo, card);
 }
 
 /** A token read back from session attributes. They arrive in the request, so the shape is checked before use. */
@@ -626,7 +626,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     handle: async (input) => {
       const linked = (await chatFor(input)) !== null;
       const text = linked ? SAY.welcome : `${SAY.welcome} ${SAY.welcomeUnlinked}`;
-      return ask(input, text, SAY.whichTokenReprompt);
+      // Without a card of our own, a screen shows Alexa's stock title page.
+      return ask(input, text, SAY.whichTokenReprompt, "remember", welcomeCard({ linked }));
     },
   };
 
@@ -730,7 +731,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
         }
         setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
         logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
-        const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens) : undefined;
+        const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens, (mint) => trending?.token(mint)?.imageUrl) : undefined;
         return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", trendingData);
       }
     }

@@ -61,9 +61,9 @@ describe("baseTokensOfPools", () => {
 
   it("returns each pool's base token once, in list order, and never the quote side", () => {
     expect(baseTokensOfPools(res)).toEqual([
-      { mint: QEPE.mint, name: "Quantum Pepe", symbol: "QEPE", coingeckoCoinId: null },
-      { mint: TRUMP.mint, name: "OFFICIAL TRUMP", symbol: "TRUMP", coingeckoCoinId: "official-trump" },
-      { mint: JESUS.mint, name: null, symbol: null, coingeckoCoinId: null },
+      expect.objectContaining({ mint: QEPE.mint, name: "Quantum Pepe", symbol: "QEPE", coingeckoCoinId: null }),
+      expect.objectContaining({ mint: TRUMP.mint, name: "OFFICIAL TRUMP", symbol: "TRUMP", coingeckoCoinId: "official-trump" }),
+      expect.objectContaining({ mint: JESUS.mint, name: null, symbol: null, coingeckoCoinId: null }),
     ]);
     expect(baseTokensOfPools({})).toEqual([]);
   });

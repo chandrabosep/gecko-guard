@@ -616,7 +616,7 @@ describe("'send the report' after a question", () => {
     expect(directives).toHaveLength(1);
     const datasources = (directives[0] as { datasources?: { card?: { title?: string; rows?: unknown[] } } }).datasources;
     expect(datasources?.card?.title).toBe("Trending on Solana");
-    expect(datasources?.card?.rows).toEqual([{ label: "1. Fartcoin", value: "$0.91  +12%" }]);
+    expect(datasources?.card?.rows).toEqual([expect.objectContaining({ lead: "1", label: "Fartcoin", value: "$0.91", tag: expect.objectContaining({ text: "+12%" }) })]);
   });
 
   it("adds no directive on a voice-only device, or when the agent found nothing to list", async () => {
