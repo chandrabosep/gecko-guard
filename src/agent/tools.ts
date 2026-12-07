@@ -372,6 +372,12 @@ export interface ToolOutcome {
   /** Tokens this call ran the risk engine on. */
   checked: CheckedToken[];
   display?: ToolDisplay;
+  /**
+   * The whole answer in one or two plain sentences, built here from the same
+   * numbers as `content`. Only tools whose result has one natural reading give
+   * it. The voice path can speak it as it is, without asking the model.
+   */
+  summary?: string;
 }
 
 /** Who is asking. Set by the front-end for each message; the model cannot supply or change it. */
@@ -519,6 +525,9 @@ const BIG_TRADE_FLOOR_USD = { min: 100, max: 1_000_000 } as const;
  * answer has no 1.6 seconds to spare.
  */
 const AUTO_TRADE_FLOORS_USD = { big: 10_000, small: 1_000, enoughBigTrades: 10 } as const;
+/** Ends every ready-made summary of past trading. */
+const WHAT_HAPPENED = "This shows what happened, not where the price goes next.";
+const plural = (count: number, one: string, many: string): string => `${formatCount(count)} ${count === 1 ? one : many}`;
 const MAX_WALLET_TRADES = 10;
 const DAY_MS = 86_400_000;
 
@@ -814,11 +823,12 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
   const cache = new TtlCache<ToolOutcome>(200);
   const ttl = deps.cacheTtlMs ?? TOOL_CACHE_TTL_MS;
 
-  const ok = (payload: unknown, checked: CheckedToken[] = [], display?: ToolDisplay): ToolOutcome => ({
+  const ok = (payload: unknown, checked: CheckedToken[] = [], display?: ToolDisplay, summary?: string): ToolOutcome => ({
     content: JSON.stringify(payload),
     isError: false,
     checked,
     ...(display ? { display } : {}),
+    ...(summary ? { summary } : {}),
   });
   const fail = (message: string): ToolOutcome => ({ content: JSON.stringify({ error: message }), isError: true, checked: [] });
   const wallet = deps.wallet ?? null;
@@ -1015,7 +1025,8 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       });
       const first = trades[0];
       if (!first) {
-        return ok({ token: token.name, contract_address: token.mint, found: true, message: `No single trade of ${formatUsd(floor)} or more was made in the last 24 hours.`, as_of: at.toISOString() });
+        const message = `No single trade of ${formatUsd(floor)} or more was made in the last 24 hours.`;
+        return ok({ token: token.name, contract_address: token.mint, found: true, message, as_of: at.toISOString() }, [], undefined, `${token.name} had no single trade of ${formatUsd(floor)} or more in the last 24 hours.`);
       }
       const buys = trades.filter((t) => t.side === "buy");
       const sells = trades.filter((t) => t.side === "sell");
@@ -1025,6 +1036,10 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       const oldest = trades.reduce((min, t) => (Date.parse(t.at) < Date.parse(min) ? t.at : min), first.at);
       const capped = (res.data?.length ?? 0) >= TRADES_PAGE_SIZE;
       const biggest = [...trades].sort((a, b) => b.usd - a.usd).slice(0, 5);
+      const lean = bought > sold ? "More buying than selling." : sold > bought ? "More selling than buying." : "Buying and selling were about even.";
+      const summary =
+        `${lean} In the last ${capped ? formatAge(oldest, at) : "24 hours"}, ${token.name} had ${plural(buys.length, "buy", "buys")} of ${formatUsd(floor)} or more, ` +
+        `worth ${formatUsd(bought)} in total, and ${plural(sells.length, "sell", "sells")} worth ${formatUsd(sold)}. ${WHAT_HAPPENED}`;
       return ok(
         {
           token: token.name,
@@ -1057,6 +1072,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
           ],
           rows: biggest.map((t) => ({ label: `${t.side === "buy" ? "Buy" : "Sell"}, ${formatAge(t.at, at)} ago`, value: formatUsd(t.usd) })),
         },
+        summary,
       );
     },
 

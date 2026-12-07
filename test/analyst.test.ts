@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { checkAnswer } from "../src/agent/guard.js";
 import { createAgentTools, TOOL_NAMES, WALLET_TOOLS } from "../src/agent/tools.js";
 import { portfolioMessage } from "../src/bot/walletMessages.js";
 import { CoinGeckoClient } from "../src/coingecko/client.js";
@@ -382,6 +383,20 @@ describe("agent tool: token_whale_activity", () => {
       { label: "BOUGHT", value: "$115.5K" },
       { label: "SOLD", value: "$157.6K" },
     ]);
+  });
+
+  it("gives the whole answer as a sentence the voice path can speak without the model", async () => {
+    const { run } = tools();
+    const { outcome } = await run(TOOL_NAMES.bigTrades, { query: "JUP", min_usd: 10_000 });
+    expect(outcome.summary).toBe(
+      "More selling than buying. In the last 24 hours, Jupiter (JUP) had 6 buys of $10K or more, worth $115.5K in total, and 8 sells worth $157.6K. This shows what happened, not where the price goes next.",
+    );
+    // Every number in it is in the data the tool returned, so it passes the same check as a model answer.
+    expect(checkAnswer({ answer: outcome.summary!, toolResults: [outcome.content], userText: "are whales buying jup", verdicts: new Set() }).ok).toBe(true);
+
+    const recorded = fixture<{ data: Array<{ attributes: Record<string, unknown> }> }>("token-trades-jup.json");
+    const none = tools({ getTokenTrades: vi.fn(async () => ({ data: recorded.data.map((t) => ({ ...t, attributes: { ...t.attributes, is_anomalous: true } })) })) });
+    expect((await none.run(TOOL_NAMES.bigTrades, { query: "JUP", min_usd: 1000 })).outcome.summary).toBe("Jupiter (JUP) had no single trade of $1K or more in the last 24 hours.");
   });
 
   it("clamps the floor, leaves out trades the API marks as anomalous, and says when there were none", async () => {

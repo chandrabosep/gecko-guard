@@ -4,6 +4,7 @@ import { AGENT_PROFILES, AgentError, createAgent, CryptoAgent, fallbackText } fr
 import { ConversationMemory, RateLimiter } from "../src/agent/memory.js";
 import { SYSTEM_PROMPT, VOICE_PROMPT } from "../src/agent/prompt.js";
 import { createAgentTools, TOOL_DEFINITIONS, TOOL_NAMES, type AgentTools, type ToolOutcome } from "../src/agent/tools.js";
+import { quickRoute } from "../src/agent/quick.js";
 import type { Llm } from "../src/llm/client.js";
 import { assessRisk } from "../src/risk/engine.js";
 import { GeckoGuard } from "../src/service.js";
@@ -201,6 +202,72 @@ describe("agent loop", () => {
     const names = TOOL_DEFINITIONS.map((t) => t.name);
     expect(names.join(" ")).not.toMatch(/buy|sell|swap|execute|send|transfer|sign|submit|approve/);
     expect(names.filter((name) => /trade/.test(name))).toEqual(["prepare_trade"]);
+  });
+
+  describe("voice shortcut", () => {
+    const SUMMARY = "More buying than selling. In the last 24 hours, Jupiter (JUP) had 12 buys of $10K or more, worth $235.4K in total, and 11 sells worth $225.4K. This shows what happened, not where the price goes next.";
+    const whales: ToolOutcome = {
+      content: JSON.stringify({ token: "Jupiter (JUP)", covers: "every trade of $10K or more in the last 24 hours", big_buys: "12, worth $235.4K in total", big_sells: "11, worth $225.4K in total" }),
+      isError: false,
+      checked: [],
+      display: { title: "Big trades of Jupiter (JUP)", rows: [] },
+      summary: SUMMARY,
+    };
+
+    it("by voice, a whale question is answered from the tool's own summary, with no model request", async () => {
+      const { llm, create } = fakeLlm([]);
+      const { tools, calls } = fakeTools({ [TOOL_NAMES.bigTrades]: whales });
+      const answer = await new CryptoAgent({ llm, tools }).ask({ text: "Are whales buying or selling JUP?", profile: "voice", timeoutMs: 5_000 });
+
+      expect(create).not.toHaveBeenCalled();
+      expect(calls).toEqual([{ name: TOOL_NAMES.bigTrades, input: { query: "jup", min_usd: 0 } }]);
+      expect(answer).toMatchObject({ text: SUMMARY, source: "agent", toolsUsed: [TOOL_NAMES.bigTrades], toolCalls: 1, display: whales.display });
+      expect(answer.usage.requests).toBe(0);
+    });
+
+    it("in chat the model still answers", async () => {
+      const { llm, create } = fakeLlm([callsTools(toolUse(TOOL_NAMES.bigTrades, { query: "JUP", min_usd: 0 })), says("Whales bought more Jupiter than they sold.")]);
+      const answer = await new CryptoAgent({ llm, tools: fakeTools({ [TOOL_NAMES.bigTrades]: whales }).tools }).ask({ text: "are whales buying or selling JUP?" });
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(answer.text).toBe("Whales bought more Jupiter than they sold.");
+    });
+
+    it("without a summary (the token was not found) the model takes the question", async () => {
+      const notFound: ToolOutcome = { content: JSON.stringify({ found: false, message: "No Solana token called zzz was found." }), isError: false, checked: [] };
+      const { llm, create } = fakeLlm([says("I could not find a Solana token called zzz.")]);
+      const answer = await new CryptoAgent({ llm, tools: fakeTools({ [TOOL_NAMES.bigTrades]: notFound }).tools }).ask({ text: "are whales buying zzz", profile: "voice", timeoutMs: 5_000 });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(answer.text).toBe("I could not find a Solana token called zzz.");
+    });
+
+    it("a summary with a number the data does not have is not spoken", async () => {
+      const wrong: ToolOutcome = { ...whales, summary: SUMMARY.replace("$235.4K", "$999.9K") };
+      const { llm, create } = fakeLlm([says("Whales bought more Jupiter than they sold.")]);
+      const answer = await new CryptoAgent({ llm, tools: fakeTools({ [TOOL_NAMES.bigTrades]: wrong }).tools }).ask({ text: "are whales buying jup", profile: "voice", timeoutMs: 5_000 });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(answer.text).toBe("Whales bought more Jupiter than they sold.");
+    });
+
+    it("a slow lookup ends as a timeout, so Alexa can offer the answer a moment later", async () => {
+      const { llm } = fakeLlm([]);
+      const { tools } = fakeTools({ [TOOL_NAMES.bigTrades]: () => new Promise<ToolOutcome>(() => undefined) });
+      const failure = await new CryptoAgent({ llm, tools }).ask({ text: "are whales buying jup", profile: "voice", timeoutMs: 30 }).catch((err: unknown) => err);
+      expect(failure).toBeInstanceOf(AgentError);
+      expect((failure as AgentError).kind).toBe("timeout");
+    });
+
+    it("routes only a question that names a token", () => {
+      const whaleCall = (query: string) => ({ tool: TOOL_NAMES.bigTrades, input: { query, min_usd: 0 } });
+      expect(quickRoute("are whales buying or selling pengu")).toEqual(whaleCall("pengu"));
+      expect(quickRoute("Are whales buying Jupiter?")).toEqual(whaleCall("jupiter"));
+      expect(quickRoute("are whales selling the bonk token right now")).toEqual(whaleCall("bonk"));
+      expect(quickRoute("is smart money buying pudgy penguins today")).toEqual(whaleCall("pudgy penguins"));
+      expect(quickRoute("what are the whales doing with wif")).toEqual(whaleCall("wif"));
+      // Points at an earlier turn, or at no token: the model has the conversation, the shortcut does not.
+      for (const question of ["are whales buying it", "are whales buying right now", "are whales selling my bonk", "are whales buying", "are whales bad for a token", "is bonk safe", "who made the most on wif", "what is a whale"]) {
+        expect(quickRoute(question), question).toBeNull();
+      }
+    });
   });
 
   it("the voice profile uses the fast model, a short budget, the spoken-answer rules and no fallbacks parameter", async () => {

@@ -7,6 +7,7 @@ import { tokenLabel } from "../service.js";
 import { checkAnswer, correctionNote, describeCheck } from "./guard.js";
 import type { AgentTurn } from "./memory.js";
 import { SYSTEM_PROMPT, VOICE_PROMPT } from "./prompt.js";
+import { quickRoute } from "./quick.js";
 import { verdictsOf, type AgentTools, type CheckedToken, type ToolDisplay, type TrendingRow } from "./tools.js";
 
 /**
@@ -252,6 +253,21 @@ export class CryptoAgent {
       if (checked.length > 0) return fallback("out of time before the model answered; using the risk engine's own verdict");
       throw new AgentError("the answer ran out of time", "timeout");
     };
+
+    // By voice, a question one tool answers in full is spoken from that tool's own summary: no model request.
+    // The summary goes through the same check as a model answer. Without one, the model takes the question.
+    const quick = profile === "voice" ? quickRoute(userText) : null;
+    if (quick) {
+      if (signal?.aborted) throw new AgentError("the request was cancelled", "aborted");
+      const outcome = await within(this.deps.tools.run(quick.tool, quick.input, { chatId: options.context?.chatId, userText }), deadline - this.clock(), signal);
+      if (!outcome.isError && outcome.summary && checkAnswer({ answer: outcome.summary, toolResults: [outcome.content], userText, verdicts: verdictsOf(outcome.checked) }).ok) {
+        toolsUsed.push(quick.tool);
+        toolCalls = 1;
+        display = outcome.display;
+        this.logger.debug("agent: answered from the tool's own summary", { tool: quick.tool });
+        return finish(outcome.summary, "agent");
+      }
+    }
 
     for (let request = 0; request < settings.maxRequests; request++) {
       if (signal?.aborted) throw new AgentError("the request was cancelled", "aborted");
