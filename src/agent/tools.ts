@@ -5,7 +5,7 @@ import { TtlCache } from "../coingecko/cache.js";
 import { CoinGeckoError, type CoinGeckoClient, type OhlcvTimeframe } from "../coingecko/client.js";
 import { num, topPoolsOf } from "../coingecko/normalize.js";
 import { TokenNotFoundError } from "../coingecko/tokenFacts.js";
-import type { RawIncludedToken, RawPoolListResponse } from "../coingecko/types.js";
+import type { RawIncludedToken, RawMarketCoin, RawPoolListResponse } from "../coingecko/types.js";
 import { formatAge, formatChangePct, formatCount, formatSharePct, formatUsd } from "../format.js";
 import type { Candidate } from "../resolve/rank.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
@@ -41,9 +41,30 @@ export const TOOL_NAMES = {
   trending: "trending_solana",
   history: "token_price_history",
   movers: "solana_top_movers",
+  category: "solana_category_top",
   portfolio: "wallet_portfolio",
   prepareTrade: "prepare_trade",
 } as const;
+
+/**
+ * Kinds of coin the category tool knows, and where each comes from on
+ * CoinGecko. Only memes have a Solana list of their own; the others are the
+ * theme's list narrowed to the coins in the Solana ecosystem list.
+ */
+export const SOLANA_CATEGORIES = {
+  ai: { label: "AI", ids: ["artificial-intelligence", "ai-agents"], solanaOnly: false },
+  meme: { label: "Meme", ids: ["solana-meme-coins"], solanaOnly: true },
+  defi: { label: "DeFi", ids: ["decentralized-finance-defi"], solanaOnly: false },
+  depin: { label: "DePIN", ids: ["depin"], solanaOnly: false },
+  gaming: { label: "Gaming", ids: ["gaming"], solanaOnly: false },
+  rwa: { label: "Real-world asset", ids: ["real-world-assets-rwa"], solanaOnly: false },
+  stablecoins: { label: "Stablecoin", ids: ["stablecoins"], solanaOnly: false },
+  liquid_staking: { label: "Liquid staking", ids: ["liquid-staking-tokens"], solanaOnly: false },
+  dex: { label: "Decentralized exchange", ids: ["decentralized-exchange"], solanaOnly: false },
+} as const satisfies Record<string, { label: string; ids: readonly string[]; solanaOnly: boolean }>;
+const CATEGORY_KEYS = Object.keys(SOLANA_CATEGORIES) as [keyof typeof SOLANA_CATEGORIES, ...Array<keyof typeof SOLANA_CATEGORIES>];
+const CATEGORY_RANKINGS = ["market_cap", "volume_24h", "change_24h"] as const;
+const CATEGORY_RANKING_LABEL: Record<(typeof CATEGORY_RANKINGS)[number], string> = { market_cap: "market cap", volume_24h: "24h trading volume", change_24h: "24h price change" };
 
 /** Tools that read or act on one chat's wallet. They need to know which chat is asking, and are never cached. */
 export const WALLET_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.portfolio, TOOL_NAMES.prepareTrade]);
@@ -140,6 +161,24 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     },
   },
   {
+    name: TOOL_NAMES.category,
+    description:
+      "The largest CoinGecko-listed coins of ONE kind in the Solana ecosystem (AI, meme, DeFi, DePIN, gaming, real-world assets, stablecoins, liquid staking, exchanges), " +
+      "with price, market cap, 24h volume, 24h and 7d change. Call it for questions like the top Solana AI tokens, the biggest Solana meme coins or the best performing Solana DeFi coins. " +
+      "It returns no verdicts.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        category: { type: "string", enum: [...CATEGORY_KEYS], description: "The kind of coin. ai covers AI and AI agent coins; rwa is real-world assets; dex is decentralized exchanges." },
+        rank_by: { type: "string", enum: [...CATEGORY_RANKINGS], description: "market_cap for top or biggest, volume_24h for most traded, change_24h for best performing today. Use market_cap unless the user asks otherwise." },
+        limit: { type: "integer", description: "How many coins to return, 1 to 10. Use 5 unless the user asks for another number." },
+      },
+      required: ["category", "rank_by", "limit"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: TOOL_NAMES.portfolio,
     description:
       "What the user's own connected Solana wallet holds: total value and each holding with its amount and dollar value (CoinGecko data), " +
@@ -186,6 +225,7 @@ const InputSchemas = {
   [TOOL_NAMES.trending]: z.object({ limit: z.number().int() }),
   [TOOL_NAMES.history]: z.object({ query: QuerySchema, days: z.number().int() }),
   [TOOL_NAMES.movers]: z.object({ limit: z.number().int() }),
+  [TOOL_NAMES.category]: z.object({ category: z.enum(CATEGORY_KEYS), rank_by: z.enum(CATEGORY_RANKINGS), limit: z.number().int() }),
   [TOOL_NAMES.portfolio]: z.object({}),
   [TOOL_NAMES.prepareTrade]: z.object({
     side: z.enum(["buy", "sell"]),
@@ -315,6 +355,13 @@ const TRADE_NOTE = {
 export const TOOL_CACHE_TTL_MS = 60_000;
 /** Category id on CoinGecko for the movers tool. */
 export const SOLANA_CATEGORY = "solana-ecosystem";
+/**
+ * How many pages of 250 Solana coins (largest first) a themed list is matched
+ * against. One: the second page took over four seconds in live runs, which a
+ * spoken answer does not have, and the first is the list the movers tool
+ * already keeps warm.
+ */
+const SOLANA_PAGES_FOR_CATEGORY = 1;
 const MOVERS_MIN_VOLUME_USD = 100_000;
 const MAX_HISTORY_DAYS = 180;
 const MAX_REASONS_PER_GROUP = 5;
@@ -699,6 +746,46 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         ...historySummary(candles, timeframe, span),
         source: "Prices from the token's most actively traded pool on Solana, in US dollars.",
         ...(sameName > 0 ? { same_name: `${formatCount(sameName)} other Solana tokens use this name. This is the most established one.` } : {}),
+        as_of: now().toISOString(),
+      });
+    },
+
+    async solana_category_top({ category, rank_by, limit }) {
+      const n = clamp(limit, 1, 10);
+      const theme = SOLANA_CATEGORIES[category];
+      let coins: RawMarketCoin[];
+      if (theme.solanaOnly) {
+        coins = (await Promise.all(theme.ids.map((id) => client.getCoinsMarkets(id, 250)))).flat();
+      } else {
+        // CoinGecko has no "Solana AI" list: take the theme's coins that are also in its Solana ecosystem list.
+        const [themed, solana] = await Promise.all([
+          Promise.all(theme.ids.map((id) => client.getCoinsMarkets(id, 250))),
+          Promise.all(Array.from({ length: SOLANA_PAGES_FOR_CATEGORY }, (_, page) => client.getCoinsMarkets(SOLANA_CATEGORY, 250, page + 1))),
+        ]);
+        const onSolana = new Set(solana.flat().map((c) => c.id));
+        coins = themed.flat().filter((c) => onSolana.has(c.id));
+      }
+      const seen = new Set<string>();
+      const unique = coins.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
+      const change = (c: RawMarketCoin) => c.price_change_percentage_24h_in_currency ?? c.price_change_percentage_24h ?? null;
+      const score = (c: RawMarketCoin): number | null => (rank_by === "market_cap" ? c.market_cap : rank_by === "volume_24h" ? c.total_volume : change(c)) ?? null;
+      const ranked = unique
+        .filter((c) => typeof score(c) === "number" && Number.isFinite(score(c)) && (rank_by !== "change_24h" || (c.total_volume ?? 0) >= MOVERS_MIN_VOLUME_USD))
+        .sort((a, b) => (score(b) as number) - (score(a) as number))
+        .slice(0, n);
+      if (ranked.length === 0) return ok({ coins: [], message: `No ${theme.label} coins with market data were found in CoinGecko's Solana ecosystem list right now.` });
+      return ok({
+        scope: `${theme.label} coins in CoinGecko's Solana ecosystem list, ranked by ${CATEGORY_RANKING_LABEL[rank_by]}`,
+        coins: ranked.map((c, i) => ({
+          rank: i + 1,
+          coin: tokenLabel({ name: c.name ?? null, symbol: c.symbol ? c.symbol.toUpperCase() : null, mint: "" }),
+          price: formatUsd(c.current_price),
+          market_cap: formatUsd(c.market_cap),
+          volume_24h: formatUsd(c.total_volume),
+          change_24h: formatChangePct(change(c)),
+          change_7d: formatChangePct(c.price_change_percentage_7d_in_currency),
+        })),
+        note: "CoinGecko-listed coins only; some also exist on other blockchains. Size is not safety: use check_token for a verdict on one.",
         as_of: now().toISOString(),
       });
     },

@@ -179,6 +179,7 @@ describe("agent loop", () => {
       "trending_solana",
       "token_price_history",
       "solana_top_movers",
+      "solana_category_top",
       "wallet_portfolio",
       "prepare_trade",
     ]);
@@ -689,6 +690,42 @@ describe("tools on canned market data", () => {
     ]);
     expect(data.losers).toEqual([{ coin: "Downcoin (DN)", price: "$0.5", change_24h: "-18.4%", change_7d: "-30%", market_cap: "$9M" }]);
     expect(data.scope).toContain("Solana ecosystem");
+  });
+
+  it("solana_category_top keeps a theme's coins that are in the Solana list, ranked as asked", async () => {
+    const coin = (id: string, name: string, cap: number, volume: number, change: number) => ({ id, symbol: id, name, current_price: 1, market_cap: cap, total_volume: volume, price_change_percentage_24h_in_currency: change, price_change_percentage_7d_in_currency: 0 });
+    const lists: Record<string, unknown[]> = {
+      "artificial-intelligence": [coin("big", "Bigbrain", 9e8, 1e6, 2), coin("eth", "Elsewhere", 5e9, 9e9, 50), coin("mid", "Midmind", 3e8, 8e6, -4)],
+      "ai-agents": [coin("mid", "Midmind", 3e8, 8e6, -4), coin("tiny", "Tinybot", 1e6, 2e5, 30)],
+      "solana-ecosystem": [coin("big", "Bigbrain", 9e8, 1e6, 2), coin("mid", "Midmind", 3e8, 8e6, -4), coin("tiny", "Tinybot", 1e6, 2e5, 30), coin("other", "Not AI", 1e10, 1e9, 1)],
+    };
+    const getCoinsMarkets = vi.fn(async (category: string) => lists[category] ?? []);
+    const { tools } = setup({ getCoinsMarkets });
+
+    const byCap = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "ai", rank_by: "market_cap", limit: 2 })).content) as { scope: string; coins: Array<Record<string, unknown>> };
+    expect(byCap.scope).toBe("AI coins in CoinGecko's Solana ecosystem list, ranked by market cap");
+    // Elsewhere is an AI coin that is not on Solana, and Midmind is in both AI lists but counted once.
+    expect(byCap.coins.map((c) => c["coin"])).toEqual(["Bigbrain (BIG)", "Midmind (MID)"]);
+    expect(byCap.coins[0]).toMatchObject({ rank: 1, market_cap: "$900M", change_24h: "+2%" });
+    expect(getCoinsMarkets.mock.calls.map(([category]) => category).sort()).toEqual(["ai-agents", "artificial-intelligence", "solana-ecosystem"]);
+
+    const traded = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "ai", rank_by: "volume_24h", limit: 5 })).content) as { coins: Array<Record<string, unknown>> };
+    expect(traded.coins.map((c) => c["coin"])).toEqual(["Midmind (MID)", "Bigbrain (BIG)", "Tinybot (TINY)"]);
+    const gainers = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "ai", rank_by: "change_24h", limit: 1 })).content) as { coins: Array<Record<string, unknown>> };
+    expect(gainers.coins.map((c) => c["coin"])).toEqual(["Tinybot (TINY)"]);
+  });
+
+  it("solana_category_top reads Solana memes from their own list, and says so when a kind has no coins", async () => {
+    const getCoinsMarkets = vi.fn(async (category: string) => (category === "solana-meme-coins" ? [{ id: "m", symbol: "mm", name: "Memer", current_price: 1, market_cap: 5e6, total_volume: 1e6, price_change_percentage_24h_in_currency: 1 }] : []));
+    const { tools } = setup({ getCoinsMarkets });
+    const memes = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "meme", rank_by: "market_cap", limit: 3 })).content) as { coins: Array<Record<string, unknown>> };
+    expect(memes.coins.map((c) => c["coin"])).toEqual(["Memer (MM)"]);
+    expect(getCoinsMarkets).toHaveBeenCalledTimes(1);
+
+    const none = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "gaming", rank_by: "market_cap", limit: 3 })).content) as { coins: unknown[]; message: string };
+    expect(none.coins).toEqual([]);
+    expect(none.message).toContain("No Gaming coins");
+    expect((await tools.run(TOOL_NAMES.category, { category: "socks", rank_by: "market_cap", limit: 3 })).isError).toBe(true);
   });
 
   it("a data-source failure comes back as a plain-English error result, never an exception", async () => {
