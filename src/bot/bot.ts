@@ -152,7 +152,7 @@ export function createBot(options: CreateBotOptions): Bot {
   };
 
   /**
-   * Free text -> the agent. It decides which CoinGecko tools to call; it has
+   * Free text -> the agent. It decides which Coingecko tools to call; it has
    * none that trades. Limited per chat, because every answer spends API credits.
    */
   const runAgent = async (ctx: Context, text: string) => {

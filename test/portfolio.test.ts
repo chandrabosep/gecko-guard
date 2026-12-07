@@ -10,7 +10,7 @@ import { healthyFacts } from "./helpers/facts.js";
 import { RECORDED_SIMPLE_PRICE, RECORDED_WALLET } from "./helpers/solana.js";
 import { RED_FACTS } from "./helpers/trading.js";
 
-/** The portfolio against CoinGecko's wallet response as recorded live, and against the RPC fallback. */
+/** The portfolio against Coingecko's wallet response as recorded live, and against the RPC fallback. */
 
 const ADDRESS = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
@@ -64,7 +64,7 @@ function service(options: Options = {}) {
   return { portfolio, calls };
 }
 
-describe("portfolio from CoinGecko's wallet endpoint (Analyst plan)", () => {
+describe("portfolio from Coingecko's wallet endpoint (Analyst plan)", () => {
   it("takes holdings, prices, values and the total straight from the response", async () => {
     const { portfolio, calls } = service();
     const result = await portfolio.get(ADDRESS, { badges: false });
@@ -138,7 +138,7 @@ describe("portfolio from CoinGecko's wallet endpoint (Analyst plan)", () => {
     expect(result.unvalued).toBe(1);
     expect(result.totalUsd).toBe(12.5);
     const text = portfolioMessage(result, "signed").text;
-    expect(text).toContain("1 token has no price in CoinGecko's data and is left out of the total.");
+    expect(text).toContain("1 token has no price in Coingecko's data and is left out of the total.");
     expect(text).toContain("3. <b>BONK</b> (Lookalike) · 1M · no price");
   });
 });
@@ -193,14 +193,14 @@ describe("risk badges", () => {
   });
 });
 
-describe("portfolio from the Solana network (Demo plan, or CoinGecko's wallet data unavailable)", () => {
+describe("portfolio from the Solana network (Demo plan, or Coingecko's wallet data unavailable)", () => {
   const balances: TokenBalance[] = [
     { mint: BONK, amountRaw: 500_000_000_000n, decimals: 5, frozenRaw: 0n },
     { mint: "Unknown111111111111111111111111111111111111", amountRaw: 42n, decimals: 0, frozenRaw: 0n },
   ];
   const multi = [{ mint: BONK, name: "Bonk", symbol: "BONK", price: "0.0000017" }];
 
-  it("reads balances from the RPC node and prices them with CoinGecko", async () => {
+  it("reads balances from the RPC node and prices them with Coingecko", async () => {
     const { portfolio, calls } = service({ walletBalances: null, balances, multi });
     const result = await portfolio.get(ADDRESS, { badges: false });
     expect(result.source).toBe("rpc");
@@ -216,7 +216,7 @@ describe("portfolio from the Solana network (Demo plan, or CoinGecko's wallet da
     expect(result.totalHoldings).toBe(3);
   });
 
-  it("falls back, and says so, when CoinGecko's wallet call fails", async () => {
+  it("falls back, and says so, when Coingecko's wallet call fails", async () => {
     const { portfolio } = service({ walletBalances: new CoinGeckoError("server error", "server", 500), balances, multi });
     const result = await portfolio.get(ADDRESS, { badges: false });
     expect(result.source).toBe("rpc");

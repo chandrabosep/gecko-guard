@@ -88,7 +88,7 @@ describe("the pages themselves", () => {
       expect(html).not.toMatch(/\son\w+=|style="|<style/i);
       expect(html.match(/(?:src|href)="(https?:)?\/\/[^"]+"/g)).toBeNull();
       expect(html).not.toMatch(/google|analytics|gtag|facebook|segment|sentry|hotjar/i);
-      expect(html).toContain("Data: CoinGecko · Swaps: Jupiter");
+      expect(html).toContain("Data: Coingecko · Swaps: Jupiter");
       expect(html).toContain('<html lang="en">');
       expect(html).toContain('name="viewport"');
       expect(html).toContain('aria-live="polite"');
@@ -165,7 +165,7 @@ describe("connect API: sign a message to prove the wallet is yours", () => {
     const { token } = h.connector!.start(TEST_CHAT, "@ada");
 
     const info = await h.json(await h.get(`/w/api/connect?t=${token}`));
-    expect(info).toMatchObject({ ok: true, chat: "@ada", bot: "https://t.me/gecko_guard_test_bot" });
+    expect(info).toMatchObject({ ok: true, chat: "@ada", bot: "https://telegram.me/gecko_guard_test_bot" });
 
     const challenge = await h.json(await h.post("/w/api/connect/challenge", { t: token, account: wallet.address }));
     expect(challenge["ok"]).toBe(true);
@@ -176,7 +176,7 @@ describe("connect API: sign a message to prove the wallet is yours", () => {
     const signature = toBase64(wallet.sign(new TextEncoder().encode(challenge["message"])));
     const verified = await h.post("/w/api/connect/verify", { t: token, account: wallet.address, signature });
     expect(verified.status).toBe(200);
-    expect(await h.json(verified)).toEqual({ ok: true, address: wallet.address, bot: "https://t.me/gecko_guard_test_bot" });
+    expect(await h.json(verified)).toEqual({ ok: true, address: wallet.address, bot: "https://telegram.me/gecko_guard_test_bot" });
     expect(await h.wallets.get(TEST_CHAT)).toMatchObject({ address: wallet.address, mode: "signed" });
 
     // The link is used up.
@@ -242,7 +242,7 @@ describe("trade API: summary, fresh order, signed transaction, result", () => {
       token: { symbol: "BONK", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
       risk: { level: "green", label: "Looks okay" },
     });
-    expect(body["rows"][0]).toMatchObject({ label: "You pay", note: "$5 at 1 SOL = $56.60 (CoinGecko rate)" });
+    expect(body["rows"][0]).toMatchObject({ label: "You pay", note: "$5 at 1 SOL = $56.60 (Coingecko rate)" });
     expect(body["rows"].map((r: { label: string }) => r.label)).toEqual(["You pay", "You receive (estimate)", "At the very least", "Value", "Price impact", "Jupiter fee", "Network fee"]);
     // The summary carries no transaction and no secret beyond what the page already has.
     expect(JSON.stringify(body)).not.toContain(h.unsigned.slice(0, 40));
@@ -337,7 +337,7 @@ describe("trade API: summary, fresh order, signed transaction, result", () => {
     expect(await h.json(res)).toEqual({
       ok: false,
       error: { code: "refused", message: "Your wallet doesn't have enough SOL for this trade. Nothing was sent.", retry: true },
-      bot: "https://t.me/gecko_guard_test_bot",
+      bot: "https://telegram.me/gecko_guard_test_bot",
     });
   });
 

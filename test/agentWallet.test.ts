@@ -208,7 +208,7 @@ describe("wallet_portfolio", () => {
     expect(result.total_value).toMatch(/^\$[\d.]+[KMBT]?$/);
     expect(result.holdings[0]).toMatchObject({ token: "Solana (SOL)", contract_address: "native SOL" });
     expect(result.holdings[0]?.["value"]).toMatch(/^\$/);
-    expect(result.note).toContain("CoinGecko");
+    expect(result.note).toContain("Coingecko");
     expect(stack.sent).toEqual([]);
   });
 

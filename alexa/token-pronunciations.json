@@ -1,5 +1,5 @@
 {
-  "about": "Pronunciation aliases for the Alexa TOKEN slot. This is NOT token data: names, tickers and ids all come from the CoinGecko API when `pnpm alexa:sync-tokens` runs. The only thing kept here is a way of saying a name that no rule can work out from its spelling. Keys are CoinGecko coin ids (or a mint address for an unlisted token). An entry for a token that is not in the API data is ignored. Aliases are lower-case words with digits and symbols written out, as Alexa requires.",
+  "about": "Pronunciation aliases for the Alexa TOKEN slot. This is NOT token data: names, tickers and ids all come from the Coingecko API when `pnpm alexa:sync-tokens` runs. The only thing kept here is a way of saying a name that no rule can work out from its spelling. Keys are Coingecko coin ids (or a mint address for an unlisted token). An entry for a token that is not in the API data is ignored. Aliases are lower-case words with digits and symbols written out, as Alexa requires.",
   "aliases": {
     "cat-in-a-dogs-world": ["cat in a dog's world"],
     "dogwifcoin": ["dog wif hat", "dog with hat"],

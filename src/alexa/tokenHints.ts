@@ -2,10 +2,10 @@ import { QUESTION_CARRIERS } from "./questions.js";
 import { GENERIC_REPORT_WORDS } from "./slots.js";
 
 /**
- * Speech-recognition hints for the Alexa TOKEN slot, derived from CoinGecko API data.
+ * Speech-recognition hints for the Alexa TOKEN slot, derived from Coingecko API data.
  *
  * A custom slot type is a list of things people might say. It does not decide
- * which token gets checked (every lookup goes to the CoinGecko API when it is
+ * which token gets checked (every lookup goes to the Coingecko API when it is
  * asked for); it only helps Alexa hear "dogwifhat" instead of "dog with hat".
  * So nothing here is typed by hand: a token's name and ticker come from the
  * API, and the ways of saying them are worked out by the rules below.
@@ -18,7 +18,7 @@ import { GENERIC_REPORT_WORDS } from "./slots.js";
  */
 
 export interface HintSource {
-  /** CoinGecko coin id, or the Solana mint address of a token CoinGecko does not list. */
+  /** Coingecko coin id, or the Solana mint address of a token Coingecko does not list. */
   id: string;
   symbol?: string | null;
   name?: string | null;
@@ -43,7 +43,7 @@ const DEFAULT_MAX_SYNONYMS = 10;
 
 /** What a value or synonym may look like: lower-case words, an apostrophe inside a word, a period after a spelled letter. */
 export const SLOT_FORM_RE = /^[a-z]+('[a-z]+)?\.?( [a-z]+('[a-z]+)?\.?)*$/;
-/** A slot value id cannot contain spaces. CoinGecko ids and mint addresses fit this. */
+/** A slot value id cannot contain spaces. Coingecko ids and mint addresses fit this. */
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 /**

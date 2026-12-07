@@ -54,7 +54,7 @@ const slotRefs = (sample: string) => [...sample.matchAll(/\{([^}]*)\}/g)].map((m
 const SAMPLE_RE = /^(\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?)( (\{[A-Za-z_]+\}|[a-z]+('[a-z]+)?\.?))*$/;
 /** Slot values and synonyms: the same alphabet, no braces. The generator writes to the same rule. */
 const VALUE_RE = SLOT_FORM_RE;
-/** TOKEN ids come from the CoinGecko API: a coin id ("jupiter-exchange-solana"), or a mint address for an unlisted token. */
+/** TOKEN ids come from the Coingecko API: a coin id ("jupiter-exchange-solana"), or a mint address for an unlisted token. */
 const COIN_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
 /** Alexa: an interaction model may be 1.5 MB. */
 const MODEL_SIZE_LIMIT = 1.5 * 1024 * 1024;
@@ -311,7 +311,7 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
       for (const value of type.values) {
         const id = value.id ?? "";
         if (type.name === "TOKEN") {
-          if (!COIN_ID_RE.test(id) && !isMintAddress(id)) problems.push(`TOKEN: id "${id}" is neither a CoinGecko coin id nor a mint address`);
+          if (!COIN_ID_RE.test(id) && !isMintAddress(id)) problems.push(`TOKEN: id "${id}" is neither a Coingecko coin id nor a mint address`);
         } else if (!/^[A-Z0-9_]+$/.test(id)) problems.push(`${type.name}: id "${id}" should be upper-case letters, digits or underscores`);
         if (/\s/.test(id) || id.length > 100) problems.push(`${type.name}: id "${id}" has a space or is too long`);
         if (ids.has(id)) problems.push(`${type.name}: duplicate id ${id}`);
@@ -328,7 +328,7 @@ describe.each(LOCALES)("interaction model %s", (locale) => {
     expect(problems).toEqual([]);
   });
 
-  it("TOKEN is generated from CoinGecko API data: many values, sorted by id, none typed by hand", () => {
+  it("TOKEN is generated from Coingecko API data: many values, sorted by id, none typed by hand", () => {
     // pnpm alexa:sync-tokens rewrites these values, so nothing here names a token: only what the generator guarantees.
     const values = types.get("TOKEN")?.values ?? [];
     expect(values.length).toBeGreaterThanOrEqual(50);

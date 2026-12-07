@@ -57,7 +57,7 @@ describe("recorded Pro data loads completely", () => {
     }
   });
 
-  it("asks for the supply breakdown only for CoinGecko-listed tokens", () => {
+  it("asks for the supply breakdown only for Coingecko-listed tokens", () => {
     expect(stack.replay.calls.filter((c) => c.includes("/supply_breakdown")).sort()).toEqual([
       "/coins/jupiter-exchange-solana/supply_breakdown",
       "/coins/official-trump/supply_breakdown",
@@ -76,7 +76,7 @@ describe("JUP: big wallets the API cannot identify", () => {
     expect(f).toMatchObject({ coingeckoCoinId: "jupiter-exchange-solana", marketCapRank: 77, holderCount: 825204, top10HolderPct: 64.6504, nonCirculatingHolders: null });
     expect(f.oldestPoolCreatedAt).toBe("2024-02-08T02:04:35Z");
     expect(f.liquidityUsd).toBeGreaterThan(3_000_000);
-    // CoinGecko's own supply figures: about 3.32 billion of 6.86 billion in circulation.
+    // Coingecko's own supply figures: about 3.32 billion of 6.86 billion in circulation.
     expect(f.circulatingSupply).toBe(3319369204.37);
     expect(f.totalSupply).toBe(6861485487.146523);
   });
@@ -87,7 +87,7 @@ describe("JUP: big wallets the API cannot identify", () => {
     expect(r.text).toBe(
       "The 10 biggest wallets hold 64.7% of all tokens (trading-pool wallets are not counted). " +
         "On big, long-running projects these are often team, treasury or exchange wallets, but the data doesn't tell us whose they are. " +
-        "CoinGecko counts 51.6% of all tokens as not in circulation. " +
+        "Coingecko counts 51.6% of all tokens as not in circulation. " +
         "If large holders sell, the price can still fall.",
     );
   });
@@ -113,14 +113,14 @@ describe("JUP: big wallets the API cannot identify", () => {
   });
 });
 
-describe("ORCA: its biggest wallet is named by CoinGecko's supply breakdown", () => {
+describe("ORCA: its biggest wallet is named by Coingecko's supply breakdown", () => {
   it("leaves the treasury wallet out of the count and says which wallet and why", () => {
     expect(facts.orca.nonCirculatingHolders).toEqual({ count: 1, pct: 18.9345, labels: ["Orca Community Treasury Wallet"] });
     // 62.3% with that wallet counted (over the 60% danger line), 45.5% without it.
     expect(facts.orca.top10HolderPct).toBe(45.5124);
     expect(reasonOf(reports.orca, "non_circulating")).toMatchObject({ level: "info", points: 0 });
     expect(reasonOf(reports.orca, "non_circulating").text).toBe(
-      'CoinGecko lists one of the biggest wallets, holding 18.9% of all tokens, as not in circulation, labelled "Orca Community Treasury Wallet". ' +
+      'Coingecko lists one of the biggest wallets, holding 18.9% of all tokens, as not in circulation, labelled "Orca Community Treasury Wallet". ' +
         "We left it out of the biggest-wallets count. If those tokens are released later, they could be sold.",
     );
   });
@@ -128,9 +128,9 @@ describe("ORCA: its biggest wallet is named by CoinGecko's supply breakdown", ()
   it("still judges the wallets that are left: 45.5% is a caution", () => {
     const r = reasonOf(reports.orca, "top10");
     expect(r).toMatchObject({ level: "caution", points: 15 });
-    expect(r.text).toContain("45.5% of all tokens (trading-pool wallets and one wallet CoinGecko lists as not in circulation are not counted)");
+    expect(r.text).toContain("45.5% of all tokens (trading-pool wallets and one wallet Coingecko lists as not in circulation are not counted)");
     // No circulation figure here: the non-circulating wallet has already been taken out.
-    expect(r.text).not.toContain("CoinGecko counts");
+    expect(r.text).not.toContain("Coingecko counts");
   });
 
   it("is YELLOW: the concentration caution plus an active mint authority", () => {
@@ -147,7 +147,7 @@ describe("TRUMP: one unlabelled wallet with 70% of the supply, listed as non-cir
     const r = reasonOf(reports.trump, "non_circulating");
     expect(r).toMatchObject({ level: "caution", points: 10, short: "a large share is not in circulation yet" });
     expect(r.text).toContain("holding 70.6% of all tokens, as not in circulation. We left it out");
-    // The wallet has no label in CoinGecko's data, so none is given.
+    // The wallet has no label in Coingecko's data, so none is given.
     expect(r.text).not.toContain("labelled");
   });
 
@@ -248,7 +248,7 @@ describe("when the supply breakdown cannot be loaded", () => {
     const client = new CoinGeckoClient({ plan: "pro", apiKey: "test-key-not-real", fetchImpl: failing, maxRetries: 0 });
     const orca = await fetchTokenFacts(client, PRO_MINTS.orca, () => PRO_RECORDED_AT);
     expect(orca.dataGaps).toEqual([
-      "CoinGecko's list of team, treasury and locked wallets could not be loaded, so none were left out of the biggest-wallets count.",
+      "Coingecko's list of team, treasury and locked wallets could not be loaded, so none were left out of the biggest-wallets count.",
     ]);
     expect(orca.nonCirculatingHolders).toBeNull();
     expect(orca.top10HolderPct).toBe(62.3308);

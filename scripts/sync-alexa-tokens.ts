@@ -1,6 +1,6 @@
 /**
  * Regenerates the TOKEN slot values of the Alexa interaction models from the
- * CoinGecko API, so that no token name in them is typed by hand.
+ * Coingecko API, so that no token name in them is typed by hand.
  *
  *   pnpm alexa:sync-tokens              write en-US.json and en-IN.json
  *   pnpm alexa:sync-tokens --dry-run    fetch and report, write nothing
@@ -11,8 +11,8 @@
  *   GET /coins/markets?category=solana-ecosystem   the largest listed coins by market cap
  *   GET /onchain/networks/solana/trending_pools    base tokens of the pools trending now (24h, 6h, 1h)
  *
- * Each token becomes one slot value: its id is the CoinGecko coin id, or the
- * mint address for a token CoinGecko does not list; the value and synonyms are
+ * Each token becomes one slot value: its id is the Coingecko coin id, or the
+ * mint address for a token Coingecko does not list; the value and synonyms are
  * the ways of saying its name and ticker, worked out by src/alexa/tokenHints.ts.
  * alexa/token-pronunciations.json adds the few spoken forms no rule can derive.
  *
@@ -70,7 +70,7 @@ function readTop(args: string[]): number {
   return n;
 }
 
-/** Pronunciation aliases by CoinGecko id or mint. Every alias must already be in the form Alexa accepts. */
+/** Pronunciation aliases by Coingecko id or mint. Every alias must already be in the form Alexa accepts. */
 function readAliases(): Map<string, string[]> {
   const parsed = JSON.parse(readFileSync(PRONUNCIATIONS, "utf8")) as { aliases?: Record<string, unknown> };
   const aliases = new Map<string, string[]>();
@@ -104,7 +104,7 @@ if (!apiKey || apiKey.startsWith("your-")) fail("COINGECKO_API_KEY is not set. P
 const plan = process.env["COINGECKO_PLAN"]?.trim().toLowerCase() === "pro" ? "pro" : "demo";
 const client = new CoinGeckoClient({ plan, apiKey, timeoutMs: 30_000 });
 
-// 1. The largest Solana-ecosystem coins CoinGecko lists, by market cap.
+// 1. The largest Solana-ecosystem coins Coingecko lists, by market cap.
 const sources = new Map<string, HintSource>();
 for (let page = 1; sources.size < top; page++) {
   const coins = await client.getCoinsMarkets(CATEGORY, PAGE_SIZE, page);
@@ -166,7 +166,7 @@ for (const { locale, path, model } of models) {
 const kept = new Set(values.map((value) => value.id));
 const dropped = all.filter((source) => !kept.has(source.id));
 const blocked = dropped.filter((source) => isBlockedName(`${source.name ?? ""} ${source.symbol ?? ""}`)).length;
-console.log(`CoinGecko API (${plan} plan)`);
+console.log(`Coingecko API (${plan} plan)`);
 console.log(`  ${listedCount} coins from coins/markets?category=${CATEGORY}`);
 console.log(`  ${trendingNew} more from trending pools (${TRENDING_WINDOWS.join(", ")}): ${trendingNew - trendingUnlisted} listed, ${trendingUnlisted} by mint address`);
 console.log(`TOKEN slot type: ${values.length} values, ${countForms(values)} spoken forms in all`);

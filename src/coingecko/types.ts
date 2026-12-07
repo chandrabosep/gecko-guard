@@ -1,5 +1,5 @@
 /**
- * Raw CoinGecko API response shapes (only the fields we read).
+ * Raw Coingecko API response shapes (only the fields we read).
  *
  * `/onchain/*` endpoints are JSON:API and return most numbers as strings,
  * sometimes with 40+ decimal digits, and many fields can be null. Everything
@@ -186,11 +186,11 @@ export interface RawTopHoldersResponse {
 
 export interface RawNonCirculatingWallet {
   address?: string | null;
-  /** CoinGecko's own label, e.g. "Foundation wallet", "Team", "Vesting Vault". Often null. */
+  /** Coingecko's own label, e.g. "Foundation wallet", "Team", "Vesting Vault". Often null. */
   label?: string | null;
   balance?: NumLike;
   percentage_of_total_supply?: NumLike;
-  /** true = CoinGecko considers the latest balance update unreliable. */
+  /** true = Coingecko considers the latest balance update unreliable. */
   anomaly?: boolean | null;
   last_updated?: string | null;
 }
@@ -219,7 +219,7 @@ export interface RawCoinListEntry {
   platforms?: Record<string, string | null> | null;
 }
 
-/** GET /coins/{id} (CoinGecko side: plain JSON with real numbers) */
+/** GET /coins/{id} (Coingecko side: plain JSON with real numbers) */
 export interface RawCoin {
   id: string;
   symbol?: string | null;
@@ -267,7 +267,7 @@ export interface RawOhlcvResponse {
   };
 }
 
-/** One row of GET /coins/markets (CoinGecko-listed coins; plain JSON numbers). */
+/** One row of GET /coins/markets (Coingecko-listed coins; plain JSON numbers). */
 export interface RawMarketCoin {
   id: string;
   symbol?: string | null;

@@ -5,7 +5,7 @@ import type { TokenFacts } from "../types.js";
  * Ranking for "which token did the user most likely mean?".
  *
  * Inputs follow the disambiguation recipe in docs/research/coingecko.md 3(b):
- * CoinGecko-listed first, then token-side liquidity, holders, 24h volume and
+ * Coingecko-listed first, then token-side liquidity, holders, 24h volume and
  * trade counts on a log scale, with demotions for the patterns copycat
  * tokens show. The weights are Gecko Guard's own.
  *

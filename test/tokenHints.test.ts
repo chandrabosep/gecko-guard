@@ -14,7 +14,7 @@ import {
 } from "../src/alexa/tokenHints.js";
 
 /**
- * The rules that turn a token's name and ticker (from the CoinGecko API) into
+ * The rules that turn a token's name and ticker (from the Coingecko API) into
  * the things people might say to Alexa. The tokens below are examples of
  * shapes of names, not a list the code knows about.
  */

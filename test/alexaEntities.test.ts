@@ -216,7 +216,7 @@ describe("TrendingEntities", () => {
     const trending = new TrendingEntities({
       fetchTokens: async () => {
         fetches++;
-        if (fail) throw new Error("CoinGecko is down");
+        if (fail) throw new Error("Coingecko is down");
         return [QEPE];
       },
       now: () => now,
@@ -374,7 +374,7 @@ describe("the skill sends trending tokens as dynamic entities", () => {
   it("a fetch that fails costs nothing but the directive", async () => {
     const trending = new TrendingEntities({
       fetchTokens: async () => {
-        throw new Error("CoinGecko is down");
+        throw new Error("Coingecko is down");
       },
     });
     const { skill } = await setup({ trending });
@@ -484,7 +484,7 @@ describe("a slot resolved through a dynamic entity is looked up by its mint addr
 describe("a slot resolved through the interaction model's generated values", () => {
   const tickerOf = (id: string) => ({ dogwifcoin: "wif", "jupiter-exchange-solana": "jup", "infinity-gaming": "$inf8" })[id];
 
-  it("a CoinGecko coin id is looked up by its ticker, so look-alikes are still counted", async () => {
+  it("a Coingecko coin id is looked up by its ticker, so look-alikes are still counted", async () => {
     const { skill, queries } = await setup({ tickerOf });
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("dog with hat", "dogwifcoin", "dogwifhat") }));
     expect(queries).toEqual(["wif"]);
@@ -494,7 +494,7 @@ describe("a slot resolved through the interaction model's generated values", () 
     expect(queries).toEqual(["wif", "jup", "inf8"]);
   });
 
-  it("a mint address as the id (a token CoinGecko does not list) is looked up directly", async () => {
+  it("a mint address as the id (a token Coingecko does not list) is looked up directly", async () => {
     const { skill, queries } = await setup({ tickerOf });
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: matched("so did jesus", JESUS.mint) }));
     expect(queries).toEqual([JESUS.mint]);

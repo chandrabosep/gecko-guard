@@ -147,7 +147,7 @@ Docs recommend simulating to set the compute limit at about 1.2x consumed (my sa
 ### 1.6 Other Jupiter endpoints worth using
 
 - Token search and safety data: `GET https://api.jup.ag/tokens/v2/search?query=<symbol|name|mint[,mint...]>` [LIVE]. See section 3.
-- Prices: `GET https://api.jup.ag/price/v3?ids=<mint,mint>` returns `usdPrice`, `decimals`, `priceChange24h`, `liquidity` [LIVE]. Use CoinGecko for the fiat conversion since it is the sponsor.
+- Prices: `GET https://api.jup.ag/price/v3?ids=<mint,mint>` returns `usdPrice`, `decimals`, `priceChange24h`, `liquidity` [LIVE]. Use Coingecko for the fiat conversion since it is the sponsor.
 - Wallet holdings: `GET https://api.jup.ag/ultra/v1/holdings/<address>` [LIVE]. The same path under `/swap/v2/holdings/<address>` also answered [LIVE], but I did not find it in the V2 docs, so treat the V2 path as [UNVERIFIED]. It returned HTTP 500 for one very large account.
 - Token warnings: `GET https://api.jup.ag/ultra/v1/shield?mints=<mint,mint>` returns `{ warnings: { <mint>: [] } }` [LIVE].
 
@@ -511,7 +511,7 @@ Notes:
 
 Never trust a ticker alone; scam tokens reuse them.
 
-`GET https://api.jup.ag/tokens/v2/search?query=BONK` returns about 20 candidates with `isVerified`, `organicScore`, `liquidity`, `tags` [LIVE]. Pick verified + highest liquidity, show name and short mint in the preview, and ask the user to choose when more than one plausible match exists. The query also accepts up to 100 comma-separated mints for exact lookups [DOC]. CoinGecko's contract-address data can cross-check (see `coingecko.md`).
+`GET https://api.jup.ag/tokens/v2/search?query=BONK` returns about 20 candidates with `isVerified`, `organicScore`, `liquidity`, `tags` [LIVE]. Pick verified + highest liquidity, show name and short mint in the preview, and ask the user to choose when more than one plausible match exists. The query also accepts up to 100 comma-separated mints for exact lookups [DOC]. Coingecko's contract-address data can cross-check (see `coingecko.md`).
 
 ### 3.3 Token metadata and risk signals
 
@@ -550,7 +550,7 @@ Suggested pre-trade check for the bot's preview: `isVerified`, mint authority di
 
 ```
 Telegram user ── text ──> grammY bot ──> intent parser ──> Jupiter tokens/v2 search (resolve mint, risk data)
-                                                      ├──> CoinGecko (USD price)   Helius RPC (balances)
+                                                      ├──> Coingecko (USD price)   Helius RPC (balances)
                                                       └──> Jupiter /order without taker (quote for the preview)
         <── preview + [Approve in Phantom] [Approve in Solflare] [Cancel] ──┘   intent saved: token, tg user,
                                                                                 wallet, mints, amount, expiry

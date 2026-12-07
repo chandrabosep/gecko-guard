@@ -10,7 +10,7 @@ import { SYSTEM_PROMPT, VOICE_PROMPT } from "./prompt.js";
 import { verdictsOf, type AgentTools, type CheckedToken, type ToolDisplay, type TrendingRow } from "./tools.js";
 
 /**
- * The conversational agent: Claude with CoinGecko tools.
+ * The conversational agent: Claude with Coingecko tools.
  *
  * One `ask` is one user message. The model decides which tools to call; this
  * loop runs them, hands the results back and repeats until the model answers

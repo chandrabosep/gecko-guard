@@ -11,16 +11,16 @@ import { rawToNumber } from "../trade/amounts.js";
  * What a wallet holds, valued in dollars, with a quick risk badge on the
  * biggest tokens.
  *
- * First choice is CoinGecko's own wallet endpoint (Analyst plan):
+ * First choice is Coingecko's own wallet endpoint (Analyst plan):
  *   GET /onchain/wallets/{address}/balances?networks=solana
  * which returns the 50 largest holdings already priced. On the Demo plan, or if
  * that call fails, balances are read from a Solana RPC node (both token
- * programs) and priced with CoinGecko's tokens/multi and simple/price.
- * Either way every price is CoinGecko's and nothing is estimated: a token that
+ * programs) and priced with Coingecko's tokens/multi and simple/price.
+ * Either way every price is Coingecko's and nothing is estimated: a token that
  * cannot be priced is shown as such and left out of the total.
  */
 
-/** CoinGecko's picture of SOL. Native SOL is not a token, so no token record carries one. */
+/** Coingecko's picture of SOL. Native SOL is not a token, so no token record carries one. */
 const SOL_IMAGE_URL = "https://coin-images.coingecko.com/coins/images/4128/large/solana.png";
 
 export interface Holding {
@@ -70,7 +70,7 @@ export interface PortfolioServiceDeps {
   /** The risk engine, by mint. */
   assess: (mint: string) => Promise<Assessed>;
   now?: () => number;
-  /** How many tokens get a risk badge. Each one costs several CoinGecko calls. */
+  /** How many tokens get a risk badge. Each one costs several Coingecko calls. */
   maxBadges?: number;
   /** How long a badge is reused. */
   badgeTtlMs?: number;
@@ -119,7 +119,7 @@ export class PortfolioService {
     } catch (err) {
       if (!(err instanceof CoinGeckoError)) throw err;
       this.deps.onProblem?.("wallet balances", describe(err));
-      fallbackNote = "CoinGecko's wallet data was not available just now, so balances were read from the Solana network instead.";
+      fallbackNote = "Coingecko's wallet data was not available just now, so balances were read from the Solana network instead.";
     }
     portfolio ??= await this.fromRpc(address, fallbackNote);
     if (options.badges !== false) await this.addBadges(portfolio);

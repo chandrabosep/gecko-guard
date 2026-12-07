@@ -19,7 +19,7 @@ import type { Portfolio } from "../wallet/portfolio.js";
 
 /**
  * The agent's tools: thin wrappers over the resolver, the risk engine and the
- * CoinGecko client. The model chooses which to call; these functions decide
+ * Coingecko client. The model chooses which to call; these functions decide
  * what it gets to see.
  *
  * Two of them touch the user's wallet. `wallet_portfolio` reads it.
@@ -48,7 +48,7 @@ export const TOOL_NAMES = {
 
 /**
  * Kinds of coin the category tool knows, and where each comes from on
- * CoinGecko. Only memes have a Solana list of their own; the others are the
+ * Coingecko. Only memes have a Solana list of their own; the others are the
  * theme's list narrowed to the coins in the Solana ecosystem list.
  */
 export const SOLANA_CATEGORIES = {
@@ -63,7 +63,7 @@ export const SOLANA_CATEGORIES = {
   dex: { label: "Decentralized exchange", ids: ["decentralized-exchange"], solanaOnly: false },
 } as const satisfies Record<string, { label: string; ids: readonly string[]; solanaOnly: boolean }>;
 /**
- * Every CoinGecko list the category and movers tools read, 250 coins each.
+ * Every Coingecko list the category and movers tools read, 250 coins each.
  * The app refetches them as they expire (src/index.ts), so a spoken question
  * never waits on a cold list.
  */
@@ -87,7 +87,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: TOOL_NAMES.check,
     description:
       "Gecko Guard's safety check of ONE Solana token: the risk verdict (green/yellow/red) from the deterministic rule engine, " +
-      "the reasons behind it, and key facts (price, 24h change, liquidity, holders, biggest wallets, age, creator permissions, CoinGecko listing). " +
+      "the reasons behind it, and key facts (price, 24h change, liquidity, holders, biggest wallets, age, creator permissions, Coingecko listing). " +
       "Call it whenever the user asks whether a token is safe, risky, legit or a scam, asks whether to buy it, or asks what a token is or how it is doing. " +
       "This and compare_tokens are the only sources of a verdict.",
     strict: true,
@@ -127,7 +127,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: TOOL_NAMES.trending,
     description:
-      "Tokens in the trading pools that are trending on Solana right now (CoinGecko onchain data): price, 24h change, 24h volume, pool age. " +
+      "Tokens in the trading pools that are trending on Solana right now (Coingecko onchain data): price, 24h change, 24h volume, pool age. " +
       "Trending means attention, not safety, and returns no verdicts. Call it for questions like what is trending, hot or popular on Solana today.",
     strict: true,
     input_schema: {
@@ -156,7 +156,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: TOOL_NAMES.movers,
     description:
-      "Biggest 24h gainers and losers among the largest CoinGecko-listed coins in the Solana ecosystem, with price, 24h and 7d change. " +
+      "Biggest 24h gainers and losers among the largest Coingecko-listed coins in the Solana ecosystem, with price, 24h and 7d change. " +
       "Call it for questions about top gainers, losers or biggest movers on Solana. It returns no verdicts.",
     strict: true,
     input_schema: {
@@ -169,7 +169,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: TOOL_NAMES.category,
     description:
-      "The largest CoinGecko-listed coins of ONE kind in the Solana ecosystem (AI, meme, DeFi, DePIN, gaming, real-world assets, stablecoins, liquid staking, exchanges), " +
+      "The largest Coingecko-listed coins of ONE kind in the Solana ecosystem (AI, meme, DeFi, DePIN, gaming, real-world assets, stablecoins, liquid staking, exchanges), " +
       "with price, market cap, 24h volume, 24h and 7d change. Call it for questions like the top Solana AI tokens, the biggest Solana meme coins or the best performing Solana DeFi coins. " +
       "It returns no verdicts.",
     strict: true,
@@ -187,7 +187,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: TOOL_NAMES.portfolio,
     description:
-      "What the user's own connected Solana wallet holds: total value and each holding with its amount and dollar value (CoinGecko data), " +
+      "What the user's own connected Solana wallet holds: total value and each holding with its amount and dollar value (Coingecko data), " +
       "plus Gecko Guard's quick risk rating for the biggest tokens. Read-only. " +
       "Call it when the user asks about their own wallet, portfolio, holdings, balance or bags. It takes no input.",
     strict: true,
@@ -374,7 +374,7 @@ const TRADE_NOTE = {
 } as const;
 
 export const TOOL_CACHE_TTL_MS = 60_000;
-/** Category id on CoinGecko for the movers tool. */
+/** Category id on Coingecko for the movers tool. */
 export const SOLANA_CATEGORY = "solana-ecosystem";
 /**
  * How many pages of 250 Solana coins (largest first) a themed list is matched
@@ -387,7 +387,7 @@ const MOVERS_MIN_VOLUME_USD = 100_000;
 const MAX_HISTORY_DAYS = 180;
 const MAX_REASONS_PER_GROUP = 5;
 
-const RATED_BY = "Gecko Guard's own rule engine. Not a CoinGecko rating and not financial advice.";
+const RATED_BY = "Gecko Guard's own rule engine. Not a Coingecko rating and not financial advice.";
 
 function yesNo(state: TokenFacts["mintAuthority"]): string {
   return state === "yes" ? "yes" : state === "no" ? "no" : "unknown";
@@ -454,7 +454,7 @@ function fullSummary(found: AssessedLookup): Record<string, unknown> {
   if (found.query !== null && others > 0) {
     out["same_name"] = `${formatCount(others)} other Solana ${others === 1 ? "token uses" : "tokens use"} the name "${found.query}". This is the most established one.`;
   }
-  if (found.otherChainCount > 0) out["other_blockchains"] = `${formatCount(found.otherChainCount)} CoinGecko-listed coins share this ticker on other blockchains (not covered).`;
+  if (found.otherChainCount > 0) out["other_blockchains"] = `${formatCount(found.otherChainCount)} Coingecko-listed coins share this ticker on other blockchains (not covered).`;
   const gaps = [...found.notes, ...facts.dataGaps];
   if (gaps.length > 0) out["data_gaps"] = gaps;
   out["rated_by"] = RATED_BY;
@@ -486,7 +486,7 @@ function notFound(query: string, otherChainCount: number): Record<string, unknow
     query,
     message:
       `No Solana token called "${query}" was found.` +
-      (otherChainCount > 0 ? ` CoinGecko lists ${formatCount(otherChainCount)} coins with that ticker on other blockchains, which are not covered.` : "") +
+      (otherChainCount > 0 ? ` Coingecko lists ${formatCount(otherChainCount)} coins with that ticker on other blockchains, which are not covered.` : "") +
       " The user can check the spelling or paste the contract address.",
   };
 }
@@ -662,7 +662,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
           ...(h.verdict ? { quick_risk_rating: `${VERDICT_DISPLAY[h.verdict].emoji} ${VERDICT_DISPLAY[h.verdict].label}` } : {}),
         })),
         ...(portfolio.unvalued > 0 ? { tokens_without_a_price: formatCount(portfolio.unvalued) } : {}),
-        note: "Values are from CoinGecko data. A quick risk rating is Gecko Guard's own; it is not a full check and not advice. Use check_token for a full verdict. Do not add the values up yourself.",
+        note: "Values are from Coingecko data. A quick risk rating is Gecko Guard's own; it is not a full check and not advice. Use check_token for a full verdict. Do not add the values up yourself.",
         as_of: portfolio.fetchedAt,
       });
     },
@@ -747,7 +747,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       const rows = trendingRows(res, n, at);
       if (rows.length === 0) return ok({ tokens: [], message: "The trending list is empty right now." });
       return ok({
-        what: "Tokens in the trading pools trending on Solana right now, in CoinGecko's order",
+        what: "Tokens in the trading pools trending on Solana right now, in Coingecko's order",
         tokens: rows,
         note: "Trending measures attention, not safety. Many trending tokens are days old and very risky. No verdicts here: use check_token for one.",
         as_of: at.toISOString(),
@@ -818,7 +818,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       if (theme.solanaOnly) {
         coins = (await Promise.all(theme.ids.map((id) => client.getCoinsMarkets(id, 250)))).flat();
       } else {
-        // CoinGecko has no "Solana AI" list: take the theme's coins that are also in its Solana ecosystem list.
+        // Coingecko has no "Solana AI" list: take the theme's coins that are also in its Solana ecosystem list.
         const [themed, solana] = await Promise.all([
           Promise.all(theme.ids.map((id) => client.getCoinsMarkets(id, 250))),
           Promise.all(Array.from({ length: SOLANA_PAGES_FOR_CATEGORY }, (_, page) => client.getCoinsMarkets(SOLANA_CATEGORY, 250, page + 1))),
@@ -834,11 +834,11 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         .filter((c) => typeof score(c) === "number" && Number.isFinite(score(c)) && (rank_by !== "change_24h" || (c.total_volume ?? 0) >= MOVERS_MIN_VOLUME_USD))
         .sort((a, b) => (score(b) as number) - (score(a) as number))
         .slice(0, n);
-      if (ranked.length === 0) return ok({ coins: [], message: `No ${theme.label} coins with market data were found in CoinGecko's Solana ecosystem list right now.` });
+      if (ranked.length === 0) return ok({ coins: [], message: `No ${theme.label} coins with market data were found in Coingecko's Solana ecosystem list right now.` });
       const label = (c: RawMarketCoin) => tokenLabel({ name: c.name ?? null, symbol: c.symbol ? c.symbol.toUpperCase() : null, mint: "" });
       return ok(
         {
-          scope: `${theme.label} coins in CoinGecko's Solana ecosystem list, ranked by ${CATEGORY_RANKING_LABEL[rank_by]}`,
+          scope: `${theme.label} coins in Coingecko's Solana ecosystem list, ranked by ${CATEGORY_RANKING_LABEL[rank_by]}`,
           coins: ranked.map((c, i) => ({
             rank: i + 1,
             coin: label(c),
@@ -848,7 +848,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
             change_24h: formatChangePct(change(c)),
             change_7d: formatChangePct(c.price_change_percentage_7d_in_currency),
           })),
-          note: "CoinGecko-listed coins only; some also exist on other blockchains. Size is not safety: use check_token for a verdict on one.",
+          note: "Coingecko-listed coins only; some also exist on other blockchains. Size is not safety: use check_token for a verdict on one.",
           as_of: now().toISOString(),
         },
         [],
@@ -886,10 +886,10 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       const shown = (r: (typeof rows)[number]) => ({ label: row(r).coin, value: formatUsd(r.coin.current_price), change: formatChangePct(r.change), imageUrl: r.coin.image ?? null });
       return ok(
         {
-          scope: `The ${formatCount(coins.length)} largest coins by market cap in CoinGecko's Solana ecosystem category, with at least ${formatUsd(MOVERS_MIN_VOLUME_USD)} traded in 24h`,
+          scope: `The ${formatCount(coins.length)} largest coins by market cap in Coingecko's Solana ecosystem category, with at least ${formatUsd(MOVERS_MIN_VOLUME_USD)} traded in 24h`,
           gainers: gainers.map(row),
           losers: losers.map(row),
-          note: "CoinGecko-listed coins only; some also exist on other blockchains. A big move is not a verdict: use check_token for one.",
+          note: "Coingecko-listed coins only; some also exist on other blockchains. A big move is not a verdict: use check_token for one.",
           as_of: now().toISOString(),
         },
         [],

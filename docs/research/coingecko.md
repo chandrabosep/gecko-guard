@@ -1,4 +1,4 @@
-# CoinGecko API research (Long Tail hackathon, Consumer Apps track)
+# Coingecko API research (Long Tail hackathon, Consumer Apps track)
 
 Researched 4 Dec 2026 against the live docs (`docs.coingecko.com`, its `llms.txt`, and the two OpenAPI specs `/openapi-specs/pro-api.json` and `/openapi-specs/demo-api.json`), the Builder Kit site and its GitHub source, and live calls.
 
@@ -46,9 +46,9 @@ Hackathon access facts: claim the Analyst key at `https://tally.so/r/4arjxO` **b
 
 ## 2. Endpoints
 
-IDs to know: for Solana both the CoinGecko asset platform id and the GeckoTerminal network id are `solana` (they differ on other chains, e.g. `ethereum` vs `eth`). Wrapped SOL mint: `So11111111111111111111111111111111111111112`.
+IDs to know: for Solana both the Coingecko asset platform id and the GeckoTerminal network id are `solana` (they differ on other chains, e.g. `ethereum` vs `eth`). Wrapped SOL mint: `So11111111111111111111111111111111111111112`.
 
-Shape differences: CoinGecko-side endpoints return plain JSON with **numbers**. `/onchain` endpoints return JSON:API (`data.attributes`, `relationships`, `included`) with most numerics as **strings**, often with 40+ decimal digits. Parse defensively.
+Shape differences: Coingecko-side endpoints return plain JSON with **numbers**. `/onchain` endpoints return JSON:API (`data.attributes`, `relationships`, `included`) with most numerics as **strings**, often with 40+ decimal digits. Parse defensively.
 
 ### Plan availability at a glance
 
@@ -59,7 +59,7 @@ Shape differences: CoinGecko-side endpoints return plain JSON with **numbers**. 
 | Coin by mint | `/coins/solana/contract/{mint}` | yes | yes |
 | Coin details | `/coins/{id}` | yes | yes |
 | Market data for many coins / by symbol | `/coins/markets` | yes | yes |
-| Price by mint (CoinGecko aggregate) | `/simple/token_price/solana` | yes | yes |
+| Price by mint (Coingecko aggregate) | `/simple/token_price/solana` | yes | yes |
 | Price by mint (onchain) | `/onchain/simple/networks/solana/token_price/{mints}` | yes, 30 addrs | yes, 100 addrs |
 | Token security + metadata | `/onchain/networks/solana/tokens/{mint}/info` | yes | yes |
 | Token market data (+ top pools) | `/onchain/networks/solana/tokens/{mint}` | yes | yes |
@@ -89,9 +89,9 @@ One param: `query`. Returns `coins[]` (25 max seen), sorted by market cap, plus 
            "thumb":"https://coin-images.coingecko.com/coins/images/29850/thumb/pepe-token.jpeg","large":"..."}]}
 ```
 
-Limits: it is cross-chain and gives **no platform or contract address**, and it is fuzzy (`pepe` also returns PEPECAT, PORK, ZEUS). It only knows CoinGecko-listed coins. Use it for name lookup, not for Solana disambiguation on its own.
+Limits: it is cross-chain and gives **no platform or contract address**, and it is fuzzy (`pepe` also returns PEPECAT, PORK, ZEUS). It only knows Coingecko-listed coins. Use it for name lookup, not for Solana disambiguation on its own.
 
-### 2.2 Mint ↔ CoinGecko coin
+### 2.2 Mint ↔ Coingecko coin
 
 **a) `GET /coins/list?include_platform=true` [live]** — full id map in one response (3.8 MB, 21,071 coins, 7,021 with a `solana` platform). Cache it daily and build two local indexes: `mint → coin id` and `symbol → [coins on Solana]`.
 
@@ -99,9 +99,9 @@ Limits: it is cross-chain and gives **no platform or contract address**, and it 
 {"id":"pepecoin-on-sol","symbol":"pepe","name":"PEPECOIN on SOL","platforms":{"solana":"3tS6fbLh2P8tzxXuqCiHZpZhsxJpmrR3Xb9psmypnp69"}}
 ```
 
-Today 10 CoinGecko-listed coins have symbol `pepe` and a Solana mint.
+Today 10 Coingecko-listed coins have symbol `pepe` and a Solana mint.
 
-**b) `GET /coins/solana/contract/{mint}` [live]** — same payload as `/coins/{id}`. For a mint CoinGecko does not list it returns `404 {"error":"coin not found"}`, which is a clean "not CoinGecko-listed" check.
+**b) `GET /coins/solana/contract/{mint}` [live]** — same payload as `/coins/{id}`. For a mint Coingecko does not list it returns `404 {"error":"coin not found"}`, which is a clean "not Coingecko-listed" check.
 
 **c) Every onchain token object carries `coingecko_coin_id`** (null when not listed) **[live]**. This is the cheapest listed-or-not signal because you are already calling those endpoints.
 
@@ -112,7 +112,7 @@ Params: `localization=false`, `tickers=false`, `market_data=true`, `sparkline=fa
 Fields worth using:
 
 - Identity: `id`, `symbol`, `name`, `web_slug`, `asset_platform_id`, `platforms`, `detail_platforms.solana.{decimal_place,contract_address,geckoterminal_url}`, `image`, `links.homepage`, `links.twitter_screen_name`
-- Plain-English material: `description.en` (CoinGecko-reviewed; may contain `\r\n`), `categories[]` (e.g. `"Meme"`, `"Solana Meme"`, `"Dog-Themed"`)
+- Plain-English material: `description.en` (Coingecko-reviewed; may contain `\r\n`), `categories[]` (e.g. `"Meme"`, `"Solana Meme"`, `"Dog-Themed"`)
 - **`public_notice`** (HTML string) and `additional_notices[]`. Live example on BONK today: *"BonkDAO treasury was drained of ~$20M via a passed malicious governance proposal..."*. Surface this in the verdict.
 - Rank and attention: `market_cap_rank`, `watchlist_portfolio_users`, `sentiment_votes_up_percentage`
 - `market_data`: `current_price.usd`, `market_cap.usd`, `fully_diluted_valuation.usd`, `total_volume.usd`, `price_change_percentage_24h` / `_7d` / `_14d` / `_30d` / `_60d` / `_200d` / `_1y`, `price_change_percentage_1h_in_currency.usd`, `ath.usd`, `ath_change_percentage.usd`, `ath_date.usd`, `atl_date.usd`, `circulating_supply`, `total_supply`, `max_supply`, `last_updated`
@@ -141,18 +141,18 @@ Observed value sets:
 
 - `mint_authority`, `freeze_authority`: `"yes"`, `"no"`, or `null` (null on a 43-holder token)
 - `is_honeypot`: `"unknown"` on all four Solana tokens checked. Treat it as not available on Solana.
-- `gt_score`: 0 to 100 float. CoinGecko's support article (read through a page summariser, so treat the wording as approximate) gives bands of 70 to 100 healthy, 50 to 70 middle, 0 to 50 low, and says weights are not published. **BONK scored 59.8 today**, so GT Score alone must not decide red/yellow/green.
+- `gt_score`: 0 to 100 float. Coingecko's support article (read through a page summariser, so treat the wording as approximate) gives bands of 70 to 100 healthy, 50 to 70 middle, 0 to 50 low, and says weights are not published. **BONK scored 59.8 today**, so GT Score alone must not decide red/yellow/green.
 - `gt_score_details.creation` was `0.0` for a token launched yesterday and `100.0` for tokens 2+ months old. Useful as a coarse age signal.
 - `launchpad_details` (pump-style tokens only): `{"graduation_percentage":100.0,"completed":true,"completed_at":"2026-12-03T20:12:33.000Z","migrated_destination_pool_address":"..."}`. `completed_at` is a real timestamp to use for age.
 - `holders` is Beta. Solana buckets are `top_10`, `11_20`, `21_40`, `rest`, based on total supply and **including LP, CEX and treasury wallets**.
 
-Docs warning: name, image, description and socials here are **unvetted** unless `gt_verified: true` or the token is CoinGecko-listed. For a listed token, take the description from `/coins/{id}` instead.
+Docs warning: name, image, description and socials here are **unvetted** unless `gt_verified: true` or the token is Coingecko-listed. For a listed token, take the description from `/coins/{id}` instead.
 
 ### 2.5 Token market data — `GET /onchain/networks/solana/tokens/{mint}` [live]
 
 Params: `include=top_pools`, `include_composition` **[spec]**, `include_inactive_source`.
 
-`data.attributes`: `name`, `symbol`, `decimals`, `image_url`, `coingecko_coin_id`, `price_usd`, `fdv_usd`, `market_cap_usd` (**null unless CoinGecko-verified**), `total_reserve_in_usd`, `volume_usd.h24`, `total_supply`, `normalized_total_supply`, `launchpad_details`.
+`data.attributes`: `name`, `symbol`, `decimals`, `image_url`, `coingecko_coin_id`, `price_usd`, `fdv_usd`, `market_cap_usd` (**null unless Coingecko-verified**), `total_reserve_in_usd`, `volume_usd.h24`, `total_supply`, `normalized_total_supply`, `launchpad_details`.
 
 With `include=top_pools`, `included[]` holds full pool objects (BONK returned 3): `address`, `name`, `pool_created_at`, `reserve_in_usd`, `volume_usd.{m5..h24}`, `price_change_percentage.{m5,m15,m30,h1,h6,h24}`, `transactions.{m5..h24}.{buys,sells,buyers,sellers,unique_traders}` (`unique_traders` is live but not in the spec), and `relationships.dex.data.id`.
 
@@ -223,7 +223,7 @@ Demo fallback: `holders.count` and `distribution_percentage` from token info (2.
 | `launchpad_details` | token info, token data, pool | bonding-curve status |
 | `locked_liquidity_percentage` | pool detail | null on Solana pool tested |
 | `community_sus_report`, sentiment votes | token pools with `include_gt_community_data=true` | |
-| `public_notice`, `additional_notices` | `/coins/{id}` | CoinGecko-listed only |
+| `public_notice`, `additional_notices` | `/coins/{id}` | Coingecko-listed only |
 | `is_anomalous` | trades | per trade |
 
 Megafilter `checks`: `good_gt_score` (GT Score ≥ 75), `on_coingecko`, `has_social`, `no_honeypot` (**not supported on Solana**). Megafilter also filters on `reserve_in_usd_min`, `h24_volume_usd_min`, `pool_created_hour_min/max`, `holder_count_min`, `top_10_holders_percentage_max`, buy/sell tax, but **cannot filter by token symbol or base token**, so it is not a disambiguation tool.
@@ -253,7 +253,7 @@ Rows are `[unix_seconds, open, high, low, close, volume_usd]`, **newest first**,
   "total_reserve_in_usd":{"B5WT...2R6B":"130294.9736..."}}}}
 ```
 
-- CoinGecko aggregate (listed coins only): `GET /simple/token_price/solana?contract_addresses={mints}&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_last_updated_at=true` **[live]** → `{"B5WT...2R6B":{"usd":0.00043326,"usd_market_cap":433264.24,"usd_24h_vol":62511.26,"usd_24h_change":-3.47,"last_updated_at":1796400058}}`. Supports other fiat via `vs_currencies`.
+- Coingecko aggregate (listed coins only): `GET /simple/token_price/solana?contract_addresses={mints}&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_last_updated_at=true` **[live]** → `{"B5WT...2R6B":{"usd":0.00043326,"usd_market_cap":433264.24,"usd_24h_vol":62511.26,"usd_24h_change":-3.47,"last_updated_at":1796400058}}`. Supports other fiat via `vs_currencies`.
 
 ### 2.13 Trades and traders (Analyst+)
 
@@ -285,7 +285,7 @@ Cost: 3 calls (unlisted, Demo) to 5 calls (listed, Analyst). Cache by mint for a
 
 **Field → risk signal**
 
-| Signal | Field(s) | Suggested reading (our rules, not CoinGecko's) |
+| Signal | Field(s) | Suggested reading (our rules, not Coingecko's) |
 |---|---|---|
 | Recognised asset | `coingecko_coin_id` not null; `market_cap_rank`; `gt_verified` | Listed + ranked is the strongest "this is the real one" signal |
 | Can supply be inflated | `mint_authority` | `"yes"` = red flag for a memecoin (expected for issuer-run tokenized stocks) |
@@ -310,7 +310,7 @@ Skip `is_honeypot` on Solana (always `"unknown"` in tests).
 ### (b) Disambiguate a ticker into ranked candidates
 
 0. Classify input. Base58, 32 to 44 chars → it is a mint, go to (a). Otherwise treat as ticker/name.
-1. **Local index** (no API call at request time): from `/coins/list?include_platform=true`, refreshed daily. Gives the CoinGecko-listed coins on Solana whose symbol or name matches, with mints.
+1. **Local index** (no API call at request time): from `/coins/list?include_platform=true`, refreshed daily. Gives the Coingecko-listed coins on Solana whose symbol or name matches, with mints.
 2. `GET /onchain/search/pools?query={ticker}&network=solana&include=base_token,quote_token,dex` (page 1, optionally page 2). Collect unique tokens whose `symbol` equals the ticker case-insensitively (or whose name matches), from both base and quote sides.
 3. Union the mints from 1 and 2, then one call: `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` (50 per call on Analyst, 30 on Demo). Gives per candidate: `coingecko_coin_id`, `price_usd`, `fdv_usd`, `market_cap_usd`, `total_reserve_in_usd`, `volume_usd.h24`, `launchpad_details`, and the top pool's `pool_created_at` and `transactions`.
 4. Optional, listed candidates only: `GET /coins/markets?vs_currency=usd&ids={ids}` for `market_cap_rank` and exchange-wide `total_volume`.
@@ -320,7 +320,7 @@ Cost: 2 calls for a ranked list, plus 1 per candidate you enrich. If the well-kn
 
 Ranking inputs (our scoring, to be labelled as ours):
 
-- Listed on CoinGecko (`coingecko_coin_id`), then `market_cap_rank`
+- Listed on Coingecko (`coingecko_coin_id`), then `market_cap_rank`
 - `total_reserve_in_usd` and `volume_usd.h24` on a log scale
 - `holders.count`
 - Age (oldest pool / launchpad completion)
@@ -365,9 +365,9 @@ For **on-chain data** (everything under `/onchain`):
 
 **Logo** attribution (alternative to text): use the official SVG/PNG from the Brand Kit (`https://brand.coingecko.com/resources/brand-kit`), not the sample images on the guide page; hyperlink the logo to `https://www.coingecko.com` or `https://www.coingecko.com/en/api` (GeckoTerminal logo → `https://www.geckoterminal.com` or the API page); add the words "Data powered by" or "Price data provided by" (on-chain: "On-chain data powered by" / "On-chain data provided by") next to it.
 
-Do: place it visibly, close to the data (above or below). Optional UTM: `?utm_source=[projectname]&utm_medium=referral`. Do not: alter logos, obscure the attribution, attribute non-CoinGecko data to them (e.g. Jupiter quotes), or imply partnership ("We partner with Coingecko", "Endorsed by Coingecko", "official data partner"). Keep it minimal, not repeated excessively.
+Do: place it visibly, close to the data (above or below). Optional UTM: `?utm_source=[projectname]&utm_medium=referral`. Do not: alter logos, obscure the attribution, attribute non-Coingecko data to them (e.g. Jupiter quotes), or imply partnership ("We partner with Coingecko", "Endorsed by Coingecko", "official data partner"). Keep it minimal, not repeated excessively.
 
-Practical application (my reading, the guide does not cover bots or voice **[unverified]**): a linked footer line on every Telegram message that shows data; a line in the README; for Alexa, say "Data provided by CoinGecko" once per response and put the linked text in the companion card.
+Practical application (my reading, the guide does not cover bots or voice **[unverified]**): a linked footer line on every Telegram message that shows data; a line in the README; for Alexa, say "Data provided by Coingecko" once per response and put the linked text in the companion card.
 
 Kit rule to copy: "Any scores, labels or trading decisions you compute are yours, not Coingecko fields. Say so in the UI." So the green/yellow/red verdict needs a line such as "Risk rating is our own, based on Coingecko API data. Not financial advice."
 
@@ -378,7 +378,7 @@ Kit rule to copy: "Any scores, labels or trading decisions you compute are yours
 | Tool | What it is | Install (Claude Code) |
 |---|---|---|
 | **Agent Skill** | Installable skill package (`github.com/coingecko/skills`) that gives the agent knowledge of endpoints, params and workflows | `npx skills add coingecko/skills -g -y` |
-| **CoinGecko MCP** | Live data server. Exposes two tools: `search_docs` (SDK docs lookup) and `execute` (runs TypeScript against the official SDK in a sandbox) | With key: `claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp` then run `/mcp` in a session to authenticate in the browser. Keyless: `https://mcp.api.coingecko.com/mcp` |
+| **Coingecko MCP** | Live data server. Exposes two tools: `search_docs` (SDK docs lookup) and `execute` (runs TypeScript against the official SDK in a sandbox) | With key: `claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp` then run `/mcp` in a session to authenticate in the browser. Keyless: `https://mcp.api.coingecko.com/mcp` |
 | **Docs MCP** | Searches the documentation only, no market data | `claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp` |
 
 - Local MCP alternative (key via env, no browser auth): `claude mcp add coingecko -e COINGECKO_PRO_API_KEY=KEY -e COINGECKO_ENVIRONMENT=pro -- npx -y @coingecko/coingecko-mcp` (Demo: `COINGECKO_DEMO_API_KEY` + `COINGECKO_ENVIRONMENT=demo`).
@@ -406,7 +406,7 @@ Site: `https://faint-thicket-5vqq.here.now/`. Source: `https://github.com/cg-gro
 Hackathon rules that shape the build (from the listing):
 
 - The listing's own idea #1 is ours almost word for word: "Pre-swap token check. Paste a Solana token address into a Blink, extension or Telegram bot and get liquidity, pool age, mint and freeze authority, holder concentration and recent sell pressure, in plain language, before you buy. Data: Token Info (security), top holders, the token's top pools, recent trades." Expect several similar entries; ticker disambiguation, the voice interface and the Jupiter buy/sell flow are the differentiators.
-- Judging: usefulness, CoinGecko data at work, execution (a judge can run it from the README), Solana integration, design and demo. Track lens: "could someone new to crypto use it without help?"
+- Judging: usefulness, Coingecko data at work, execution (a judge can run it from the README), Solana integration, design and demo. Track lens: "could someone new to crypto use it without help?"
 - Submit by **15 Dec 23:59 UTC**: public GitHub repo, demo video up to 3 minutes, README with setup steps, `.env.example`, "How Coingecko API is used" and "How Solana is used" sections, 2 to 4 screenshots or GIFs, attribution wherever data is shown.
 - Disqualifiers: leaked API keys, fabricated results, a reskinned kit recipe.
 
@@ -445,8 +445,8 @@ No row is labelled team, treasury, locked, vesting or exchange. `include_pnl_det
 ```
 
 - The `address` values are the same addresses `top_holders` returns, so the two lists can be joined exactly. Checked on TRUMP, DRIFT, ORCA, ME, PUMP and TNSR.
-- `label` is CoinGecko's own text and can be null: "Foundation wallet", "Team", "Community campaigns" (DRIFT); "Token custodian", "Vesting Vault" (PUMP); "Ecosystem", "Strategic Participants", "Contributors" (ME); "Community", "Investors", "Reserve", "Team/Advisors" (TNSR); null (TRUMP's one wallet with 70.6%).
-- `anomaly: true` means CoinGecko considers the balance unreliable (seen on one ME wallet: 7.3% here, 0.4% in `top_holders`). We do not use those rows.
+- `label` is Coingecko's own text and can be null: "Foundation wallet", "Team", "Community campaigns" (DRIFT); "Token custodian", "Vesting Vault" (PUMP); "Ecosystem", "Strategic Participants", "Contributors" (ME); "Community", "Investors", "Reserve", "Team/Advisors" (TNSR); null (TRUMP's one wallet with 70.6%).
+- `anomaly: true` means Coingecko considers the balance unreliable (seen on one ME wallet: 7.3% here, 0.4% in `top_holders`). We do not use those rows.
 - Percentages can differ from `top_holders` (TNSR: 15.7% here, 20.0% there), so we take shares from `top_holders` and only the wallet's identity from here.
 - A coin without a breakdown answers 200 with `"non_circulating_wallets": []` and null supply numbers.
 
@@ -456,7 +456,7 @@ Coverage, 40 Solana-listed coins checked:
 |---|---|
 | TRUMP, PUMP, ORCA, DRIFT, ME, TNSR, ANSEM (the-black-bull) | **JUP, BONK, WIF, PYTH, JTO**, RAY, PENGU, W, KMNO, RENDER, HNT, POPCAT, FARTCOIN, MEW, GRASS, MOODENG, LAYER, ZEUS, IO, JLP, JitoSOL, USDC, pepe-sol, wrapped SOL, cbBTC, WETH (Wormhole), bridged ZEC, ACT, STONK, QI, Pois, FIONA, BB84 |
 
-**What that allows.** Where the breakdown names a wallet, we leave it out of the top-10 share and show it separately with CoinGecko's label. For JUP, BONK, WIF, PYTH and JTO the API gives nothing that identifies a holder, so the engine does not relax anything on the claim that those wallets are locked. It changes the wording to say that we cannot tell whose they are (reasoning in `src/risk/thresholds.ts`, `established`).
+**What that allows.** Where the breakdown names a wallet, we leave it out of the top-10 share and show it separately with Coingecko's label. For JUP, BONK, WIF, PYTH and JTO the API gives nothing that identifies a holder, so the engine does not relax anything on the claim that those wallets are locked. It changes the wording to say that we cannot tell whose they are (reasoning in `src/risk/thresholds.ts`, `established`).
 
 ### 7.2 Fake-looking volume: what the data shows
 

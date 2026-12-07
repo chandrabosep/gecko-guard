@@ -31,23 +31,23 @@ export function tradeTitle(plan: Pick<TradePlan, "side" | "target">): string {
   return `${plan.side === "buy" ? "Buy" : "Sell"} ${plan.target.symbol}`;
 }
 
-/** How the stated amount became the amount that leaves the wallet, with the CoinGecko rate that was used. */
+/** How the stated amount became the amount that leaves the wallet, with the Coingecko rate that was used. */
 export function conversionNote(plan: Pick<TradePlan, "conversion" | "target">): string | null {
   const c = plan.conversion;
   switch (c.kind) {
     case "direct":
       return null;
     case "fiat_to_asset":
-      return `${formatMoney(c.amount, c.fiat)} at 1 ${c.asset} = ${formatMoney(c.assetPriceInFiat, c.fiat)} (CoinGecko rate)`;
+      return `${formatMoney(c.amount, c.fiat)} at 1 ${c.asset} = ${formatMoney(c.assetPriceInFiat, c.fiat)} (Coingecko rate)`;
     case "tokens_to_asset":
       return (
-        `${formatAmountNumber(c.tokens)} ${c.tokenSymbol} at ${formatUsd(c.tokenPriceUsd)} each, with 1 ${c.asset} = ${formatUsd(c.assetPriceUsd)} (CoinGecko rates). ` +
+        `${formatAmountNumber(c.tokens)} ${c.tokenSymbol} at ${formatUsd(c.tokenPriceUsd)} each, with 1 ${c.asset} = ${formatUsd(c.assetPriceUsd)} (Coingecko rates). ` +
         "A swap fixes what you pay, so the amount you receive is an estimate."
       );
     case "value_to_tokens": {
       const stated = isFiat(c.unit) ? formatMoney(c.amount, c.unit) : `${formatAmountNumber(c.amount)} ${c.unit}`;
       const inUsd = c.unit === "USD" ? "" : ` (about ${formatUsd(c.usdValue)})`;
-      return `${stated}${inUsd} of ${c.tokenSymbol} at ${formatUsd(c.tokenPriceUsd)} each (CoinGecko rate)`;
+      return `${stated}${inUsd} of ${c.tokenSymbol} at ${formatUsd(c.tokenPriceUsd)} each (Coingecko rate)`;
     }
     case "portion": {
       const share = c.percent >= 100 ? "all" : c.percent === 50 ? "half" : `${formatAmountNumber(c.percent)}%`;
@@ -74,7 +74,7 @@ export function tradeRows(plan: TradePlan, quote: QuoteView = plan.quote): Summa
     });
   }
   const value = quote.inUsdValue ?? plan.estimateUsd;
-  if (value !== null) rows.push({ label: "Value", value: `about ${formatUsd(value)}`, note: quote.inUsdValue !== null ? "Jupiter's valuation" : "at CoinGecko's price" });
+  if (value !== null) rows.push({ label: "Value", value: `about ${formatUsd(value)}`, note: quote.inUsdValue !== null ? "Jupiter's valuation" : "at Coingecko's price" });
   rows.push({ label: "Price impact", value: formatPct(quote.priceImpactPct), note: "How much this trade itself moves the price against you" });
   if (quote.feeBps !== null) rows.push({ label: "Jupiter fee", value: formatBps(quote.feeBps), note: "Already included in the amounts above" });
   if (quote.gasless) rows.push({ label: "Network fee", value: "paid by Jupiter for this swap" });
@@ -127,7 +127,7 @@ export function refusalText(refusal: Refusal, side: "buy" | "sell", limits: Trad
     case "token_details":
       return "I couldn't read that token's details, so I can't prepare a trade for it.";
     case "no_price":
-      return `CoinGecko has no price for ${refusal.symbol} right now, so I can't convert that amount. ${
+      return `Coingecko has no price for ${refusal.symbol} right now, so I can't convert that amount. ${
         side === "buy" ? "Try an amount in SOL instead, for example: buy 0.05 SOL of the token." : "Try a share instead, for example: sell half."
       }`;
     case "no_value":

@@ -54,7 +54,7 @@ async function main(): Promise<void> {
   const client = new CoinGeckoClient({
     plan: config.coingecko.plan,
     apiKey: config.coingecko.apiKey,
-    onRetry: (info) => logger.warn("CoinGecko retry", info),
+    onRetry: (info) => logger.warn("Coingecko retry", info),
   });
   const coinIndex = new CoinIndex(() => client.getCoinsList());
   const resolver = new TokenResolver(client, coinIndex);
@@ -95,7 +95,7 @@ async function main(): Promise<void> {
     logger.warn("SOLANA_RPC_URL is not set: using the public Solana endpoint, which is rate-limited. A free Helius key is enough.");
   }
 
-  // "Ask anything": Claude with CoinGecko tools. Null without an Anthropic key; both front-ends then keep to token checks.
+  // "Ask anything": Claude with Coingecko tools. Null without an Anthropic key; both front-ends then keep to token checks.
   // Its wallet tools go through the desk, which can show a portfolio and put a trade card in the chat. It cannot execute one.
   const agent = createAgent({
     llm,
@@ -105,8 +105,8 @@ async function main(): Promise<void> {
 
   // Warm the coin list in the background; the first lookup waits for it if needed.
   void coinIndex.ensureFresh().then((ok) => {
-    if (ok) logger.info("CoinGecko coin list loaded", { solanaCoins: coinIndex.solanaCoinCount });
-    else logger.warn("CoinGecko coin list could not be loaded yet; will retry on demand");
+    if (ok) logger.info("Coingecko coin list loaded", { solanaCoins: coinIndex.solanaCoinCount });
+    else logger.warn("Coingecko coin list could not be loaded yet; will retry on demand");
   });
 
   // Alexa accounts are tied to Telegram chats with a pairing code; the links survive restarts in DATA_DIR.
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     setInterval(warmLists, MARKET_LISTS_TTL_MS + 5_000).unref();
   }
 
-  // The token named in the skill's hints ("for example: is … safe?") comes from CoinGecko too, never from the code.
+  // The token named in the skill's hints ("for example: is … safe?") comes from Coingecko too, never from the code.
   const exampleToken = new ExampleToken({ fetchCoins: () => client.getCoinsMarkets(EXAMPLE_CATEGORY, EXAMPLE_CANDIDATES), logger });
   void exampleToken.refresh();
 

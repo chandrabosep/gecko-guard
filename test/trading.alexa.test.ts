@@ -8,7 +8,7 @@ import { buttonsOf, tokenInLink, tradingStack, TEST_CHAT, type TradingStackOptio
 
 /**
  * Voice to phone: the Alexa skill, the real Telegram notifier and the real
- * trade desk, with Jupiter and CoinGecko replaced by stand-ins. Voice can ask
+ * trade desk, with Jupiter and Coingecko replaced by stand-ins. Voice can ask
  * for a trade card. It cannot approve one.
  */
 
@@ -55,7 +55,7 @@ describe("Alexa: buy and sell end in a trade card on the phone", () => {
     const card = h.sent[0]!;
     expect(card.chatId).toBe(TEST_CHAT);
     expect(card.text).toMatch(/^🎙 <i>You asked Alexa to buy<\/i>\n\n🧾 <b>Buy BONK<\/b> · waiting for your approval/);
-    expect(card.text).toContain("$5 at 1 SOL = $56.60 (CoinGecko rate)");
+    expect(card.text).toContain("$5 at 1 SOL = $56.60 (Coingecko rate)");
     expect(card.text).toContain("Risk check: <b>Looks okay</b>");
     expect(card.text).toContain("<b>Nothing happens until you approve in your wallet.</b>");
     expect(buttonsOf(card).map((b) => b.text)).toEqual(["Approve in Phantom", "Approve in Solflare", "Cancel"]);

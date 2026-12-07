@@ -4,10 +4,10 @@
  *   pnpm fixtures:record        -> test/fixtures/http/
  *
  * With COINGECKO_API_KEY set (and COINGECKO_PLAN), it records from the real
- * CoinGecko API. Without a key it falls back to public, keyless sources that
+ * Coingecko API. Without a key it falls back to public, keyless sources that
  * return the same JSON shape:
  *   /onchain/*  -> https://api.geckoterminal.com/api/v2/*   (GeckoTerminal public API)
- *   the rest    -> https://api.coingecko.com/api/v3/*       (keyless CoinGecko)
+ *   the rest    -> https://api.coingecko.com/api/v3/*       (keyless Coingecko)
  *
  *   pnpm fixtures:record:pro    -> test/fixtures/http-pro/
  *
@@ -41,7 +41,7 @@ const MINTS = {
 };
 /**
  * Tokens for the Pro set, chosen on 4 Dec 2026 for what their data shows:
- * big wallets the API cannot identify (jup), big wallets CoinGecko's supply
+ * big wallets the API cannot identify (jup), big wallets Coingecko's supply
  * breakdown names (orca, trump), and volume that does not fit the money in
  * the pools or the number of wallets trading (pepeFake, jordglob, bluai).
  */
@@ -152,7 +152,7 @@ async function recordProSet(): Promise<void> {
     `${JSON.stringify(
       {
         recordedAt: recordedAt.toISOString(),
-        source: "CoinGecko API (pro plan)",
+        source: "Coingecko API (pro plan)",
         plan,
         note: "Bodies are stored as received.",
         mints: PRO_MINTS,
@@ -192,8 +192,8 @@ async function main(): Promise<void> {
       {
         recordedAt: recordedAt.toISOString(),
         source: usableKey
-          ? `CoinGecko API (${plan} plan)`
-          : "keyless: GeckoTerminal public API for /onchain/*, keyless CoinGecko API for the rest",
+          ? `Coingecko API (${plan} plan)`
+          : "keyless: GeckoTerminal public API for /onchain/*, keyless Coingecko API for the rest",
         plan,
         note: "Bodies are stored as received. /coins/list is filtered to the symbols the tests use (pepe, bonk).",
         mints: { ...MINTS, pepeTop: resolution.top.facts.mint },

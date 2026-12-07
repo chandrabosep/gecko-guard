@@ -67,7 +67,7 @@ describe('resolver: ambiguous ticker "PEPE" on recorded data', () => {
     for (const c of infoCalls) expect(c).toMatch(/\/tokens\/[1-9A-HJ-NP-Za-km-z]+\/info$/);
   });
 
-  it("puts the CoinGecko-listed, liquid, widely-held PEPE first", () => {
+  it("puts the Coingecko-listed, liquid, widely-held PEPE first", () => {
     expect(resolution.query).toBe("pepe");
     expect(resolution.top.facts.mint).toBe(MINTS.pepeTop);
     expect(resolution.top.facts.coingeckoCoinId).toBe("pepe-sol");
@@ -75,7 +75,7 @@ describe('resolver: ambiguous ticker "PEPE" on recorded data', () => {
     expect(resolution.top.risk.verdict).not.toBe("red");
   });
 
-  it("uses CoinGecko's reviewed names so listed look-alikes can be told apart", () => {
+  it("uses Coingecko's reviewed names so listed look-alikes can be told apart", () => {
     expect(resolution.top.facts.name).toBe("Pepe on SOL");
     expect(all.filter((c) => c.facts.coingeckoListed).map((c) => c.facts.name)).toEqual(
       expect.arrayContaining(["PepeSol", "Pepe CTO", "PEPE GOLD"]),
@@ -93,7 +93,7 @@ describe('resolver: ambiguous ticker "PEPE" on recorded data', () => {
     for (const c of all) {
       const symbol = c.facts.symbol?.toLowerCase();
       const name = c.facts.name?.toLowerCase();
-      // Listed coins show CoinGecko's name, so check the symbol for those.
+      // Listed coins show Coingecko's name, so check the symbol for those.
       expect(symbol === "pepe" || name === "pepe").toBe(true);
     }
     const names = all.map((c) => c.facts.symbol?.toUpperCase());

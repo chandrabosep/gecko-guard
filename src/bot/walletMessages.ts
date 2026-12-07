@@ -151,7 +151,7 @@ export function portfolioMessage(portfolio: Portfolio, mode: WalletLink["mode"])
     if (portfolio.unvalued > 0) {
       lines.push(
         "",
-        `ℹ️ ${portfolio.unvalued} ${portfolio.unvalued === 1 ? "token has" : "tokens have"} no price in CoinGecko's data and ${portfolio.unvalued === 1 ? "is" : "are"} left out of the total. Tokens nobody trades are often worthless or scams.`,
+        `ℹ️ ${portfolio.unvalued} ${portfolio.unvalued === 1 ? "token has" : "tokens have"} no price in Coingecko's data and ${portfolio.unvalued === 1 ? "is" : "are"} left out of the total. Tokens nobody trades are often worthless or scams.`,
       );
     }
     if (portfolio.badgesChecked > 0) {

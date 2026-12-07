@@ -89,7 +89,7 @@ describe("fake PEPE (FapHH…y8ir): big-looking pool, $84 on the token side", ()
 });
 
 describe("real PEPE on Solana (pepe-sol, B5WT…2R6B)", () => {
-  it("is CoinGecko-listed with locked supply and thousands of holders", () => {
+  it("is Coingecko-listed with locked supply and thousands of holders", () => {
     const f = facts.pepeTop;
     expect(f.coingeckoCoinId).toBe("pepe-sol");
     expect(f.name).toBe("Pepe on SOL");
@@ -112,7 +112,7 @@ describe("real PEPE on Solana (pepe-sol, B5WT…2R6B)", () => {
     expect(flagged.sort()).toEqual(["liquidity", "small_cap"]);
   });
 
-  it("passes CoinGecko's additional notice through verbatim", () => {
+  it("passes Coingecko's additional notice through verbatim", () => {
     expect(reasonOf(reports.pepeTop, "additional_notice").text).toContain("Kindly be aware of");
   });
 });
@@ -153,7 +153,7 @@ describe("BONK", () => {
     expect((facts.bonk.trades24h?.buys24h ?? 0) + (facts.bonk.trades24h?.sells24h ?? 0)).toBeGreaterThan(10_000);
   });
 
-  it("is YELLOW solely because of CoinGecko's public notice, quoted with its link", () => {
+  it("is YELLOW solely because of Coingecko's public notice, quoted with its link", () => {
     const report = reports.bonk;
     expect(report.verdict).toBe("yellow");
     expect(report.score).toBe(15);

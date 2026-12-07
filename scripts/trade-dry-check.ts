@@ -6,7 +6,7 @@
  *   pnpm trade:dry-check "sell half my BONK" <wallet address>
  *
  * It runs the same code a real trade card runs, against the real services:
- *   - CoinGecko API   the token check, and the SOL price that turns dollars or euros into SOL
+ *   - Coingecko API   the token check, and the SOL price that turns dollars or euros into SOL
  *   - Jupiter         a live /order quote, with a transaction built for the wallet
  *   - a Solana RPC    balances (for a sale)
  *
@@ -61,12 +61,12 @@ async function main(): Promise<void> {
   console.log(`Order:   ${text}`);
   console.log(`Wallet:  ${address} (public address, no key)`);
   console.log(
-    `Sources: CoinGecko API (${config.coingecko.plan} plan), Jupiter Swap API V2 (${jupiter.hasApiKey ? "with" : "without"} a key), Solana RPC (${rpc.usesPublicEndpoint ? "public endpoint" : "custom"})`,
+    `Sources: Coingecko API (${config.coingecko.plan} plan), Jupiter Swap API V2 (${jupiter.hasApiKey ? "with" : "without"} a key), Solana RPC (${rpc.usesPublicEndpoint ? "public endpoint" : "custom"})`,
   );
   console.log(`Limits:  $${limits.maxTradeUsd} per trade, ${limits.maxSlippageBps / 100}% slippage, ${limits.maxPriceImpactPct}% price impact\n`);
 
   const simple = await client.getSimplePrice(["solana", "usd-coin"], ["usd"]);
-  console.log(`CoinGecko /simple/price: 1 SOL = $${simple["solana"]?.["usd"]}, 1 USDC = $${simple["usd-coin"]?.["usd"]}\n`);
+  console.log(`Coingecko /simple/price: 1 SOL = $${simple["solana"]?.["usd"]}, 1 USDC = $${simple["usd-coin"]?.["usd"]}\n`);
 
   const started = Date.now();
   const prepared = await trades.prepare(CHAT, request);
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
   if (plan.riskAckRequired) console.log("  -> high risk: the approve button is withheld until the user taps “I understand the risk”.");
   console.log(`Contract address: ${plan.target.mint}`);
   console.log(`Exact input: ${plan.amountRaw} raw units of ${plan.input.symbol} (${plan.input.decimals} decimals)`);
-  console.log(`CoinGecko value: ${plan.estimateUsd === null ? "unknown" : `$${plan.estimateUsd.toFixed(4)}`}\n`);
+  console.log(`Coingecko value: ${plan.estimateUsd === null ? "unknown" : `$${plan.estimateUsd.toFixed(4)}`}\n`);
 
   // What the sign page asks for when the user taps "approve": a fresh order for the wallet.
   if (plan.riskAckRequired) trades.acknowledgeRisk(CHAT, plan.id);

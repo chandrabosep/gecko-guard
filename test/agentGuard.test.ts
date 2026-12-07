@@ -70,7 +70,7 @@ describe("number guard", () => {
 
   it("allows other formats of the same figure", () => {
     expect(unsupported("Liquidity is $129,700 and volume is 1.31 million dollars.")).toEqual([]);
-    expect(unsupported("It is ranked 3547 on CoinGecko.")).toEqual([]);
+    expect(unsupported("It is ranked 3547 on Coingecko.")).toEqual([]);
   });
 
   it("allows rounding to the precision the answer was written with", () => {

@@ -2,7 +2,7 @@ import qrcode from "qrcode-generator";
 import { describe, expect, it } from "vitest";
 import { QR_QUIET_ZONE, qrPath } from "../src/alexa/qr.js";
 
-const LINK = "https://t.me/gecko_guard_bot?start=link_739426";
+const LINK = "https://telegram.me/gecko_guard_bot?start=link_739426";
 
 /** Paints the path's rectangles back onto a grid. */
 function raster(path: string, size: number): boolean[][] {

@@ -8,7 +8,7 @@ import type { ReasonId, ReasonLevel, RiskReason, RiskReport, Verdict } from "./t
  * randomness, no clock (age is measured against `facts.fetchedAt`), so the
  * same facts always give the same verdict.
  *
- * The verdict is Gecko Guard's own reading of CoinGecko API data. CoinGecko
+ * The verdict is Gecko Guard's own reading of Coingecko API data. Coingecko
  * does not publish a red/yellow/green rating.
  *
  * Missing data is reported as an "unknown" reason. It never earns a good
@@ -120,7 +120,7 @@ function isEstablished(f: TokenFacts, now: Date): boolean {
   return true;
 }
 
-/** Share of supply CoinGecko does not count as circulating, or null when it can't be read cleanly. */
+/** Share of supply Coingecko does not count as circulating, or null when it can't be read cleanly. */
 function notCirculatingPct(f: TokenFacts): number | null {
   const { circulatingSupply: circulating, totalSupply: total } = f;
   if (circulating === null || total === null || total <= 0 || circulating < 0 || circulating > total) return null;
@@ -144,7 +144,7 @@ function top10(f: TokenFacts, now: Date): RiskReason[] {
   const scope = !exLp
     ? "this count includes exchange and trading-pool wallets"
     : held
-      ? `trading-pool wallets and ${held.count === 1 ? "one wallet" : `${formatCount(held.count)} wallets`} CoinGecko lists as not in circulation are not counted`
+      ? `trading-pool wallets and ${held.count === 1 ? "one wallet" : `${formatCount(held.count)} wallets`} Coingecko lists as not in circulation are not counted`
       : "trading-pool wallets are not counted";
   const limits = exLp ? T.top10Pct.exLp : T.top10Pct.inclusive;
   if (v >= T.top10Pct.critical) {
@@ -155,7 +155,7 @@ function top10(f: TokenFacts, now: Date): RiskReason[] {
   if (v > limits.caution && isEstablished(f, now)) {
     // The API does not say whose these wallets are, so we say exactly that. See THRESHOLDS.established.
     const idle = held ? null : notCirculatingPct(f);
-    const supply = idle !== null && idle >= 1 ? ` CoinGecko counts ${formatSharePct(idle)} of all tokens as not in circulation.` : "";
+    const supply = idle !== null && idle >= 1 ? ` Coingecko counts ${formatSharePct(idle)} of all tokens as not in circulation.` : "";
     return [reason({ id: "top10", level: "caution", points: T.top10Pct.points.established, field, value: v,
       short: "big wallets hold a large share",
       text: `The 10 biggest wallets hold ${pct} of all tokens (${scope}). On big, long-running projects these are often team, treasury or exchange wallets, but the data doesn't tell us whose they are.${supply} If large holders sell, the price can still fall.` })];
@@ -174,7 +174,7 @@ function top10(f: TokenFacts, now: Date): RiskReason[] {
     text: `The 10 biggest wallets hold ${pct} of all tokens (${scope}).` })];
 }
 
-/** `"Team"`, `"Team" and "Vesting Vault"`, `"A", "B", "C" and others`. Labels are CoinGecko's own words. */
+/** `"Team"`, `"Team" and "Vesting Vault"`, `"A", "B", "C" and others`. Labels are Coingecko's own words. */
 function quotedList(labels: string[]): string {
   const shown = labels.slice(0, 3).map((label) => `"${label.length > 40 ? `${label.slice(0, 39)}…` : label}"`);
   if (labels.length > 3) return `${shown.join(", ")} and others`;
@@ -182,7 +182,7 @@ function quotedList(labels: string[]): string {
   return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 
-/** Big wallets that were left out of the top-10 count because CoinGecko names them as non-circulating. */
+/** Big wallets that were left out of the top-10 count because Coingecko names them as non-circulating. */
 function nonCirculating(f: TokenFacts): RiskReason[] {
   const held = f.top10Source === "top_holders_ex_lp" ? f.nonCirculatingHolders : null;
   if (!held || held.count === 0) return [];
@@ -191,8 +191,8 @@ function nonCirculating(f: TokenFacts): RiskReason[] {
   const labelled = held.labels.length > 0 ? `, labelled ${quotedList(held.labels)}` : "";
   const who =
     held.count === 1
-      ? `CoinGecko lists one of the biggest wallets, holding ${pct} of all tokens, as not in circulation${labelled}. We left it out of the biggest-wallets count.`
-      : `CoinGecko lists ${formatCount(held.count)} of the biggest wallets, holding ${pct} of all tokens between them, as not in circulation${labelled}. We left them out of the biggest-wallets count.`;
+      ? `Coingecko lists one of the biggest wallets, holding ${pct} of all tokens, as not in circulation${labelled}. We left it out of the biggest-wallets count.`
+      : `Coingecko lists ${formatCount(held.count)} of the biggest wallets, holding ${pct} of all tokens between them, as not in circulation${labelled}. We left them out of the biggest-wallets count.`;
   if (held.pct > T.nonCirculating.largePct) {
     return [reason({ id: "non_circulating", level: "caution", points: T.nonCirculating.points, field, value: held.pct,
       short: "a large share is not in circulation yet",
@@ -240,8 +240,8 @@ function authority(f: TokenFacts, kind: "mint" | "freeze"): RiskReason[] {
   return [reason({ id, level: "critical", points: T.verdict.red, field, value: "yes",
     short: kind === "mint" ? "creator can create unlimited tokens" : "creator can freeze your tokens",
     text: kind === "mint"
-      ? "The creator can still create unlimited new tokens, and the token isn't listed on CoinGecko. New tokens could make yours worthless."
-      : "The creator can freeze the tokens in your wallet, and the token isn't listed on CoinGecko. You could be blocked from selling." })];
+      ? "The creator can still create unlimited new tokens, and the token isn't listed on Coingecko. New tokens could make yours worthless."
+      : "The creator can freeze the tokens in your wallet, and the token isn't listed on Coingecko. You could be blocked from selling." })];
 }
 
 function age(f: TokenFacts, now: Date): RiskReason[] {
@@ -410,29 +410,29 @@ function listing(f: TokenFacts): RiskReason[] {
   const field = "onchain token: coingecko_coin_id";
   if (f.coingeckoListed === null) {
     return [reason({ id: "listed", level: "unknown", field, value: null, short: "listing status unknown",
-      text: "Unknown: we couldn't check whether this token is listed on CoinGecko." })];
+      text: "Unknown: we couldn't check whether this token is listed on Coingecko." })];
   }
   if (!f.coingeckoListed) {
     return [reason({ id: "listed", level: "caution", points: T.listing.notListedPoints, field, value: null,
-      short: "not listed on CoinGecko",
-      text: "It isn't listed on CoinGecko, so no independent team has reviewed it. Many copycat tokens are unlisted." })];
+      short: "not listed on Coingecko",
+      text: "It isn't listed on Coingecko, so no independent team has reviewed it. Many copycat tokens are unlisted." })];
   }
   const rank = f.marketCapRank === null ? "" : ` (ranked #${formatCount(f.marketCapRank)} by market value)`;
-  return [reason({ id: "listed", level: "good", field, value: f.coingeckoCoinId, short: "listed on CoinGecko",
-    text: `It is listed on CoinGecko${rank}.` })];
+  return [reason({ id: "listed", level: "good", field, value: f.coingeckoCoinId, short: "listed on Coingecko",
+    text: `It is listed on Coingecko${rank}.` })];
 }
 
 function notices(f: TokenFacts): RiskReason[] {
   const out: RiskReason[] = [];
   if (f.publicNotice) {
     out.push(reason({ id: "public_notice", level: "caution", points: T.notices.publicNoticePoints,
-      field: "coins/{id}: public_notice", value: f.publicNotice, short: "CoinGecko has posted a warning notice",
-      text: `CoinGecko has posted a notice about this token: "${f.publicNotice}"` }));
+      field: "coins/{id}: public_notice", value: f.publicNotice, short: "Coingecko has posted a warning notice",
+      text: `Coingecko has posted a notice about this token: "${f.publicNotice}"` }));
   }
   for (const notice of f.additionalNotices) {
     out.push(reason({ id: "additional_notice", level: "info", points: T.notices.additionalNoticePoints,
-      field: "coins/{id}: additional_notices", value: notice, short: "CoinGecko added a note",
-      text: `CoinGecko adds this note: "${notice}"` }));
+      field: "coins/{id}: additional_notices", value: notice, short: "Coingecko added a note",
+      text: `Coingecko adds this note: "${notice}"` }));
   }
   return out;
 }

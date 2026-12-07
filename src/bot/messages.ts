@@ -27,11 +27,11 @@ export interface OutMessage {
 
 /**
  * Attribution, per https://brand.coingecko.com/resources/attribution-guide:
- * "Powered by CoinGecko API" linked to the API page covers both CoinGecko and
+ * "Powered by Coingecko API" linked to the API page covers both Coingecko and
  * on-chain (GeckoTerminal) data. Shown under every message that carries data.
  */
 export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/";
-export const ATTRIBUTION_HTML = `Data: Powered by <a href="${COINGECKO_API_URL}">CoinGecko API</a>`;
+export const ATTRIBUTION_HTML = `Data: Powered by <a href="${COINGECKO_API_URL}">Coingecko API</a>`;
 export const RATING_NOTE = "Risk rating is Gecko Guard's own analysis, not financial advice.";
 export const DATA_FOOTER = `${ATTRIBUTION_HTML}\n${RATING_NOTE}`;
 
@@ -100,7 +100,7 @@ const TRADE_EXAMPLES = ["<code>buy $5 of BONK</code>", "<code>buy $5 of WIF</cod
 
 export function helpMessage(options: HelpOptions = {}): OutMessage {
   const questions = options.questions
-    ? `<b>Ask anything about crypto</b>\nAsk in your own words and I'll look up live CoinGecko data to answer:\n• ${QUESTION_EXAMPLES}\n\n`
+    ? `<b>Ask anything about crypto</b>\nAsk in your own words and I'll look up live Coingecko data to answer:\n• ${QUESTION_EXAMPLES}\n\n`
     : "";
   const walletCommands = options.wallet ? "/wallet  connect or view your wallet\n/portfolio  what your wallet holds\n/buy, /sell  prepare a trade\n" : "";
   const walletSection = !options.wallet
@@ -124,7 +124,7 @@ export function helpMessage(options: HelpOptions = {}): OutMessage {
       "<b>What I check</b>\n" +
       "How much money is available to trade it, how many people hold it, whether a few wallets own most of it, " +
       "how long it has been trading, whether its creator can create more or freeze yours, recent buying and " +
-      "selling, and whether CoinGecko lists it.\n\n" +
+      "selling, and whether Coingecko lists it.\n\n" +
       walletSection +
       `<b>Commands</b>\n/check &lt;token&gt;  check a token\n${walletCommands}/link &lt;code&gt;  connect your Alexa\n/unlink  disconnect Alexa\n/help  this message\n\n` +
       "<b>Alexa</b>\n" +
@@ -143,7 +143,7 @@ export function askForTokenMessage(): OutMessage {
 /** What the bot needs from an agent answer. Structural, so this file does not depend on the agent. */
 export interface AgentReply {
   text: string;
-  /** Tools that returned data for this answer. Any of them means CoinGecko data is in the text. */
+  /** Tools that returned data for this answer. Any of them means Coingecko data is in the text. */
   toolsUsed: readonly string[];
   /** Tokens the risk engine assessed for this answer. */
   checked: ReadonlyArray<{ assessed: { facts: Pick<TokenFacts, "mint" | "name" | "symbol"> } }>;
@@ -162,7 +162,7 @@ function agentTextToHtml(text: string): string {
 }
 
 /**
- * An agent answer as a Telegram message: the text, the CoinGecko attribution
+ * An agent answer as a Telegram message: the text, the Coingecko attribution
  * when tools supplied data (plus the rating note when a verdict is involved),
  * and a button to the full verdict card for each token that was checked.
  */
@@ -224,7 +224,7 @@ export function unknownIntentMessage(): OutMessage {
 export function notFoundMessage(query: string, otherChainCount: number): OutMessage {
   const elsewhere =
     otherChainCount > 0
-      ? `\n\nCoinGecko lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with that ticker on other blockchains, but I only cover Solana.`
+      ? `\n\nCoingecko lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with that ticker on other blockchains, but I only cover Solana.`
       : "";
   return {
     text:
@@ -287,16 +287,16 @@ function top10Line(facts: TokenFacts): string {
     facts.top10Source !== "top_holders_ex_lp"
       ? " (incl. exchange and pool wallets)"
       : facts.nonCirculatingHolders
-        ? " (trading pools and wallets CoinGecko lists as not in circulation excluded)"
+        ? " (trading pools and wallets Coingecko lists as not in circulation excluded)"
         : " (trading pools excluded)";
   return `🐳 Top 10 wallets hold: ${formatSharePct(facts.top10HolderPct)}${scope}`;
 }
 
 function listingLine(facts: TokenFacts): string {
-  if (facts.coingeckoListed === null) return "🦎 Listed on CoinGecko: unknown";
-  if (!facts.coingeckoListed) return "🦎 Listed on CoinGecko: No";
+  if (facts.coingeckoListed === null) return "🦎 Listed on Coingecko: unknown";
+  if (!facts.coingeckoListed) return "🦎 Listed on Coingecko: No";
   const rank = facts.marketCapRank === null ? "" : ` (rank #${formatCount(facts.marketCapRank)})`;
-  return `🦎 Listed on CoinGecko: Yes ✅${rank}`;
+  return `🦎 Listed on Coingecko: Yes ✅${rank}`;
 }
 
 export interface CardContext {
@@ -340,7 +340,7 @@ export function verdictCard(check: TokenCheck, context: CardContext): OutMessage
     const n = context.otherChainCount;
     lines.push(
       "",
-      `ℹ️ CoinGecko also lists ${formatCount(n)} ${n === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
+      `ℹ️ Coingecko also lists ${formatCount(n)} ${n === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
     );
   }
   for (const note of [...context.notes, ...facts.dataGaps]) lines.push("", `ℹ️ ${esc(note)}`);
@@ -371,7 +371,7 @@ function candidateFlags(candidate: Candidate): string[] {
 
 function candidateBlock(index: number, candidate: Candidate): string {
   const { facts } = candidate;
-  const listed = facts.coingeckoListed ? "✅ listed on CoinGecko" : "not listed on CoinGecko";
+  const listed = facts.coingeckoListed ? "✅ listed on Coingecko" : "not listed on Coingecko";
   const stats = [`💧 ${formatUsd(facts.liquidityUsd)} to trade`];
   if (facts.holderCount !== null) stats.push(`👥 ${formatCount(facts.holderCount)} holders`);
   const lines = [`<b>${index}. ${esc(tokenLabel(facts))}</b> · ${listed}`, stats.join(" · ")];
@@ -402,7 +402,7 @@ export function alternativesMessage(query: string, candidates: Candidate[], othe
   if (otherChainCount > 0) {
     lines.push(
       "",
-      `ℹ️ CoinGecko also lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
+      `ℹ️ Coingecko also lists ${formatCount(otherChainCount)} ${otherChainCount === 1 ? "coin" : "coins"} with this ticker on other blockchains. I only cover Solana.`,
     );
   }
   lines.push("", "Tap one for a full check.", "", "The order is Gecko Guard's own ranking.", DATA_FOOTER);
@@ -436,7 +436,7 @@ export function detailsMessages(check: Pick<TokenCheck, "facts" | "report">): st
   const blocks: string[] = [
     `${v.emoji} <b>${esc(tokenLabel(facts))}</b> · full check\n` +
       `Gecko Guard risk score: ${report.score} out of 100 (higher means riskier).\n` +
-      "<i>The text in [brackets] is the CoinGecko API field each line is based on.</i>",
+      "<i>The text in [brackets] is the Coingecko API field each line is based on.</i>",
   ];
   for (const group of GROUPS) {
     const items = report.reasons.filter((r) => group.levels.includes(r.level));
@@ -444,7 +444,7 @@ export function detailsMessages(check: Pick<TokenCheck, "facts" | "report">): st
     blocks.push(`<b>${group.title}</b>\n${items.map(reasonLine).join("\n")}`);
   }
   if (facts.description) {
-    blocks.push(`<b>About this token (from CoinGecko)</b>\n${esc(truncate(facts.description, 500))}`);
+    blocks.push(`<b>About this token (from Coingecko)</b>\n${esc(truncate(facts.description, 500))}`);
   }
   if (facts.dataGaps.length > 0) {
     blocks.push(`<b>Data I couldn't load</b>\n${facts.dataGaps.map((g) => `• ${esc(g)}`).join("\n")}`);
@@ -604,7 +604,7 @@ export function errorMessage(err: unknown): string {
     switch (err.kind) {
       case "auth":
       case "plan":
-        return "I can't reach my data source right now because of a setup problem on my side (CoinGecko API key). Nothing is wrong with your request.";
+        return "I can't reach my data source right now because of a setup problem on my side (Coingecko API key). Nothing is wrong with your request.";
       case "rate_limit":
         return "I'm getting a lot of requests right now. Please try again in a minute.";
       case "timeout":

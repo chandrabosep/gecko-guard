@@ -3,7 +3,7 @@
 /** Wrapped SOL. Jupiter takes this mint for native SOL and wraps or unwraps as needed. */
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-/** How CoinGecko's wallet endpoint labels native SOL (the System Program address). */
+/** How Coingecko's wallet endpoint labels native SOL (the System Program address). */
 export const NATIVE_SOL_ADDRESS = "11111111111111111111111111111111";
 
 export const SOL_DECIMALS = 9;
@@ -16,7 +16,7 @@ export const TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuE
 /** Public, rate-limited endpoint. Fine for a demo; set SOLANA_RPC_URL (e.g. a free Helius key) for anything more. */
 export const DEFAULT_RPC_URL = "https://api.mainnet-beta.solana.com";
 
-/** CoinGecko coin ids of the two assets a trade is paid in or paid out to. */
+/** Coingecko coin ids of the two assets a trade is paid in or paid out to. */
 export const COINGECKO_ID = { SOL: "solana", USDC: "usd-coin" } as const;
 
 export type BaseAsset = "SOL" | "USDC";

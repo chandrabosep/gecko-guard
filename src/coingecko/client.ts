@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 
 /**
- * Typed CoinGecko REST client.
+ * Typed Coingecko REST client.
  *
  * Host and auth header are picked from the plan, because key type and host
  * must match (a Pro key on the Demo host is error 10010, the reverse 10011):
@@ -229,7 +229,7 @@ export class CoinGeckoClient {
     );
   }
 
-  /** GET /coins/{id} — CoinGecko-reviewed details for a listed coin. null if not found. */
+  /** GET /coins/{id} — Coingecko-reviewed details for a listed coin. null if not found. */
   getCoin(id: string): Promise<RawCoin | null> {
     return this.nullOnNotFound(
       this.request<RawCoin>(
@@ -261,7 +261,7 @@ export class CoinGeckoClient {
 
   /**
    * GET /coins/{id}/supply_breakdown — Analyst plan and up. The wallets
-   * CoinGecko counts as non-circulating (team, treasury, vesting...), with its
+   * Coingecko counts as non-circulating (team, treasury, vesting...), with its
    * labels. Coins without a breakdown answer 200 with an empty list.
    * Returns null without calling the API on the Demo plan, and null if the
    * API says the endpoint is not on our plan or the coin is unknown.
@@ -334,7 +334,7 @@ export class CoinGeckoClient {
   }
 
   /**
-   * GET /coins/markets?category=… — CoinGecko-listed coins in a category, largest
+   * GET /coins/markets?category=… — Coingecko-listed coins in a category, largest
    * market cap first, with 24h and 7d price change. One page of up to 250;
    * `page` 2 is the next 250.
    */
@@ -354,7 +354,7 @@ export class CoinGeckoClient {
   }
 
   /**
-   * GET /simple/price — CoinGecko's price of listed coins in ordinary currencies
+   * GET /simple/price — Coingecko's price of listed coins in ordinary currencies
    * (`solana` in `usd` and `eur`, say). This is the rate a "$5 of BONK"
    * order is converted at.
    */
@@ -446,7 +446,7 @@ export class CoinGeckoClient {
           continue;
         }
         throw new CoinGeckoError(
-          timedOut ? `CoinGecko request timed out after ${timeoutMs} ms` : "Could not reach CoinGecko",
+          timedOut ? `Coingecko request timed out after ${timeoutMs} ms` : "Could not reach Coingecko",
           timedOut ? "timeout" : "network",
         );
       }
@@ -455,7 +455,7 @@ export class CoinGeckoClient {
         try {
           return (await response.json()) as T;
         } catch {
-          throw new CoinGeckoError("CoinGecko returned a response that is not JSON", "invalid_response", response.status);
+          throw new CoinGeckoError("Coingecko returned a response that is not JSON", "invalid_response", response.status);
         }
       }
 
@@ -466,7 +466,7 @@ export class CoinGeckoClient {
           await this.wait(pathAndQuery, attempt, this.backoffFor(attempt, response.headers.get("retry-after")), "429");
           continue;
         }
-        throw new CoinGeckoError("CoinGecko rate limit reached", "rate_limit", 429, body.code);
+        throw new CoinGeckoError("Coingecko rate limit reached", "rate_limit", 429, body.code);
       }
 
       if (response.status >= 500) {
@@ -474,7 +474,7 @@ export class CoinGeckoClient {
           await this.wait(pathAndQuery, attempt, this.backoffBaseMs, `http ${response.status}`);
           continue;
         }
-        throw new CoinGeckoError(`CoinGecko server error (${response.status})`, "server", response.status, body.code);
+        throw new CoinGeckoError(`Coingecko server error (${response.status})`, "server", response.status, body.code);
       }
 
       throw toClientError(response.status, body);
@@ -502,7 +502,7 @@ interface ErrorBody {
   message?: string;
 }
 
-/** CoinGecko error bodies come in a few shapes; pull out a code and message if present. */
+/** Coingecko error bodies come in a few shapes; pull out a code and message if present. */
 async function readErrorBody(response: Response): Promise<ErrorBody> {
   let parsed: unknown;
   try {
@@ -537,21 +537,21 @@ function toClientError(status: number, body: ErrorBody): CoinGeckoError {
   const detail = body.message ? `: ${body.message}` : "";
   // 10005 = endpoint not on your plan. 10010/10011 = key type does not match the host.
   if (body.code === 10005) {
-    return new CoinGeckoError(`This CoinGecko endpoint is not on your API plan${detail}`, "plan", status, body.code);
+    return new CoinGeckoError(`This Coingecko endpoint is not on your API plan${detail}`, "plan", status, body.code);
   }
   if (body.code === 10010 || body.code === 10011) {
     return new CoinGeckoError(
-      "CoinGecko key type and host do not match. Check COINGECKO_PLAN (demo or pro) against your key.",
+      "Coingecko key type and host do not match. Check COINGECKO_PLAN (demo or pro) against your key.",
       "auth",
       status,
       body.code,
     );
   }
   if (status === 401 || status === 403) {
-    return new CoinGeckoError(`CoinGecko rejected the API key${detail}`, "auth", status, body.code);
+    return new CoinGeckoError(`Coingecko rejected the API key${detail}`, "auth", status, body.code);
   }
   if (status === 404) {
-    return new CoinGeckoError(`Not found on CoinGecko${detail}`, "not_found", status, body.code);
+    return new CoinGeckoError(`Not found on Coingecko${detail}`, "not_found", status, body.code);
   }
-  return new CoinGeckoError(`CoinGecko request failed (${status})${detail}`, "bad_request", status, body.code);
+  return new CoinGeckoError(`Coingecko request failed (${status})${detail}`, "bad_request", status, body.code);
 }

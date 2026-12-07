@@ -4,11 +4,13 @@ A Telegram bot and an Alexa skill that tell someone new to crypto, in plain Engl
 
 Ask about a token by name, ticker or contract address (or out loud: "Alexa, ask Gecko Guard is BONK safe"). You get a 🟢 / 🟡 / 🔴 verdict, a short explanation, and the numbers behind it. Lots of tokens share a name, so for a ticker like `PEPE` the bot picks the most established one, shows its contract address, and lists the look-alikes.
 
-You can also just ask, in your own words: "compare BONK and WIF", "what's trending on Solana today?", "how has JUP done this week?", "what is a rug pull?". Claude decides which CoinGecko API data to fetch and answers in plain English; the verdict still comes only from the rule engine. See [Ask anything (crypto)](#ask-anything-crypto).
+You can also just ask, in your own words: "compare BONK and WIF", "what's trending on Solana today?", "how has JUP done this week?", "what is a rug pull?". Claude decides which Coingecko API data to fetch and answers in plain English; the verdict still comes only from the rule engine. See [Ask anything (crypto)](#ask-anything-crypto).
 
 Connect a wallet and you can also ask "what's in my wallet", "buy $5 of BONK" or "sell half my WIF". The bot checks the token, shows a live Jupiter quote with every cost, and gives you an approve button. The trade only happens if you approve it in Phantom or Solflare. Gecko Guard never holds a key. See [Wallet, portfolio and trading](#wallet-portfolio-and-trading).
 
-Built for *Long Tail: a CoinGecko API Hackathon on Solana* (Consumer track).
+Built for *Long Tail: a Coingecko API Hackathon on Solana* (Consumer track).
+
+The same server shows a one-page website at `/` (what it is, what to say, how it stays safe, which Coingecko API data it uses) and a privacy page at `/privacy`.
 
 > **Status.** Token checks, ticker disambiguation, free-form questions, wallet connection, portfolio, and buying and selling through Jupiter with approval in the user's wallet are in this code, in Telegram and by voice through an Alexa skill. Trades run on Solana mainnet with real money and are capped at $50 each by default. The wallet step (opening the approval page inside Phantom or Solflare and signing there) is covered by automated tests and a headless-browser run with a stand-in wallet, but **has not been run on a real phone yet**: [docs/trading.md](docs/trading.md#what-has-been-tested-and-what-has-not) says exactly what is and is not tested. A Squads multisig option is not built.
 
@@ -18,7 +20,7 @@ You need three things (the third is optional):
 
 | Variable | Where to get it | Required |
 |---|---|---|
-| `COINGECKO_API_KEY` + `COINGECKO_PLAN` | [CoinGecko API](https://www.coingecko.com/en/api/pricing). Use `demo` for a free Demo key, `pro` for a paid or hackathon Analyst key | yes |
+| `COINGECKO_API_KEY` + `COINGECKO_PLAN` | [Coingecko API](https://www.coingecko.com/en/api/pricing). Use `demo` for a free Demo key, `pro` for a paid or hackathon Analyst key | yes |
 | `TELEGRAM_BOT_TOKEN` | Message [@BotFather](https://t.me/BotFather) on Telegram, send `/newbot` | yes |
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/) | no |
 
@@ -66,14 +68,14 @@ The same process also listens on `PORT` (default 3000) for the Alexa skill and f
 ```bash
 pnpm test        # unit + replay tests, no network or keys needed
 pnpm typecheck
-pnpm trade:dry-check   # live: CoinGecko rate + a real Jupiter quote for "buy $5 of BONK". Signs and sends nothing
+pnpm trade:dry-check   # live: Coingecko rate + a real Jupiter quote for "buy $5 of BONK". Signs and sends nothing
 ```
 
 ## Ask anything (crypto)
 
-Free text that is not a plain token check goes to an agent: Claude with a small set of tools over the CoinGecko API (`src/agent/`). It needs `ANTHROPIC_API_KEY`; without one both front-ends keep to token checks.
+Free text that is not a plain token check goes to an agent: Claude with a small set of tools over the Coingecko API (`src/agent/`). It needs `ANTHROPIC_API_KEY`; without one both front-ends keep to token checks.
 
-| Ask | What the agent calls | CoinGecko API behind it |
+| Ask | What the agent calls | Coingecko API behind it |
 |---|---|---|
 | "should I buy GRASS?", "why is BONK rated yellow?" | `check_token` | the full check below: resolver, token info, pools, `coins/{id}`, top holders, supply breakdown |
 | "compare BONK and WIF", "which is safer, JUP or RAY?" | `compare_tokens` (2 to 4 tokens) | the same check, once per token |
@@ -96,7 +98,7 @@ The model chooses the tools. The code decides what it may say:
 - **Limits.** At most 6 tool calls per message, 45 seconds overall, and 20 agent answers per chat per hour (token checks are not limited). Tool results are compact JSON, cached for a minute on top of the client's own cache. The two wallet tools are never cached, only work in a private Telegram chat, and only ever act on the chat that asked.
 - **Memory.** The last 6 turns per chat are kept in memory for 30 minutes so that "and how has it done this week?" works. Nothing is written to disk.
 
-In Telegram, `BONK`, `is WIF safe?` and `/check PEPE` still answer with the verdict card, which is faster and has the buttons. An agent answer that used CoinGecko data carries the attribution line, and a **Full report** button for each token it checked.
+In Telegram, `BONK`, `is WIF safe?` and `/check PEPE` still answer with the verdict card, which is faster and has the buttons. An agent answer that used Coingecko data carries the attribution line, and a **Full report** button for each token it checked.
 
 Models are set in `.env`: `AGENT_MODEL` (default `claude-opus-5-5`) for Telegram and `AGENT_VOICE_MODEL` (default `claude-haiku-5-5`) for Alexa. The system prompt and tool definitions are a fixed prefix marked for prompt caching. On models that support it, requests opt in to Anthropic's server-side refusal fallback.
 
@@ -112,7 +114,7 @@ Models are set in `.env`: `AGENT_MODEL` (default `claude-opus-5-5`) for Telegram
 | `buy $5 of BONK`, `buy $10 of WIF`, `/buy 0.05 SOL of JUP` | A trade card (below). Pays with SOL, or `with USDC` |
 | `sell half my WIF`, `sell all my PEPE`, `/sell $5 of BONK` | A trade card. Pays out SOL, or `for USDC` |
 
-A trade card shows what you pay, the estimated amount you receive, the least you can receive, the price impact, the fees, the risk verdict, the token's contract address, and the conversion rate that was used ("$500 at 1 SOL = $5,246.32 (CoinGecko rate)"). Under it: **Approve in Phantom**, **Approve in Solflare**, **Cancel**.
+A trade card shows what you pay, the estimated amount you receive, the least you can receive, the price impact, the fees, the risk verdict, the token's contract address, and the conversion rate that was used ("$500 at 1 SOL = $5,246.32 (Coingecko rate)"). Under it: **Approve in Phantom**, **Approve in Solflare**, **Cancel**.
 
 What happens when you tap approve:
 
@@ -124,11 +126,11 @@ What happens when you tap approve:
 
 Safety rules, all enforced in code:
 
-- **A limit per trade** (`MAX_TRADE_USD`, default $50), checked with CoinGecko's prices and again with Jupiter's.
+- **A limit per trade** (`MAX_TRADE_USD`, default $50), checked with Coingecko's prices and again with Jupiter's.
 - **A price-impact limit** (`MAX_PRICE_IMPACT_PCT`, default 3%) and a **slippage limit** (`MAX_SLIPPAGE_BPS`, default 3%). A quote with no impact figure is refused.
 - **The risk engine runs before every buy.** A 🔴 token gets a strong warning and no approve button until you tap **I understand the risk**. If the token cannot be checked, no buy is prepared.
 - **Approval links** are 256 random bits, work once, last 10 minutes, and are tied to the chat and the wallet. Only that wallet is given the transaction, and only a transaction signed by that wallet is sent.
-- **Every number is Jupiter's or CoinGecko's.** A refusal says why and that nothing was prepared.
+- **Every number is Jupiter's or Coingecko's.** A refusal says why and that nothing was prepared.
 - **Voice and the agent can only ask for a card.** Approving is done in the wallet app, by its owner.
 
 | Variable | Purpose | Default |
@@ -161,15 +163,15 @@ Alexa only hands your words to the skill while its session is open: after "Alexa
 
 How the voice path is kept honest and fast:
 
-- **No model writes a token verdict.** For "is BONK safe" the sentence is assembled from the risk engine's own phrases, with numbers from CoinGecko API data rounded and written as words ("130 thousand dollars"). No emoji, symbols or contract addresses are spoken.
+- **No model writes a token verdict.** For "is BONK safe" the sentence is assembled from the risk engine's own phrases, with numbers from Coingecko API data rounded and written as words ("130 thousand dollars"). No emoji, symbols or contract addresses are spoken.
 - **Free-form questions go to the agent, on a fast model.** Alexa only passes a skill the words that follow a phrase it recognises, so the model has catch-all intents behind the words questions start with ("what…", "how…", "why…", "is…", "should…", "compare…", "tell me…"). The skill puts that word back and hands the sentence to the agent, whose answer goes through the same number guard and is then stripped to plain speakable words. A sentence that belongs to a fixed intent (send the report, link, the code, a buy or sell order) is handed back to it, and "is BONK safe" keeps the deterministic verdict.
 - **7 second limit.** Alexa drops a reply after about 8 seconds. After 2 seconds without an answer Alexa says it is on it (a progressive response). If a token lookup is still running at 7 seconds the skill says so, and the full report is finished and sent to Telegram afterwards. A question that runs out of time keeps being worked on: Alexa says "say yes to hear the answer", and a linked user also gets it in writing in Telegram. If the token had already been checked by then, Alexa speaks the engine's verdict.
 - **Requests are verified.** `POST /alexa` checks Alexa's signature and timestamp on every request (Amazon's rules for self-hosted skills) and, with `ALEXA_SKILL_ID` set, refuses requests for any other skill. `ALEXA_VERIFY_SIGNATURE=false` exists for local `curl` tests only and is refused when `NODE_ENV=production`.
 - **Linking** is a pairing code spoken by Alexa and typed into Telegram. The link is kept in `DATA_DIR/links.json` (git-ignored; a Docker volume in `docker-compose.yml`).
-- **The token names Alexa listens for come from the CoinGecko API, not from a typed list.** `pnpm alexa:sync-tokens` regenerates the model's `TOKEN` slot values from the 250 largest Solana-ecosystem coins and the tokens in the trending pools: each value's id is the CoinGecko coin id (or the mint address), and the ways of saying its name and ticker are derived by rule ("jito", "j. t. o.", "pump dot fun", "ai sixteen z."). Re-run it weekly and rebuild the skill. In between, the first response of every session hands Alexa today's trending tokens as dynamic entities (`Dialog.UpdateDynamicEntities`), so a token that started trending this morning is recognised without a rebuild and is checked by its mint address. These are recognition hints only; every lookup is live. Details in [docs/alexa-setup.md](docs/alexa-setup.md#token-names).
+- **The token names Alexa listens for come from the Coingecko API, not from a typed list.** `pnpm alexa:sync-tokens` regenerates the model's `TOKEN` slot values from the 250 largest Solana-ecosystem coins and the tokens in the trending pools: each value's id is the Coingecko coin id (or the mint address), and the ways of saying its name and ticker are derived by rule ("jito", "j. t. o.", "pump dot fun", "ai sixteen z."). Re-run it weekly and rebuild the skill. In between, the first response of every session hands Alexa today's trending tokens as dynamic entities (`Dialog.UpdateDynamicEntities`), so a token that started trending this morning is recognised without a rebuild and is checked by its mint address. These are recognition hints only; every lookup is live. Details in [docs/alexa-setup.md](docs/alexa-setup.md#token-names).
 
-- **The tokens named in the skill's own hints come from the API too, and the hints take turns.** "For example: is … safe?" names one of the largest coins in CoinGecko's Solana meme category whose name is one plain word (`GET /coins/markets?category=solana-meme-coins`, refreshed every six hours). No token name is written in the skill's code. Each hint in a session gives a different example of a different kind, so the same sentence is not heard twice.
-- **On a screen, a card.** An Echo Show gets an APL card with each answer: an opening screen, the verdict with the token's picture and its key numbers, the trending list, the wallet. Token pictures are CoinGecko's own image URLs. See [On a screen](docs/alexa-setup.md#on-a-screen).
+- **The tokens named in the skill's own hints come from the API too, and the hints take turns.** "For example: is … safe?" names one of the largest coins in Coingecko's Solana meme category whose name is one plain word (`GET /coins/markets?category=solana-meme-coins`, refreshed every six hours). No token name is written in the skill's code. Each hint in a session gives a different example of a different kind, so the same sentence is not heard twice.
+- **On a screen, a card.** An Echo Show gets an APL card with each answer: an opening screen, the verdict with the token's picture and its key numbers, the trending list, the wallet. Token pictures are Coingecko's own image URLs. See [On a screen](docs/alexa-setup.md#on-a-screen).
 
 Setup is written out click by click in **[docs/alexa-setup.md](docs/alexa-setup.md)**: run the app, expose it with `cloudflared tunnel --url http://localhost:3000`, create a Custom skill, paste [`alexa/skill-package/interactionModels/custom/en-US.json`](alexa/skill-package/interactionModels/custom/en-US.json) into the JSON Editor, and point the endpoint at `https://<your-address>/alexa`. The same guide covers beta-test invites for people on other Amazon accounts and hosting on Fly.io ([`fly.toml`](fly.toml)).
 
@@ -184,13 +186,13 @@ A skill in development only works for the Amazon account that owns it, so the Te
 | `ALEXA_DYNAMIC_ENTITIES` | Send today's trending tokens to Alexa at the start of each session | `true` |
 | `DATA_DIR` | Folder for the Alexa-to-Telegram links and the connected wallet addresses | `./data` |
 
-## How CoinGecko API is used
+## How Coingecko API is used
 
-All token data in the bot and the skill comes from the CoinGecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown". That includes the token names the Alexa skill listens for: they are generated from the API (last two rows of the table), not typed in.
+All token data in the bot and the skill comes from the Coingecko API. Nothing is hard-coded and nothing is estimated: if a value is missing the bot says "unknown". That includes the token names the Alexa skill listens for: they are generated from the API (last two rows of the table), not typed in.
 
 | Step | Endpoint | What the bot takes from it |
 |---|---|---|
-| Find CoinGecko-listed coins for a ticker | `GET /coins/list?include_platform=true` (cached for a day) | which listed coins have a Solana mint and match the ticker or name; how many share the ticker on other chains |
+| Find Coingecko-listed coins for a ticker | `GET /coins/list?include_platform=true` (cached for a day) | which listed coins have a Solana mint and match the ticker or name; how many share the ticker on other chains |
 | Find unlisted tokens with the same name | `GET /onchain/search/pools?network=solana` | every Solana token trading under that symbol or name |
 | Rank the candidates | `GET /onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | `coingecko_coin_id`, token-side `total_reserve_in_usd`, 24h volume, top pool's trades and creation date |
 | Safety details | `GET /onchain/networks/solana/tokens/{mint}/info` | `mint_authority`, `freeze_authority`, holder count, top-10 share, developer holding, GT Score |
@@ -198,7 +200,7 @@ All token data in the bot and the skill comes from the CoinGecko API. Nothing is
 | Age and trading activity | `GET /onchain/networks/solana/tokens/{mint}/pools` | oldest `pool_created_at`, 24h buys and sells across pools, and per pool the 24h volume and `unique_traders` (how many wallets did the trading) |
 | Listed coins only | `GET /coins/{id}` | `public_notice`, `additional_notices`, market-cap rank, 24h change, reviewed description, circulating and total supply |
 | Analyst plan only | `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top-10 share with liquidity-pool wallets removed (skipped on the Demo plan) |
-| Analyst plan, listed coins only | `GET /coins/{id}/supply_breakdown` | wallets CoinGecko itself lists as non-circulating (team, treasury, vesting), with its labels. Matched by address against the top holders |
+| Analyst plan, listed coins only | `GET /coins/{id}/supply_breakdown` | wallets Coingecko itself lists as non-circulating (team, treasury, vesting), with its labels. Matched by address against the top holders |
 | Ask anything: what is trending | `GET /onchain/networks/solana/trending_pools` | the tokens in the trending pools: price, 24h change, 24h volume, trades, pool size and age |
 | Ask anything: price history | `GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe}` (Analyst plan), else `GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | daily or hourly candles, reduced to start and end price, change, high, low, volume, best and worst day |
 | Alexa: the tokens named in hints | `GET /coins/markets?category=solana-meme-coins` | the names of the largest coins that are one plain, sayable word ("for example: is … safe?") |
@@ -211,21 +213,21 @@ All token data in the bot and the skill comes from the CoinGecko API. Nothing is
 
 How the data becomes an answer:
 
-- **Disambiguation** (`src/resolve/`): candidates are ranked by CoinGecko listing, token-side liquidity, holders, volume and trade counts. A pool's own `reserve_in_usd` is deliberately not used for ranking: real data contains fake "PEPE" tokens whose pool shows millions of dollars while the token's side is under $100.
+- **Disambiguation** (`src/resolve/`): candidates are ranked by Coingecko listing, token-side liquidity, holders, volume and trade counts. A pool's own `reserve_in_usd` is deliberately not used for ranking: real data contains fake "PEPE" tokens whose pool shows millions of dollars while the token's side is under $100.
 - **Verdict** (`src/risk/`): a deterministic rule engine turns the fields above into green, yellow or red. Every reason carries the API field it came from; tap **Explain more** in the bot to see them. Thresholds are in `src/risk/thresholds.ts`, with notes on which numbers come from the Builder Kit and which are our own.
 - **Fake-looking volume**: two checks. 24h volume above 20 times the money in the token's pools is a caution and above 50 times a warning (the Builder Kit's trading recipe marks high volume-to-liquidity as possible wash trading; our limits are wider because real tokens such as cbBTC reach 14 times). Volume of $10K or more that came from 10 wallets or fewer ($5K or more per wallet) is flagged as staged. Together they can make a token yellow, never red on their own.
-- **Big holders, said honestly**: when CoinGecko's supply breakdown names a big wallet as non-circulating (for example "Orca Community Treasury Wallet"), that wallet is left out of the top-10 share and shown separately. When nothing in the data says whose the big wallets are, as for JUP, the bot says exactly that. For a token in CoinGecko's top 500 with a year of trading, healthy liquidity and thousands of holders it stays a visible caution but does not turn the verdict yellow by itself.
+- **Big holders, said honestly**: when Coingecko's supply breakdown names a big wallet as non-circulating (for example "Orca Community Treasury Wallet"), that wallet is left out of the top-10 share and shown separately. When nothing in the data says whose the big wallets are, as for JUP, the bot says exactly that. For a token in Coingecko's top 500 with a year of trading, healthy liquidity and thousands of holders it stays a visible caution but does not turn the verdict yellow by itself.
 - **Explanation** (`src/llm/`): Claude only rewrites the engine's sentences into friendlier language. Its text is discarded if it contains a number that was not in the facts.
-- **Ask anything** (`src/agent/`): Claude picks which of the endpoints above to call through six tools and writes the answer. Every number it states has to be in the CoinGecko data fetched for that answer, and a verdict only ever comes from the rule engine. Details in [Ask anything (crypto)](#ask-anything-crypto).
+- **Ask anything** (`src/agent/`): Claude picks which of the endpoints above to call through six tools and writes the answer. Every number it states has to be in the Coingecko data fetched for that answer, and a verdict only ever comes from the rule engine. Details in [Ask anything (crypto)](#ask-anything-crypto).
 - **Voice** (`src/alexa/voice.ts`): the same verdict and facts, spoken. Built from a fixed template with no model involved.
 - **Token names for speech recognition** (`src/alexa/tokenHints.ts`, `src/alexa/trending.ts`): API names and tickers are turned into sayable words by rule. They only help Alexa hear a name; which token that name means is still decided by the lookup above.
-- **Trades** (`src/trade/`): the same resolver picks the token and the same rule engine rates it before every buy. CoinGecko's prices do the money conversion and set the value that is checked against the trade limit. Jupiter supplies the swap quote; its numbers are shown next to CoinGecko's, never mixed with them.
+- **Trades** (`src/trade/`): the same resolver picks the token and the same rule engine rates it before every buy. Coingecko's prices do the money conversion and set the value that is checked against the trade limit. Jupiter supplies the swap quote; its numbers are shown next to Coingecko's, never mixed with them.
 
 The demo/pro switch (`COINGECKO_PLAN`) selects the host and the key header. The client adds timeouts, a small TTL cache and backoff on HTTP 429.
 
-**The risk rating is Gecko Guard's own analysis. It is not a CoinGecko rating and not financial advice.**
+**The risk rating is Gecko Guard's own analysis. It is not a Coingecko rating and not financial advice.**
 
-Data: Powered by [CoinGecko API](https://www.coingecko.com/en/api/)
+Data: Powered by [Coingecko API](https://www.coingecko.com/en/api/)
 
 ## How Solana is used
 
@@ -233,7 +235,7 @@ Everything the app does is on Solana mainnet.
 
 **Reading.** Every lookup is on the `solana` network and a token is identified by its mint address. The checks are the ones that matter for SPL tokens: mint authority, freeze authority, holder concentration, pool liquidity and age.
 
-**Wallets.** A wallet is connected by signing a message with it (`signMessage`, Ed25519). The server verifies the signature with Node's built-in crypto and stores the public address. No transaction, no fee, no key on the server. Balances come from CoinGecko's wallet endpoint, or from a Solana RPC node with `getBalance` and `getTokenAccountsByOwner` for both the Token and the Token-2022 program. Sale amounts ("half", "all") are integer arithmetic on the raw balance read from the RPC node.
+**Wallets.** A wallet is connected by signing a message with it (`signMessage`, Ed25519). The server verifies the signature with Node's built-in crypto and stores the public address. No transaction, no fee, no key on the server. Balances come from Coingecko's wallet endpoint, or from a Solana RPC node with `getBalance` and `getTokenAccountsByOwner` for both the Token and the Token-2022 program. Sale amounts ("half", "all") are integer arithmetic on the raw balance read from the RPC node.
 
 **Swaps.** Jupiter Swap API V2 (`https://api.jup.ag/swap/v2`):
 
@@ -255,7 +257,7 @@ src/
   risk/        deterministic risk engine and its thresholds
   resolve/     input classification, candidate ranking, resolver
   llm/         Claude intent parsing + explanation, with regex and template fallbacks
-  agent/       "ask anything": the tool-use loop, the CoinGecko tools, the two wallet tools, the answer guard, chat memory and rate limit
+  agent/       "ask anything": the tool-use loop, the Coingecko tools, the two wallet tools, the answer guard, chat memory and rate limit
   bot/         grammY bot: handlers, routing between card and agent, message texts, callback data, pushes to a linked chat,
                and the trade desk that turns wallets, portfolios and trades into Telegram cards
   alexa/       Alexa skill: intent handlers, catch-all questions, spoken wording, slot reading, the voice deadline,
@@ -267,18 +269,20 @@ src/
   trade/       amount arithmetic, the trade service (prepare, fresh order, submit with fallback), the words for cards and refusals
   web/         routes, security headers and JSON API of the wallet pages
   server.ts    Express app: POST /alexa (signature-verified), GET /healthz, the card pictures under /assets/alexa, the Telegram banners under /assets/telegram,
-               and the wallet pages under /w
+               the website at / and /privacy, and the wallet pages under /w
   service.ts   front-end independent core used by both Telegram and Alexa
   index.ts     entrypoint: one process runs the bot and the HTTP server
 web/           the connect and sign pages a wallet app opens: HTML, CSS, plain scripts, and the vendored @solana/web3.js bundle;
-               web/alexa holds the two pictures on Alexa's opening screen
+               web/alexa holds the two pictures on Alexa's opening screen;
+               web/site is the website (index.html, privacy.html, tokens.css for its colours and fonts, img/). Its Alexa beta link and demo video are the two empty
+               values in `LINKS` at the bottom of index.html
 alexa/
   skill-package/   interaction models (en-US, en-IN; the TOKEN values are generated), a skill manifest template,
                    and the two store icons in assets/
   sample-requests/ hand-made requests for local curl tests
   token-pronunciations.json  the few spoken forms no rule can derive; pronunciation only, not token data
 scripts/
-  sync-alexa-tokens.ts  pnpm alexa:sync-tokens: regenerate the TOKEN slot values from the CoinGecko API
+  sync-alexa-tokens.ts  pnpm alexa:sync-tokens: regenerate the TOKEN slot values from the Coingecko API
   record-fixtures.ts    pnpm fixtures:record: record API responses for the offline tests
   trade-dry-check.ts    pnpm trade:dry-check: a live quote for an order, with nothing signed or sent
 test/          unit tests and replay tests

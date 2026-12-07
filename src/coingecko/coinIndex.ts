@@ -3,9 +3,9 @@ import type { RawCoinListEntry } from "./types.js";
 /**
  * Local index over GET /coins/list?include_platform=true, refreshed daily.
  * Answers, with no API call at request time:
- *   - mint  -> CoinGecko coin
- *   - ticker or exact name -> CoinGecko-listed coins that have a Solana mint
- *   - CoinGecko coin id -> its ticker (any chain)
+ *   - mint  -> Coingecko coin
+ *   - ticker or exact name -> Coingecko-listed coins that have a Solana mint
+ *   - Coingecko coin id -> its ticker (any chain)
  *   - how many listed coins on OTHER chains share the ticker
  */
 
@@ -18,7 +18,7 @@ export interface ListedCoin {
 }
 
 export interface CoinIndexLookup {
-  /** CoinGecko-listed coins on Solana whose symbol or name equals the query. */
+  /** Coingecko-listed coins on Solana whose symbol or name equals the query. */
   solana: ListedCoin[];
   /** Listed coins with the same symbol that have no Solana mint. */
   otherChainCount: number;
@@ -119,7 +119,7 @@ export class CoinIndex {
     return this.byMint.get(mint);
   }
 
-  /** The ticker of a CoinGecko coin id, whichever chain the coin is on. undefined for an unknown id or before the list has loaded. */
+  /** The ticker of a Coingecko coin id, whichever chain the coin is on. undefined for an unknown id or before the list has loaded. */
   symbolOf(coinId: string): string | undefined {
     return this.symbolById.get(coinId);
   }

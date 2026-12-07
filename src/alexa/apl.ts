@@ -74,8 +74,8 @@ export interface CardData {
 }
 
 /**
- * Dark green, after CoinGecko's own dark theme and its gecko green. Colours
- * only: no CoinGecko logo or artwork is used.
+ * Dark green, after Coingecko's own dark theme and its gecko green. Colours
+ * only: no Coingecko logo or artwork is used.
  */
 export const THEME = {
   background: "#0B1811",
@@ -122,7 +122,7 @@ function initialOf(name: string | null | undefined): string {
   return letter ? letter.toUpperCase() : "?";
 }
 
-/** An image URL an Alexa device will load: https only. CoinGecko answers "missing.png" for a token with no image. */
+/** An image URL an Alexa device will load: https only. Coingecko answers "missing.png" for a token with no image. */
 function imageOf(url: string | null | undefined): string | undefined {
   return typeof url === "string" && /^https:\/\/[^\s]+$/.test(url) ? url : undefined;
 }
@@ -320,13 +320,13 @@ export function welcomeCard(options: {
 /**
  * The pairing code on a screen: the message to send, the code in tiles, and,
  * when the bot's username is known, a QR code a phone can scan instead of
- * typing. The QR opens `t.me/<bot>?start=link_<code>`, which the bot treats
+ * typing. The QR opens `telegram.me/<bot>?start=link_<code>` (the same as t.me, which some networks block), which the bot treats
  * exactly like `/link <code>`.
  */
 export function pairCard(options: { code: string; botUsername?: string | undefined; expires: string; assetBaseUrl?: string | undefined }): CardData {
   const base = options.assetBaseUrl?.replace(/\/+$/, "");
   const bot = options.botUsername ? `@${options.botUsername}` : "the Gecko Guard bot";
-  const qr = options.botUsername ? qrPath(`https://t.me/${options.botUsername}?start=link_${options.code}`) : null;
+  const qr = options.botUsername ? qrPath(`https://telegram.me/${options.botUsername}?start=link_${options.code}`) : null;
   return {
     title: "Link your Telegram",
     subtitle: `Send this message to ${bot}`,
@@ -476,7 +476,7 @@ function document(data: CardData): Record<string, unknown> {
                   justifyContent: "spaceBetween",
                   items: [
                     { type: "Text", text: "GECKO GUARD", fontSize: 15, fontWeight: "700", letterSpacing: 2, color: THEME.green },
-                    { type: "Text", text: "Data by CoinGecko", fontSize: 15, color: THEME.muted },
+                    { type: "Text", text: "Data provided by Coingecko", fontSize: 15, color: THEME.muted },
                   ],
                 },
                 // Header: picture, name, verdict.

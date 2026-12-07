@@ -8,7 +8,7 @@
  * session takes the next one, and each session starts somewhere else.
  *
  * The token names are the caller's (src/alexa/example.ts reads them from the
- * CoinGecko API). None is written here.
+ * Coingecko API). None is written here.
  */
 
 export type SuggestionKind = "SAFETY" | "MARKET" | "COMPARE" | "WALLET" | "LEARN";

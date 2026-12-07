@@ -105,7 +105,7 @@ export function tokenFromSpeech(heard: string): SpokenToken | null {
 
 /** What the skill knows about the ids of TOKEN slot values. Both are optional: without them a match is looked up by its name. */
 export interface TokenLookups {
-  /** The ticker of a CoinGecko coin id (the id of a value in the interaction model). */
+  /** The ticker of a Coingecko coin id (the id of a value in the interaction model). */
   tickerOf?: ((coinId: string) => string | undefined) | undefined;
   /** The trending token behind a mint address (the id of a dynamic entity), while it is still cached. */
   trendingToken?: ((mint: string) => { symbol: string | null } | undefined) | undefined;
@@ -114,11 +114,11 @@ export interface TokenLookups {
 /**
  * The {token} slot as something to look up.
  *
- * A matched value carries an id that came from the CoinGecko API when the
+ * A matched value carries an id that came from the Coingecko API when the
  * value was generated:
  *   - a mint address (every dynamic entity, and a model value for a token
- *     CoinGecko does not list): that one token, looked up by address
- *   - a CoinGecko coin id (the other model values): its ticker goes through
+ *     Coingecko does not list): that one token, looked up by address
+ *   - a Coingecko coin id (the other model values): its ticker goes through
  *     the resolver like anything typed, so look-alikes are still counted
  *   - a ticker in capitals: a model from before the values were generated
  * Words that matched nothing are cleaned up and looked up as heard.

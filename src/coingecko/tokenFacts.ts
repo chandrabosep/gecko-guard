@@ -21,10 +21,10 @@ function isAccessError(err: unknown): err is CoinGeckoError {
  *   in parallel:  1. tokens/{mint}/info            security, holders, listing
  *                 2. tokens/{mint}?include=top_pools  price, token-side liquidity, volume
  *                 3. tokens/{mint}/pools            up to 20 pools, for pool age and trades
- *   then:         4. coins/{id}                     only if CoinGecko-listed: notices, rank, supply
+ *   then:         4. coins/{id}                     only if Coingecko-listed: notices, rank, supply
  *                 5. tokens/{mint}/top_holders      only on the Analyst plan
  *                 6. coins/{id}/supply_breakdown    only if listed and on the Analyst plan:
- *                                                   wallets CoinGecko counts as non-circulating
+ *                                                   wallets Coingecko counts as non-circulating
  *
  * Call 6 is made alongside 4 and 5 instead of waiting for `has_supply_breakdown`
  * from call 4, so a lookup stays two round trips (the voice path has a deadline).
@@ -66,10 +66,10 @@ export async function fetchTokenFacts(client: CoinGeckoClient, mint: string, now
       ? client.getSupplyBreakdown(coinId)
       : Promise.resolve<RawSupplyBreakdown | null>(null),
   ]);
-  if (coinR.status === "rejected") gaps.push("CoinGecko's listing details (notices, rank) could not be loaded.");
+  if (coinR.status === "rejected") gaps.push("Coingecko's listing details (notices, rank) could not be loaded.");
   if (holdersR.status === "rejected") gaps.push("The detailed top-holder list could not be loaded.");
   if (supplyR.status === "rejected") {
-    gaps.push("CoinGecko's list of team, treasury and locked wallets could not be loaded, so none were left out of the biggest-wallets count.");
+    gaps.push("Coingecko's list of team, treasury and locked wallets could not be loaded, so none were left out of the biggest-wallets count.");
   }
 
   return buildTokenFacts({

@@ -53,7 +53,7 @@ describe("defensive number parsing", () => {
 });
 
 describe("stripHtml", () => {
-  it("keeps the words and the link target of a CoinGecko notice", () => {
+  it("keeps the words and the link target of a Coingecko notice", () => {
     expect(
       stripHtml('Drained via a proposal. Please refer to <a href="https://x.com/bonk_inu/status/1" target="_blank" rel="noopener noreferrer">this post</a> for more details.'),
     ).toBe("Drained via a proposal. Please refer to this post (https://x.com/bonk_inu/status/1) for more details.");
@@ -183,7 +183,7 @@ describe("top holders (Analyst plan) with LP wallets removed", () => {
   });
 });
 
-describe("top holders with wallets CoinGecko lists as non-circulating removed", () => {
+describe("top holders with wallets Coingecko lists as non-circulating removed", () => {
   // Shapes follow the live responses of 4 Dec 2026 (top_holders and coins/{id}/supply_breakdown).
   const holders: RawTopHoldersResponse = {
     data: {
@@ -211,7 +211,7 @@ describe("top holders with wallets CoinGecko lists as non-circulating removed", 
     ],
   };
 
-  it("leaves a wallet out only when its address is on CoinGecko's list", () => {
+  it("leaves a wallet out only when its address is on Coingecko's list", () => {
     const summary = summarizeTopHolders(holders, breakdown);
     // Counted: Whale 12.4285 + "Wallet 3" 3.2863 + UnreliableRow 0.4201. Left out: the pool, the foundation and the team wallet.
     expect(summary?.pct).toBe(16.1349);
@@ -224,7 +224,7 @@ describe("top holders with wallets CoinGecko lists as non-circulating removed", 
     expect(summarizeTopHolders(holders)!.pct).toBeGreaterThan(summarizeTopHolders(without)!.pct);
   });
 
-  it("does not lean on rows CoinGecko flags as unreliable (anomaly)", () => {
+  it("does not lean on rows Coingecko flags as unreliable (anomaly)", () => {
     expect(nonCirculatingWallets(breakdown).has("UnreliableRow")).toBe(false);
     expect([...nonCirculatingWallets(breakdown).keys()]).toEqual(["FoundationWallet", "TeamWallet", "NotInTheTopList"]);
   });
@@ -281,7 +281,7 @@ describe("recorded Pro-plan responses (test/fixtures/http-pro)", () => {
     expect(summarizeTopHolders(holders, breakdown)).toEqual({ pct: 64.6504, nonCirculating: null });
   });
 
-  it("ORCA: CoinGecko names the biggest wallet as a treasury, and its address matches the holder list", () => {
+  it("ORCA: Coingecko names the biggest wallet as a treasury, and its address matches the holder list", () => {
     const breakdown = recorded<RawSupplyBreakdown>((r) => r === "/coins/orca/supply_breakdown");
     const holders = recorded<RawTopHoldersResponse>((r) => r.includes(`${proManifest.mints.orca}/top_holders`));
     const wallet = breakdown.non_circulating_wallets?.[0];
@@ -319,7 +319,7 @@ describe("buildTokenFacts with nothing to go on", () => {
 describe("CoinIndex over the recorded coins/list", () => {
   const list = readFixture<RawCoinListEntry[]>(fixtureFor((r) => r.startsWith("/coins/list")));
 
-  it("finds CoinGecko-listed Solana coins by ticker and counts other chains", () => {
+  it("finds Coingecko-listed Solana coins by ticker and counts other chains", () => {
     const index = new CoinIndex(async () => list);
     index.load(list);
     const pepe = index.find("PEPE");

@@ -52,7 +52,7 @@ export function dynamicEntitiesDirective(tokens: readonly TrendingToken[]): dial
 }
 
 export interface TrendingEntitiesOptions {
-  /** The trending tokens right now, most trending first (the base tokens of CoinGecko's trending Solana pools). */
+  /** The trending tokens right now, most trending first (the base tokens of Coingecko's trending Solana pools). */
   fetchTokens: () => Promise<TrendingToken[]>;
   ttlMs?: number;
   maxAgeMs?: number;

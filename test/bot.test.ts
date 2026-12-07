@@ -16,7 +16,7 @@ import { createReplayStack, MINTS } from "./helpers/replay.js";
 
 /**
  * The whole bot, offline: Telegram updates go in through grammY, outgoing
- * API calls are captured, and CoinGecko data comes from the recorded
+ * API calls are captured, and Coingecko data comes from the recorded
  * responses. No Anthropic key, so this is the regex + template path.
  */
 
@@ -162,7 +162,7 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
       expect(body).toContain(`<code>${MINTS.pepeTop}</code>`);
       expect(body).toContain("💧 Liquidity (money available to trade): $129.7K");
       expect(body).toContain("👥 Holders: 24,630");
-      expect(body).toContain("Listed on CoinGecko: Yes ✅ (rank #3,547)");
+      expect(body).toContain("Listed on Coingecko: Yes ✅ (rank #3,547)");
       expect(body).toContain("Creator can make new tokens: No ✅");
       expect(body).toContain("Age: at least 2 years");
     });
@@ -195,7 +195,7 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
     const list = sent.find((s) => s.method === "sendMessage");
     const body = bodyOf(list);
     expect(body).toContain('Solana tokens called "pepe"');
-    expect(body).toContain(`<b>1. Pepe on SOL (PEPE)</b> · ✅ listed on CoinGecko`);
+    expect(body).toContain(`<b>1. Pepe on SOL (PEPE)</b> · ✅ listed on Coingecko`);
     expect(body).toContain(`<code>${MINTS.pepeTop}</code>`);
     expect(body).toContain(`<code>${MINTS.pepeMintable}</code>`);
     expect(body).toContain("🚩 creator can create unlimited tokens");
@@ -216,7 +216,7 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
     expect(body).toContain("👥 Holders: 43");
     expect(body).toContain("Top 10 wallets hold: 99.99%");
     expect(body).toContain("Creator can make new tokens: Unknown");
-    expect(body).toContain("Listed on CoinGecko: No");
+    expect(body).toContain("Listed on Coingecko: No");
     expect(body.endsWith(DATA_FOOTER)).toBe(true);
   });
 
@@ -228,7 +228,7 @@ describe("bot end to end on recorded data (no Anthropic key)", () => {
     expect(all).toContain("[coins/{id}: public_notice]");
     expect(all).toContain("[onchain token: total_reserve_in_usd]");
     expect(all).toContain("[token info: mint_authority]");
-    expect(all).toContain("About this token (from CoinGecko)");
+    expect(all).toContain("About this token (from Coingecko)");
     expect(bodyOf(messages.at(-1)).endsWith(DATA_FOOTER)).toBe(true);
     for (const m of messages) expect(bodyOf(m).length).toBeLessThanOrEqual(4096);
   });
@@ -507,7 +507,7 @@ describe("ask anything: free text goes to the agent", () => {
     expect(bodyOf(sent.find((s) => s.method === "sendMessage"))).toContain("<b>Bonk</b> · Be careful");
   });
 
-  it("data without a verdict gets the CoinGecko attribution only; an answer with no tools gets no footer", async () => {
+  it("data without a verdict gets the Coingecko attribution only; an answer with no tools gets no footer", async () => {
     const trending = setup(fakeAgent(async () => answerOf("BB84 is trending.", { toolsUsed: ["trending_solana"], toolCalls: 1 })));
     const [withData] = await trending.h.text("what's trending on solana today?");
     expect(bodyOf(withData)).toBe(`BB84 is trending.\n\n${ATTRIBUTION_HTML}`);
@@ -516,7 +516,7 @@ describe("ask anything: free text goes to the agent", () => {
     const education = setup(fakeAgent(async () => answerOf("A rug pull is when the creators take the money and vanish.")));
     const [plain] = await education.h.text("explain how a rug pull works");
     expect(bodyOf(plain)).toBe("A rug pull is when the creators take the money and vanish.");
-    expect(bodyOf(plain)).not.toContain("CoinGecko");
+    expect(bodyOf(plain)).not.toContain("Coingecko");
   });
 
   it("shows the typing indicator while the agent works", async () => {

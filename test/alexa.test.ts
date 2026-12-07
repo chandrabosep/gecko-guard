@@ -94,9 +94,9 @@ async function setup(options: SetupOptions = {}) {
     linker,
     phone: phone.phone,
     botUsername: "gecko_guard_test_bot",
-    // The token named in hints comes from the CoinGecko API when the app runs; a test supplies one.
+    // The token named in hints comes from the Coingecko API when the app runs; a test supplies one.
     exampleTokens: () => ["Bonk", "Jupiter", "Popcat"], random: () => 0,
-    // TOKEN slot values carry CoinGecko coin ids; the coin list gives the ticker to look up.
+    // TOKEN slot values carry Coingecko coin ids; the coin list gives the ticker to look up.
     tickerOf: (coinId) => COIN_TICKERS[coinId],
     ...(options.now ? { now: options.now } : {}),
     ...options.deps,
@@ -133,7 +133,7 @@ describe("launch, help and housekeeping", () => {
   it("help says what the skill does, where the data comes from, and that it is not advice", async () => {
     const { skill } = await setup();
     const reply = await invoke(skill, intentRequest("AMAZON.HelpIntent"));
-    expect(reply.text).toContain("CoinGecko API");
+    expect(reply.text).toContain("Coin Gecko API");
     expect(reply.text).toContain("not financial advice");
     expect(reply.text).toContain("link my telegram");
     expect(reply.ended).toBe(false);
@@ -222,7 +222,7 @@ describe("launch, help and housekeeping", () => {
     expect(reply.text).toContain("Your portfolio is coming soon.");
   });
 
-  it("names no token in its hints when it has no example from the CoinGecko API, or the provider fails", async () => {
+  it("names no token in its hints when it has no example from the Coingecko API, or the provider fails", async () => {
     const broken = () => {
       throw new Error("boom");
     };
@@ -1196,7 +1196,7 @@ describe("token names with a filler word", () => {
   });
 });
 
-describe("on recorded CoinGecko data, through the real Telegram notifier", () => {
+describe("on recorded Coingecko data, through the real Telegram notifier", () => {
   interface Sent {
     chatId: number;
     text: string;

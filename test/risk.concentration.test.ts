@@ -51,7 +51,7 @@ describe("concentration on an established token the API cannot explain", () => {
     expect(r.text).toBe(
       "The 10 biggest wallets hold 64.7% of all tokens (trading-pool wallets are not counted). " +
         "On big, long-running projects these are often team, treasury or exchange wallets, but the data doesn't tell us whose they are. " +
-        "CoinGecko counts 51.6% of all tokens as not in circulation. " +
+        "Coingecko counts 51.6% of all tokens as not in circulation. " +
         "If large holders sell, the price can still fall.",
     );
   });
@@ -99,7 +99,7 @@ describe("concentration on an established token the API cannot explain", () => {
   });
 
   it.each([
-    ["CoinGecko's supply numbers are missing", { circulatingSupply: null }],
+    ["Coingecko's supply numbers are missing", { circulatingSupply: null }],
     ["everything is in circulation", { circulatingSupply: 6_861_485_487.146523 }],
     ["the numbers contradict each other", { circulatingSupply: 9_000_000_000 }],
     ["total supply is zero", { totalSupply: 0 }],
@@ -112,7 +112,7 @@ describe("concentration on an established token the API cannot explain", () => {
 
 describe("who counts as established: every condition, from API data", () => {
   it.each([
-    ["not listed on CoinGecko", { coingeckoListed: false, coingeckoCoinId: null, marketCapRank: null }],
+    ["not listed on Coingecko", { coingeckoListed: false, coingeckoCoinId: null, marketCapRank: null }],
     ["listing unknown", { coingeckoListed: null }],
     ["ranked 501", { marketCapRank: 501 }],
     ["no market-cap rank", { marketCapRank: null }],
@@ -142,23 +142,23 @@ describe("who counts as established: every condition, from API data", () => {
   });
 });
 
-describe("wallets CoinGecko lists as non-circulating", () => {
-  // DRIFT on the day: three of the biggest wallets, labelled by CoinGecko, hold 26.5% between them.
+describe("wallets Coingecko lists as non-circulating", () => {
+  // DRIFT on the day: three of the biggest wallets, labelled by Coingecko, hold 26.5% between them.
   const labelled = { count: 3, pct: 26.4898, labels: ["Foundation wallet", "Team"] };
 
   it("are left out of the top-10 count, and the reason says so", () => {
     const report = assessRisk(healthyFacts({ top10HolderPct: 32.9, top10Source: "top_holders_ex_lp", nonCirculatingHolders: labelled }));
     const r = reasonOf(report, "top10");
     expect(r.level).toBe("good");
-    expect(r.text).toBe("The 10 biggest wallets hold 32.9% of all tokens (trading-pool wallets and 3 wallets CoinGecko lists as not in circulation are not counted).");
+    expect(r.text).toBe("The 10 biggest wallets hold 32.9% of all tokens (trading-pool wallets and 3 wallets Coingecko lists as not in circulation are not counted).");
     expect(r.field).toBe("top_holders: percentage (LP accounts and supply_breakdown non-circulating wallets removed)");
   });
 
-  it("are always shown, with CoinGecko's own labels and the caveat that they may be released", () => {
+  it("are always shown, with Coingecko's own labels and the caveat that they may be released", () => {
     const r = reasonOf(assessRisk(healthyFacts({ top10HolderPct: 32.9, top10Source: "top_holders_ex_lp", nonCirculatingHolders: labelled })), "non_circulating");
     expect(r).toMatchObject({ level: "info", points: 0, value: 26.4898 });
     expect(r.text).toBe(
-      'CoinGecko lists 3 of the biggest wallets, holding 26.5% of all tokens between them, as not in circulation, labelled "Foundation wallet" and "Team". ' +
+      'Coingecko lists 3 of the biggest wallets, holding 26.5% of all tokens between them, as not in circulation, labelled "Foundation wallet" and "Team". ' +
         "We left them out of the biggest-wallets count. If those tokens are released later, they could be sold.",
     );
     expect(r.field).toContain("supply_breakdown");
@@ -169,10 +169,10 @@ describe("wallets CoinGecko lists as non-circulating", () => {
     const report = assessRisk(healthyFacts({ top10HolderPct: 17.7567, top10Source: "top_holders_ex_lp", nonCirculatingHolders: { count: 1, pct: 70.6133, labels: [] } }));
     const r = reasonOf(report, "non_circulating");
     expect(r.text).toBe(
-      "CoinGecko lists one of the biggest wallets, holding 70.6% of all tokens, as not in circulation. " +
+      "Coingecko lists one of the biggest wallets, holding 70.6% of all tokens, as not in circulation. " +
         "We left it out of the biggest-wallets count. That is a large part of all tokens, and if they are released later they could be sold.",
     );
-    expect(reasonOf(report, "top10").text).toContain("one wallet CoinGecko lists as not in circulation");
+    expect(reasonOf(report, "top10").text).toContain("one wallet Coingecko lists as not in circulation");
   });
 
   it("holding over 40% of all tokens is a caution that cannot turn the token yellow by itself", () => {
@@ -203,10 +203,10 @@ describe("wallets CoinGecko lists as non-circulating", () => {
     expect(find(assessRisk(jupLike()), "non_circulating")).toBeUndefined();
   });
 
-  it("on an established token, CoinGecko's circulation figure is not repeated once wallets were left out", () => {
+  it("on an established token, Coingecko's circulation figure is not repeated once wallets were left out", () => {
     const { text } = reasonOf(assessRisk(jupLike({ top10HolderPct: 45.5124, nonCirculatingHolders: { count: 1, pct: 18.9345, labels: ["Orca Community Treasury Wallet"] } })), "top10");
-    expect(text).toContain("one wallet CoinGecko lists as not in circulation are not counted");
-    expect(text).not.toContain("CoinGecko counts");
+    expect(text).toContain("one wallet Coingecko lists as not in circulation are not counted");
+    expect(text).not.toContain("Coingecko counts");
   });
 });
 
@@ -251,6 +251,6 @@ describe("how the softened warning reaches people", () => {
     const report = assessRisk(facts);
     const explanation = { text: templateExplanation({ tokenLabel: "Solid", report }), source: "template" as const };
     const card = verdictCard({ facts, report, explanation }, { query: null, alternativesCount: 0, otherChainCount: 0, notes: [] });
-    expect(card.text).toContain("🐳 Top 10 wallets hold: 32.9% (trading pools and wallets CoinGecko lists as not in circulation excluded)");
+    expect(card.text).toContain("🐳 Top 10 wallets hold: 32.9% (trading pools and wallets Coingecko lists as not in circulation excluded)");
   });
 });

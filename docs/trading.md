@@ -22,7 +22,7 @@ sequenceDiagram
     actor U as User (phone)
     participant T as Telegram bot
     participant S as Gecko Guard server
-    participant CG as CoinGecko API
+    participant CG as Coingecko API
     participant J as Jupiter Swap API
     participant W as Wallet app (Phantom / Solflare)
     participant C as Solana mainnet
@@ -108,13 +108,13 @@ A link works once, lasts 10 minutes, and stops working after five wrong signatur
 
 ## Portfolio
 
-First choice is CoinGecko's own wallet endpoint, which is on the Analyst plan:
+First choice is Coingecko's own wallet endpoint, which is on the Analyst plan:
 
 `GET /onchain/wallets/{address}/balances?networks=solana` returns the 50 largest holdings already priced, the total value, and how many tokens the wallet holds in all.
 
-On the Demo plan, or if that call fails, balances are read from the Solana RPC node (`getBalance` and `getTokenAccountsByOwner` for both the Token and Token-2022 programs) and priced with CoinGecko's `tokens/multi` and `simple/price`. The message says when this fallback was used.
+On the Demo plan, or if that call fails, balances are read from the Solana RPC node (`getBalance` and `getTokenAccountsByOwner` for both the Token and Token-2022 programs) and priced with Coingecko's `tokens/multi` and `simple/price`. The message says when this fallback was used.
 
-Either way every price is CoinGecko's. A token with no price is listed as "no price" and left out of the total.
+Either way every price is Coingecko's. A token with no price is listed as "no price" and left out of the total.
 
 The six most valuable tokens (never SOL itself, and none worth under $1) get a 🟢 🟡 🔴 badge from the same risk engine as a token check. Badges are kept for 10 minutes. If a lookup fails or takes too long, that row simply has no badge.
 
@@ -126,11 +126,11 @@ Before a card is shown, in this order:
 2. **Token.** The usual resolver picks the token and the card shows its contract address. For a sale it picks, among the tokens sharing that name, the one your wallet actually holds.
 3. **Risk.** The risk engine runs on every buy. If the token cannot be checked, no buy is prepared.
 4. **Amount.** What you said becomes an exact input amount:
-   - Dollars, euros, pounds: divided by CoinGecko's `simple/price` for SOL (or USDC) in that currency. The card states the rate: `$500 at 1 SOL = $5,246.32 (CoinGecko rate)`.
-   - A number of tokens to buy: priced with CoinGecko's token price. Jupiter swaps an exact amount *paid*, so the amount received is marked as an estimate.
+   - Dollars, euros, pounds: divided by Coingecko's `simple/price` for SOL (or USDC) in that currency. The card states the rate: `$500 at 1 SOL = $5,246.32 (Coingecko rate)`.
+   - A number of tokens to buy: priced with Coingecko's token price. Jupiter swaps an exact amount *paid*, so the amount received is marked as an estimate.
    - Half, all, 25%: integer arithmetic on the raw on-chain balance, read from the RPC node at that moment. "All" is every last unit.
    - Selling SOL keeps 0.01 SOL back for fees.
-5. **Limit.** The dollar value (CoinGecko prices) must not be above `MAX_TRADE_USD`.
+5. **Limit.** The dollar value (Coingecko prices) must not be above `MAX_TRADE_USD`.
 6. **Quote.** A live Jupiter `/order` for your wallet. It is refused if:
    - the price impact is above `MAX_PRICE_IMPACT_PCT`, or Jupiter gives no impact figure
    - Jupiter's own valuation is more than 5% above `MAX_TRADE_USD` (a second check with different prices)
@@ -139,7 +139,7 @@ Before a card is shown, in this order:
 
    If Jupiter picks a slippage above `MAX_SLIPPAGE_BPS`, the order is asked for again with the limit as the slippage.
 
-The card shows: what you pay, the estimated amount you receive, the least you can receive, the value, the price impact, Jupiter's fee, the network fee, the risk verdict with its main reasons, the contract address and the wallet. Every number is from Jupiter or CoinGecko. Nothing is estimated by the app.
+The card shows: what you pay, the estimated amount you receive, the least you can receive, the value, the price impact, Jupiter's fee, the network fee, the risk verdict with its main reasons, the contract address and the wallet. Every number is from Jupiter or Coingecko. Nothing is estimated by the app.
 
 **High-risk tokens.** For a buy of a token rated 🔴 the card has no approve button. It shows the warning and one button: **I understand the risk**. Tapping it puts the approve buttons on the card. The server enforces this too: until that tap, the approval link is given no transaction.
 
@@ -240,7 +240,7 @@ pnpm trade:dry-check                              # buy $5 of BONK
 pnpm trade:dry-check "sell half my BONK" <wallet address>
 ```
 
-This runs the real code against the real CoinGecko API, Jupiter and RPC node: the token check, the conversion, the limits, a live quote, and the fresh order with its transaction. It uses a public address it has no key for, so it cannot sign, and it never calls `/execute`. It prints the trade card's rows and stops where your wallet app would take over.
+This runs the real code against the real Coingecko API, Jupiter and RPC node: the token check, the conversion, the limits, a live quote, and the fresh order with its transaction. It uses a public address it has no key for, so it cannot sign, and it never calls `/execute`. It prints the trade card's rows and stops where your wallet app would take over.
 
 ## Test on a phone with a tiny real trade
 
@@ -256,7 +256,7 @@ You need: the Phantom (or Solflare) app on the phone with about 0.02 SOL in it, 
 
    Optional but better: `SOLANA_RPC_URL` with a free Helius key.
 3. Restart the app (`pnpm dev`). Check the start-up log shows `"walletPages":"https://<your address>/w"` and `"maxTradeUsd":2`.
-4. Optional: run `pnpm trade:dry-check "buy $1 of BONK"` on the computer. If that prints a trade card, CoinGecko, Jupiter and the RPC node all work.
+4. Optional: run `pnpm trade:dry-check "buy $1 of BONK"` on the computer. If that prints a trade card, Coingecko, Jupiter and the RPC node all work.
 5. On the phone, in Telegram, send the bot `/wallet`. Tap **Open in Phantom**.
    - A free ngrok address first shows ngrok's own warning page. Tap **Visit Site**. (cloudflared has no such page.)
    - Phantom may warn that the site is new or unreviewed. That is expected for a fresh tunnel address.
@@ -282,8 +282,8 @@ What a first buy of a token costs besides the trade: Jupiter's fee (0.1% on most
 
 Tested here:
 
-- Unit and integration tests with Jupiter, the RPC node and CoinGecko replaced by stand-ins (`pnpm test`): conversions, amounts and decimals, limits and refusals, the high-risk gate, the one-time links, signature checks for connect and for transactions, the `/execute` fallback, the Telegram cards and buttons, the Alexa path, the agent tools, and the pages' API over real HTTP.
-- Live, without signing (`pnpm trade:dry-check`): CoinGecko prices and wallet balances with the real key, real Jupiter quotes and transactions for a public address, balances from the public RPC node.
+- Unit and integration tests with Jupiter, the RPC node and Coingecko replaced by stand-ins (`pnpm test`): conversions, amounts and decimals, limits and refusals, the high-risk gate, the one-time links, signature checks for connect and for transactions, the `/execute` fallback, the Telegram cards and buttons, the Alexa path, the agent tools, and the pages' API over real HTTP.
+- Live, without signing (`pnpm trade:dry-check`): Coingecko prices and wallet balances with the real key, real Jupiter quotes and transactions for a public address, balances from the public RPC node.
 - The pages in headless Chrome with a stand-in wallet injected the way a wallet app injects its provider: connect, sign, decline, a used link, a high-risk card, a Wallet Standard wallet, all under the Content-Security-Policy.
 
 **Not tested: anything on a real device with a real wallet.** In particular:

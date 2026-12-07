@@ -1,8 +1,8 @@
 /**
  * Every threshold and point value used by the risk engine, in one place.
  *
- * These are Gecko Guard's own choices, not CoinGecko's. Starting points were
- * the thresholds in CoinGecko's Long Tail Builder Kit recipes (liquidity
+ * These are Gecko Guard's own choices, not Coingecko's. Starting points were
+ * the thresholds in Coingecko's Long Tail Builder Kit recipes (liquidity
  * under $10K "can't really be sold", top-10 over 50% flagged, active mint or
  * freeze authority as a hard gate, developer holding over 20%), tightened
  * for people who are new to crypto. Each block added later says whether its
@@ -55,7 +55,7 @@ export const THRESHOLDS = {
   },
   /**
    * "Established" token: every condition must hold, all from API data.
-   *   - listed on CoinGecko and ranked in its top 500 by market cap
+   *   - listed on Coingecko and ranked in its top 500 by market cap
    *   - at least a year since its oldest visible pool was created
    *   - token-side liquidity and holder count both at the level the checks
    *     above already call good (`liquidityUsd.modest`, `holders.modest`)
@@ -90,13 +90,13 @@ export const THRESHOLDS = {
     minAgeDays: 365,
   },
   /**
-   * Wallets left out of the top-10 count because CoinGecko's supply breakdown
+   * Wallets left out of the top-10 count because Coingecko's supply breakdown
    * lists them as non-circulating. They are always shown. Above `largePct`
    * of all tokens it becomes a caution, because that much supply may still
    * come to market. The limit is the one at which unidentified wallets
    * become a caution (`top10Pct.exLp.caution`); the points are lower than
    * for those (10, which cannot turn a token yellow by itself) because
-   * CoinGecko has identified these wallets. Our own choice.
+   * Coingecko has identified these wallets. Our own choice.
    */
   nonCirculating: { largePct: 40, points: 10 },
   authority: {
@@ -199,4 +199,4 @@ export const THRESHOLDS = {
 } as const;
 
 export const RISK_DISCLAIMER =
-  "Risk rating is Gecko Guard's own analysis of CoinGecko API data, not a CoinGecko rating and not financial advice.";
+  "Risk rating is Gecko Guard's own analysis of Coingecko API data, not a Coingecko rating and not financial advice.";

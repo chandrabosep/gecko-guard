@@ -464,7 +464,7 @@ describe("refusals, failures and time", () => {
   });
 });
 
-describe("tools on recorded CoinGecko data", () => {
+describe("tools on recorded Coingecko data", () => {
   const stack = createReplayStack();
   const guard = new GeckoGuard({ client: stack.client, resolver: stack.resolver, llm: null, now: stack.now });
   const tools = createAgentTools({ guard, client: stack.client, now: stack.now });
@@ -483,7 +483,7 @@ describe("tools on recorded CoinGecko data", () => {
     });
     expect(data["facts"]).toMatchObject({ liquidity: "$129.7K", holders: "24,630", listed_on_coingecko: "yes", creator_can_make_new_tokens: "no", coingecko_market_cap_rank: "#3,547" });
     expect(data["same_name"]).toMatch(/other Solana tokens use the name "pepe"/);
-    expect(data["rated_by"]).toContain("Not a CoinGecko rating");
+    expect(data["rated_by"]).toContain("Not a Coingecko rating");
     expect(outcome.checked).toHaveLength(1);
     expect(outcome.checked[0]!.assessed.report.verdict).toBe("yellow");
     expect(outcome.checked[0]!.sameNameCount).toBeGreaterThan(1);
@@ -703,7 +703,7 @@ describe("tools on canned market data", () => {
     const { tools } = setup({ getCoinsMarkets });
 
     const byCap = JSON.parse((await tools.run(TOOL_NAMES.category, { category: "ai", rank_by: "market_cap", limit: 2 })).content) as { scope: string; coins: Array<Record<string, unknown>> };
-    expect(byCap.scope).toBe("AI coins in CoinGecko's Solana ecosystem list, ranked by market cap");
+    expect(byCap.scope).toBe("AI coins in Coingecko's Solana ecosystem list, ranked by market cap");
     // Elsewhere is an AI coin that is not on Solana, and Midmind is in both AI lists but counted once.
     expect(byCap.coins.map((c) => c["coin"])).toEqual(["Bigbrain (BIG)", "Midmind (MID)"]);
     expect(byCap.coins[0]).toMatchObject({ rank: 1, market_cap: "$900M", change_24h: "+2%" });
@@ -731,12 +731,12 @@ describe("tools on canned market data", () => {
   it("a data-source failure comes back as a plain-English error result, never an exception", async () => {
     const { CoinGeckoError } = await import("../src/coingecko/client.js");
     const errors: string[] = [];
-    const client = { getTrendingPools: vi.fn(async () => Promise.reject(new CoinGeckoError("CoinGecko rate limit reached", "rate_limit", 429))) };
+    const client = { getTrendingPools: vi.fn(async () => Promise.reject(new CoinGeckoError("Coingecko rate limit reached", "rate_limit", 429))) };
     const tools = createAgentTools({ guard: { lookup: vi.fn(), resolve: vi.fn() } as never, client: client as never, onError: (tool, message) => errors.push(`${tool}: ${message}`) });
     const outcome = await tools.run(TOOL_NAMES.trending, { limit: 5 });
     expect(outcome).toMatchObject({ isError: true, checked: [] });
     expect(outcome.content).toContain("rate limited");
-    expect(errors).toEqual(["trending_solana: CoinGeckoError: CoinGecko rate limit reached"]);
+    expect(errors).toEqual(["trending_solana: CoinGeckoError: Coingecko rate limit reached"]);
     // Failures are not cached: the next call tries again.
     await tools.run(TOOL_NAMES.trending, { limit: 5 });
     expect(client.getTrendingPools).toHaveBeenCalledTimes(2);

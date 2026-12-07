@@ -4,16 +4,16 @@ import { COMMAND_WORDS, isBlockedName, isPronounceable } from "./tokenHints.js";
 /**
  * The tokens the skill names when it shows how to ask ("for example: is Bonk
  * safe?"). No token name is typed into the skill: these are read from the
- * CoinGecko API, as the largest coins in a category whose names are one plain
+ * Coingecko API, as the largest coins in a category whose names are one plain
  * word that is easy to say, and they change when the market does. The skill
  * takes a different one each time (src/alexa/suggest.ts), so a hint is not the
  * same sentence twice.
  *
- * Until the first fetch lands, or when CoinGecko cannot be reached, there are
+ * Until the first fetch lands, or when Coingecko cannot be reached, there are
  * none and the skill words its hints without naming a token.
  */
 
-/** CoinGecko's category of Solana meme coins: well known names, and no stablecoins or wrapped assets. */
+/** Coingecko's category of Solana meme coins: well known names, and no stablecoins or wrapped assets. */
 export const EXAMPLE_CATEGORY = "solana-meme-coins";
 /** How many of the category's largest coins are looked through for sayable names. */
 export const EXAMPLE_CANDIDATES = 40;
@@ -30,7 +30,7 @@ export interface ExampleCoin {
 /**
  * The first `max` coins, in the order given, whose name is a single word of
  * three to ten letters that reads as a word and is not one of the skill's own
- * commands. Each name is returned once, as CoinGecko writes it.
+ * commands. Each name is returned once, as Coingecko writes it.
  */
 export function pickExamples(coins: readonly ExampleCoin[], max = EXAMPLE_NAMES): string[] {
   const names: string[] = [];

@@ -16,7 +16,7 @@ import { order, RECORDED_SIMPLE_PRICE, RECORDED_WALLET, testWallet, toBase64, un
 
 /**
  * The whole wallet and trading side of the app, wired the way src/index.ts
- * wires it, with Jupiter, the RPC node and CoinGecko replaced by stand-ins.
+ * wires it, with Jupiter, the RPC node and Coingecko replaced by stand-ins.
  * Front-end tests (bot, Alexa, agent tools, the wallet pages) build on this.
  */
 
@@ -44,7 +44,7 @@ export interface TradingStackOptions {
   execute?: JupiterExecuteResult[];
   confirm?: ConfirmOutcome;
   limits?: Partial<TradeLimits>;
-  /** What CoinGecko's wallet endpoint answers. Null plays the Demo plan (no wallet endpoint). */
+  /** What Coingecko's wallet endpoint answers. Null plays the Demo plan (no wallet endpoint). */
   walletBalances?: unknown;
   now?: () => number;
 }

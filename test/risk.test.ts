@@ -23,11 +23,11 @@ describe("risk engine: baseline", () => {
     expect(assessRisk(healthyFacts())).toEqual(assessRisk(healthyFacts()));
   });
 
-  it("labels the rating as Gecko Guard's own, not CoinGecko's", () => {
+  it("labels the rating as Gecko Guard's own, not Coingecko's", () => {
     const report = assessRisk(healthyFacts());
     expect(report.ratedBy).toBe("Gecko Guard");
     expect(report.disclaimer).toBe(RISK_DISCLAIMER);
-    expect(report.disclaimer).toContain("not a CoinGecko rating");
+    expect(report.disclaimer).toContain("not a Coingecko rating");
     expect(report.disclaimer).toContain("not financial advice");
   });
 
@@ -197,13 +197,13 @@ describe("risk engine: trading activity", () => {
   });
 });
 
-describe("risk engine: CoinGecko listing, notices, GT Score", () => {
-  it("not listed on CoinGecko adds caution", () => {
+describe("risk engine: Coingecko listing, notices, GT Score", () => {
+  it("not listed on Coingecko adds caution", () => {
     const report = assessRisk(healthyFacts({ coingeckoListed: false, coingeckoCoinId: null, marketCapRank: null }));
     expect(reasonOf(report, "listed")).toMatchObject({ level: "caution", field: "onchain token: coingecko_coin_id" });
   });
 
-  it("a CoinGecko public_notice is quoted verbatim and blocks green", () => {
+  it("a Coingecko public_notice is quoted verbatim and blocks green", () => {
     const notice = "Treasury was drained via a malicious governance proposal.";
     const report = assessRisk(healthyFacts({ publicNotice: notice }));
     expect(report.verdict).toBe("yellow");

@@ -85,9 +85,9 @@ describe("verdict card", () => {
     expect(card.text).toContain(`<code>${facts.mint}</code>`);
   });
 
-  it("ends with the CoinGecko attribution link and the own-rating note", () => {
+  it("ends with the Coingecko attribution link and the own-rating note", () => {
     expect(card.text.endsWith(DATA_FOOTER)).toBe(true);
-    expect(ATTRIBUTION_HTML).toBe('Data: Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a>');
+    expect(ATTRIBUTION_HTML).toBe('Data: Powered by <a href="https://www.coingecko.com/en/api/">Coingecko API</a>');
     expect(RATING_NOTE).toBe("Risk rating is Gecko Guard's own analysis, not financial advice.");
   });
 
@@ -129,7 +129,7 @@ describe("verdict card", () => {
     expect(text).toContain("Top 10 wallets hold: unknown");
     expect(text).toContain("🕒 Age: unknown");
     expect(text).toContain("Creator can make new tokens: Unknown");
-    expect(text).toContain("Listed on CoinGecko: unknown");
+    expect(text).toContain("Listed on Coingecko: unknown");
     expect(text).toContain("🟡");
   });
 
@@ -157,8 +157,8 @@ describe("alternatives list", () => {
   const message = alternativesMessage("solid", [real, fake], 0);
 
   it("lists each candidate with listing status, liquidity, flags and full address", () => {
-    expect(message.text).toContain("1. Solid Test Token (SOLID)</b> · ✅ listed on CoinGecko");
-    expect(message.text).toContain("2. Solid</b> · not listed on CoinGecko");
+    expect(message.text).toContain("1. Solid Test Token (SOLID)</b> · ✅ listed on Coingecko");
+    expect(message.text).toContain("2. Solid</b> · not listed on Coingecko");
     expect(message.text).toContain("💧 $84.82 to trade · 👥 43 holders");
     expect(message.text).toContain("🚩 almost no money to sell into; 10 wallets hold almost everything");
     expect(message.text).toContain(`<code>${MAX_LEN_MINT}</code>`);
@@ -210,7 +210,7 @@ describe("other messages", () => {
     expect(comingSoonMessage({ type: "portfolio", source: "regex" }).text).toContain("portfolio arrives in the next phase");
   });
 
-  it("not-found mentions other chains only when CoinGecko lists some", () => {
+  it("not-found mentions other chains only when Coingecko lists some", () => {
     expect(notFoundMessage("pepe", 9).text).toContain("9 coins with that ticker on other blockchains");
     expect(notFoundMessage("zzzz", 0).text).not.toContain("other blockchains");
   });

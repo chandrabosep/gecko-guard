@@ -2,7 +2,7 @@
   "name": "gecko-guard",
   "version": "0.1.0",
   "private": true,
-  "description": "Plain-English safety checks for Solana tokens, powered by CoinGecko API data. Telegram bot and Alexa skill.",
+  "description": "Plain-English safety checks for Solana tokens, powered by Coingecko API data. Telegram bot and Alexa skill.",
   "type": "module",
   "engines": {
     "node": ">=22"

@@ -192,7 +192,7 @@ describe("risk engine: what fake-volume signals do to the verdict", () => {
     expect(report.verdict).toBe("yellow");
   });
 
-  it("an established CoinGecko top-500 token is never made red by them alone", () => {
+  it("an established Coingecko top-500 token is never made red by them alone", () => {
     for (const marketCapRank of [3, 77, 500]) {
       const report = assessRisk(healthyFacts({ marketCapRank, ...busy, trades24h: fewWallets }));
       expect(report.verdict).toBe("yellow");

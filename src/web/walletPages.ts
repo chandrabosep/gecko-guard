@@ -139,7 +139,7 @@ export function createWalletRouter(options: WalletPagesOptions): Router {
   const { connector, trades } = options;
   const logger = options.logger ?? silentLogger;
   const webDir = options.webDir ?? WEB_DIR;
-  const bot = options.botUsername ? `https://t.me/${options.botUsername}` : null;
+  const bot = options.botUsername ? `https://telegram.me/${options.botUsername}` : null;
   const headers = securityHeaders(options.strictCsp ?? true);
 
   // Read once at start. A missing file is a broken install, reported now and on every request for it.

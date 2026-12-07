@@ -11,7 +11,7 @@ import { BASE_URL, SCAM_MINT, tokenInLink, tradingStack, type TradingStackOption
 /**
  * The bot with wallets and trading switched on, offline. Telegram updates go in
  * through grammY and every outgoing API call is captured. Token checks use the
- * recorded CoinGecko data; Jupiter and the RPC node are stand-ins.
+ * recorded Coingecko data; Jupiter and the RPC node are stand-ins.
  */
 
 interface Sent {
@@ -187,7 +187,7 @@ describe("/wallet", () => {
 });
 
 describe("/portfolio", () => {
-  it("lists the holdings from CoinGecko's wallet data with values, a total and the attribution", async () => {
+  it("lists the holdings from Coingecko's wallet data with values, a total and the attribution", async () => {
     const h = harness({ wallet: "watch" });
     const [reply] = await h.text("/portfolio");
     const body = bodyOf(reply);
@@ -197,7 +197,7 @@ describe("/portfolio", () => {
     expect(body).toMatch(/1\. <b>SOL<\/b> \(Solana\) · [\d.,]+[MB]? · \$/);
     expect(body).toContain("24h)");
     expect(body).toContain("This wallet holds 3150 different tokens. The 8 largest by value are listed.");
-    expect(body).toContain('Data: Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a>');
+    expect(body).toContain('Data: Powered by <a href="https://www.coingecko.com/en/api/">Coingecko API</a>');
     expect(body.length).toBeLessThan(4096);
   });
 
@@ -216,8 +216,8 @@ describe("buy and sell: a trade card to approve in the wallet", () => {
     const body = bodyOf(card);
     expect(body).toContain("🧾 <b>Buy BONK</b> · waiting for your approval");
     expect(body).toMatch(/You pay: <b>0\.08\d+ SOL<\/b>/);
-    // The rate is the recorded CoinGecko simple price for SOL in dollars.
-    expect(body).toContain("<i>$5 at 1 SOL = $56.60 (CoinGecko rate)</i>");
+    // The rate is the recorded Coingecko simple price for SOL in dollars.
+    expect(body).toContain("<i>$5 at 1 SOL = $56.60 (Coingecko rate)</i>");
     expect(body).toContain("You receive (estimate): <b>328,976 BONK</b>");
     expect(body).toContain("At the very least: <b>327,331 BONK</b>");
     expect(body).toContain("Price impact: <b>0.57%</b>");
@@ -226,7 +226,7 @@ describe("buy and sell: a trade card to approve in the wallet", () => {
     expect(body).toContain("Contract address:\n<code>DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</code>");
     expect(body).toContain("<b>Nothing happens until you approve in your wallet.</b>");
     expect(body).toContain("works once and expires in 10 minutes");
-    expect(body).toContain('Data: Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · Swaps: <a href="https://jup.ag/">Jupiter</a>');
+    expect(body).toContain('Data: Powered by <a href="https://www.coingecko.com/en/api/">Coingecko API</a> · Swaps: <a href="https://jup.ag/">Jupiter</a>');
     expect(body.length).toBeLessThan(4096);
 
     const [phantom, solflare, cancel] = buttons(card);
@@ -333,7 +333,7 @@ describe("buy and sell: a trade card to approve in the wallet", () => {
 
   it("the Buy button under a verdict card asks how much, then makes the card", async () => {
     const h = harness();
-    // The recorded CoinGecko data has BONK by its contract address.
+    // The recorded Coingecko data has BONK by its contract address.
     const [verdict] = await h.text(MINTS.bonk);
     const buy = buttons(verdict).find((b) => b.text === "Buy");
     expect(buttons(verdict).map((b) => b.text)).not.toContain("Buy (coming soon)");
@@ -349,7 +349,7 @@ describe("buy and sell: a trade card to approve in the wallet", () => {
     expect(byteLength(five)).toBeLessThanOrEqual(64);
     const card = (await h.tap(five)).find((s) => s.method === "sendMessage");
     expect(bodyOf(card)).toContain("<b>Buy BONK</b>");
-    expect(bodyOf(card)).toContain("$5 at 1 SOL = $56.60 (CoinGecko rate)");
+    expect(bodyOf(card)).toContain("$5 at 1 SOL = $56.60 (Coingecko rate)");
     // An amount that is not one of the buttons is ignored.
     expect((await h.tap(`ba:5000:${MINTS.bonk}`)).some((s) => s.method === "sendMessage")).toBe(false);
   });

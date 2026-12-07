@@ -39,7 +39,7 @@ export interface RiskReason {
   text: string;
   /** A few words for headlines, e.g. "almost no money to sell into". */
   short: string;
-  /** The CoinGecko API field(s) this came from. */
+  /** The Coingecko API field(s) this came from. */
   field: string;
   /** The value that was read (null when unknown). */
   value: string | number | boolean | null;
@@ -55,7 +55,7 @@ export interface RiskReport {
   reasons: RiskReason[];
   /** How many checks had no data. */
   unknownCount: number;
-  /** The rating is ours. CoinGecko supplies data, not this verdict. */
+  /** The rating is ours. Coingecko supplies data, not this verdict. */
   ratedBy: "Gecko Guard";
   disclaimer: string;
 }

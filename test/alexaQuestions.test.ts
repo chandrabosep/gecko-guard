@@ -376,7 +376,7 @@ describe("the fixed intents still win", () => {
   it("portfolio and help asked as questions get their fixed answers", async () => {
     const { skill, agent } = await setup();
     expect((await invoke(skill, question("QuestionWhatsIntent", "in my wallet"))).text).toContain("Your portfolio is coming soon.");
-    expect((await invoke(skill, question("QuestionWhatIntent", "can you do"))).text).toContain("CoinGecko API");
+    expect((await invoke(skill, question("QuestionWhatIntent", "can you do"))).text).toContain("Coin Gecko API");
     expect(agent?.asked).toEqual([]);
   });
 });
@@ -466,7 +466,7 @@ describe("questions and the voice deadline", () => {
     expect(sent[0]?.chatId).toBe(CHAT_ID);
     expect(sent[0]?.text).toMatch(/^🎙 <i>You asked Alexa “why did grass pump”<\/i>\n\n🟡 Grass is rated Be careful\./);
     expect(sent[0]?.text).toContain("&amp; &lt;volatile&gt;");
-    expect(sent[0]?.text).toContain('Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a>');
+    expect(sent[0]?.text).toContain('Powered by <a href="https://www.coingecko.com/en/api/">Coingecko API</a>');
     const markup = sent[0]?.options["reply_markup"] as { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> };
     expect(markup.inline_keyboard.flat()).toEqual([{ text: "Full report: BONK", callback_data: `chk:${BONK.facts.mint}` }]);
 

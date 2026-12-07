@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { EXAMPLE_TTL_MS, ExampleToken, pickExamples } from "../src/alexa/example.js";
 
 describe("pickExamples", () => {
-  it("keeps the coins whose name is one plain, sayable word, in CoinGecko's order and as CoinGecko writes them", () => {
-    // The order CoinGecko gave for its Solana meme category on 7 Dec 2026.
+  it("keeps the coins whose name is one plain, sayable word, in Coingecko's order and as Coingecko writes them", () => {
+    // The order Coingecko gave for its Solana meme category on 7 Dec 2026.
     const coins = [{ name: "Official Trump" }, { name: "Pudgy Penguins" }, { name: "Bonk" }, { name: "dogwifhat" }, { name: "Useless Coin" }, { name: "Comedian" }];
     expect(pickExamples(coins)).toEqual(["Bonk", "dogwifhat", "Comedian"]);
     expect(pickExamples(coins, 1)).toEqual(["Bonk"]);
@@ -49,7 +49,7 @@ describe("ExampleToken", () => {
     expect(example.names()).toEqual(["Jupiter"]);
   });
 
-  it("keeps the last example when CoinGecko cannot be reached, and does not retry on every request", async () => {
+  it("keeps the last example when Coingecko cannot be reached, and does not retry on every request", async () => {
     let now = 0;
     let fail = false;
     let calls = 0;

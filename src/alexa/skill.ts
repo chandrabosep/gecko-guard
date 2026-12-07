@@ -103,7 +103,7 @@ export interface AlexaSkillDeps {
   linker: Pick<AccountLinker, "chatFor" | "issueCode" | "liveCode" | "codeTtlMinutes"> & Partial<Pick<AccountLinker, "onLinked">>;
   phone: PhoneNotifier;
   /**
-   * The ticker of a CoinGecko coin id. The TOKEN values in the interaction model
+   * The ticker of a Coingecko coin id. The TOKEN values in the interaction model
    * carry coin ids (pnpm alexa:sync-tokens), and a match is looked up by its ticker.
    */
   tickerOf?: TokenLookups["tickerOf"];
@@ -120,7 +120,7 @@ export interface AlexaSkillDeps {
   botUsername?: string | undefined;
   /**
    * The tokens named in hints such as "for example: is Bonk safe?", read from the
-   * CoinGecko API (src/alexa/example.ts). They take turns. Absent or empty, hints name no token.
+   * Coingecko API (src/alexa/example.ts). They take turns. Absent or empty, hints name no token.
    */
   exampleTokens?: (() => readonly string[]) | null;
   /** Where a session starts in the rotation of examples. Default: Math.random. */
@@ -187,7 +187,7 @@ type Memo = "remember" | "code" | "skip";
 
 /**
  * No token name is written here. `eg` is one of today's example tokens
- * (src/alexa/example.ts, read from the CoinGecko API); with none to hand, a
+ * (src/alexa/example.ts, read from the Coingecko API); with none to hand, a
  * hint is worded without one. `s` is a whole thing to say, dealt from the
  * deck in src/alexa/suggest.ts. Both change from one hint to the next, so the
  * skill does not repeat the same example all session.
@@ -200,7 +200,7 @@ const SAY = {
   whichToken: (eg: Example) => `Which token should I check? ${eg ? `For example, say: is ${eg} safe?` : "Say its name or its ticker."}`,
   whichTokenReprompt: (eg: Example) => (eg ? `Tell me a token name, like ${eg}.` : "Tell me a token's name or its ticker."),
   help: (s: string, other: string) =>
-    "I check how risky a Solana token looks, and answer questions about crypto, using data from the CoinGecko API. " +
+    "I check how risky a Solana token looks, and answer questions about crypto, using data from the Coingecko API. " +
     `Just ask in your own words, like: ${s}? Or: ${other}? ` +
     "Say link my telegram to get full reports on your phone. " +
     "The rating is my own analysis, not financial advice. Which token should I check?",
@@ -269,9 +269,12 @@ const SAY = {
   slowButComing: "I'll send the full report to your Telegram as soon as it's ready.",
 } as const;
 
-/** Escapes text for SSML. Everything spoken goes through this unless it is SSML we built ourselves. */
+/**
+ * Escapes text for SSML. Everything spoken goes through this unless it is SSML we built ourselves.
+ * "Coingecko" is written as one word, the way the brand writes it, and said as two.
+ */
 export function ssml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  return text.replace(/Coingecko/g, "Coin Gecko").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 
 function isIntent(input: HandlerInput, ...names: string[]): boolean {
@@ -896,7 +899,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
   /**
    * A free-form question -> the agent, which decides what to fetch from the
-   * CoinGecko API. It has to answer inside the voice deadline. If it cannot,
+   * Coingecko API. It has to answer inside the voice deadline. If it cannot,
    * the request is cancelled, Alexa says so, and a linked user gets the full
    * answer in Telegram.
    */

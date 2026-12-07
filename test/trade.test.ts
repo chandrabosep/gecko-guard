@@ -16,7 +16,7 @@ import { healthyFacts } from "./helpers/facts.js";
 import { fillerKey, order, signModified, signTransaction, testWallet, toBase64, unsignedTransaction, type TestWallet } from "./helpers/solana.js";
 
 /**
- * The trade service with Jupiter, the RPC node and CoinGecko replaced by
+ * The trade service with Jupiter, the RPC node and Coingecko replaced by
  * scripted stand-ins. The wallet is a real Ed25519 keypair made for the test,
  * so the signature checks are the real ones.
  */
@@ -25,7 +25,7 @@ const CHAT = 7;
 const BONK_MINT = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 const WIF_MINT = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
 const FAKE_MINT = "FakeBonk11111111111111111111111111111111111";
-/** CoinGecko simple price as recorded live: euros and dollars per SOL and per USDC. */
+/** Coingecko simple price as recorded live: euros and dollars per SOL and per USDC. */
 const PRICES = { solana: { usd: 55.82, eur: 5190.04, last_updated_at: 1796500414 }, "usd-coin": { usd: 0.999566, eur: 92.94, last_updated_at: 1796500414 } };
 const BONK_PRICE = 0.0000017;
 
@@ -78,7 +78,7 @@ function harness(options: HarnessOptions = {}) {
     lookup: async (query: string): Promise<LookupResult> => {
       calls.lookups.push(query);
       const hit = tokens[query.toLowerCase()] ?? tokens[query];
-      if (hit === "throw") throw new Error("CoinGecko is down");
+      if (hit === "throw") throw new Error("Coingecko is down");
       if (!hit || hit === "not_found") return { kind: "not_found", query, otherChainCount: 0, notes: [] };
       const others = options.ranked?.[query.toLowerCase()] ?? [];
       return { kind: "assessed", assessed: hit, query, ranked: [hit, ...others].map(candidate), otherChainCount: 0, notes: [] };
@@ -169,8 +169,8 @@ const signedBy = (unsigned: string, wallet: TestWallet) => toBase64(signTransact
 
 // --------------------------------------------------------------- conversion
 
-describe("turning what was said into an exact amount (CoinGecko rates)", () => {
-  it("buy 500 euros of BONK: euros become SOL at CoinGecko's SOL price in euros, and the rate is stated", async () => {
+describe("turning what was said into an exact amount (Coingecko rates)", () => {
+  it("buy 500 euros of BONK: euros become SOL at Coingecko's SOL price in euros, and the rate is stated", async () => {
     const h = harness();
     const plan = await h.card(buy(500, "EUR"));
     expect(plan.input.mint).toBe(SOL_MINT);
@@ -178,8 +178,8 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     // 500 / 5190.04 = 0.096338371… SOL
     expect(plan.amountRaw).toBe(96_338_371n);
     expect(plan.conversion).toEqual({ kind: "fiat_to_asset", fiat: "EUR", amount: 500, asset: "SOL", assetPriceInFiat: 5190.04 });
-    expect(conversionNote(plan)).toBe("€500 at 1 SOL = €5,190.04 (CoinGecko rate)");
-    // In dollars, through the same CoinGecko answer: 0.096338371 SOL x $55.82.
+    expect(conversionNote(plan)).toBe("€500 at 1 SOL = €5,190.04 (Coingecko rate)");
+    // In dollars, through the same Coingecko answer: 0.096338371 SOL x $55.82.
     expect(plan.estimateUsd).toBeCloseTo(5.3776, 3);
     expect(h.calls.prices).toEqual([{ ids: ["solana", "usd-coin"], vs: ["usd", "eur"] }]);
     // Jupiter is asked for exactly that amount, for this wallet.
@@ -192,7 +192,7 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     expect(withSol.input.symbol).toBe("SOL");
     expect(withSol.amountRaw).toBe(179_147_259n); // 10 / 55.82
     expect(withSol.estimateUsd).toBeCloseTo(10, 6);
-    expect(conversionNote(withSol)).toBe("$10 at 1 SOL = $55.82 (CoinGecko rate)");
+    expect(conversionNote(withSol)).toBe("$10 at 1 SOL = $55.82 (Coingecko rate)");
 
     const withUsdc = await h.card(buy(10, "USD", "WIF", "USDC"));
     expect(withUsdc.input.mint).toBe(USDC_MINT);
@@ -218,7 +218,7 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     const plan = await h.card(buy(1_000_000, "TOKEN"));
     // 1,000,000 x $0.0000017 = $1.70, / $55.82 per SOL = 0.030455034 SOL
     expect(plan.amountRaw).toBe(30_455_034n);
-    expect(conversionNote(plan)).toContain("1M BONK at $0.0000017 each, with 1 SOL = $55.82 (CoinGecko rates)");
+    expect(conversionNote(plan)).toContain("1M BONK at $0.0000017 each, with 1 SOL = $55.82 (Coingecko rates)");
     expect(conversionNote(plan)).toContain("estimate");
   });
 
@@ -246,16 +246,16 @@ describe("turning what was said into an exact amount (CoinGecko rates)", () => {
     expect(plan.amountRaw).toBe(123_456n);
   });
 
-  it("sell $5 of BONK and sell 500 euros of BONK: money becomes tokens at CoinGecko's token price", async () => {
+  it("sell $5 of BONK and sell 500 euros of BONK: money becomes tokens at Coingecko's token price", async () => {
     const h = harness({ balances: [bonkBalance(10n ** 13n)] });
     const dollars = await h.card(sell(5, "USD"));
     // $5 / $0.0000017 = 2,941,176.47058 BONK (5 decimals)
     expect(dollars.amountRaw).toBe(294_117_647_058n);
     expect(dollars.estimateUsd).toBeCloseTo(5, 6);
-    expect(conversionNote(dollars)).toBe("$5 of BONK at $0.0000017 each (CoinGecko rate)");
+    expect(conversionNote(dollars)).toBe("$5 of BONK at $0.0000017 each (Coingecko rate)");
 
     const euros = await h.card(sell(500, "EUR"));
-    // €500 -> SOL -> dollars with the same CoinGecko answer: 500 / 5190.04 x 55.82 = $5.3776…
+    // €500 -> SOL -> dollars with the same Coingecko answer: 500 / 5190.04 x 55.82 = $5.3776…
     expect(euros.estimateUsd).toBeCloseTo((500 / 5190.04) * 55.82, 6);
     expect(conversionNote(euros)).toContain("€500 (about $5.38) of BONK");
   });
@@ -813,7 +813,7 @@ describe("the trade in words (shared by the Telegram card and the sign page)", (
     expect(tradeTitle(plan)).toBe("Buy BONK");
     const rows = tradeRows(plan);
     expect(rows.map((r) => r.label)).toEqual(["You pay", "You receive (estimate)", "At the very least", "Value", "Price impact", "Jupiter fee", "Network fee"]);
-    expect(rows[0]).toEqual({ label: "You pay", value: "0.09633 SOL", note: "€500 at 1 SOL = €5,190.04 (CoinGecko rate)" });
+    expect(rows[0]).toEqual({ label: "You pay", value: "0.09633 SOL", note: "€500 at 1 SOL = €5,190.04 (Coingecko rate)" });
     expect(rows[1]?.value).toBe("328,976 BONK");
     expect(rows[2]).toEqual({ label: "At the very least", value: "327,331 BONK", note: "If the price slips more than 0.5% the swap cancels itself" });
     expect(rows[3]).toEqual({ label: "Value", value: "about $0.56", note: "Jupiter's valuation" });

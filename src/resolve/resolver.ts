@@ -13,7 +13,7 @@ import { rankScore, sortCandidates, type Candidate } from "./rank.js";
  *   ticker or name      -> ranked candidates, likely-real one first
  *
  * Call sequence for a ticker (docs/research/coingecko.md 3(b)):
- *   1. local coins/list index      CoinGecko-listed Solana coins with that symbol/name (no API call)
+ *   1. local coins/list index      Coingecko-listed Solana coins with that symbol/name (no API call)
  *   2. onchain/search/pools        unlisted tokens using the same symbol/name
  *   3. tokens/multi?include=top_pools   one call for every candidate's market data
  *   4. tokens/{mint}/info          only for the top few: holders, authorities
@@ -28,7 +28,7 @@ export type Resolution =
       top: Candidate;
       /** Every other token with this name, best first. Callers decide how many to show. */
       alternatives: Candidate[];
-      /** CoinGecko-listed coins on other chains that share the ticker. */
+      /** Coingecko-listed coins on other chains that share the ticker. */
       otherChainCount: number;
       notes: string[];
     }
@@ -72,9 +72,9 @@ export class TokenResolver {
     const notes: string[] = [];
     const matches = new Map<string, "symbol" | "name">();
 
-    // 1. CoinGecko-listed coins on Solana, from the local index.
+    // 1. Coingecko-listed coins on Solana, from the local index.
     const indexReady = await this.coinIndex.ensureFresh();
-    if (!indexReady) notes.push("CoinGecko's coin list could not be loaded, so listed coins without active pools may be missing.");
+    if (!indexReady) notes.push("Coingecko's coin list could not be loaded, so listed coins without active pools may be missing.");
     const local = this.coinIndex.find(query);
     for (const coin of local.solana) {
       matches.set(coin.mint, coin.symbol.toLowerCase() === query ? "symbol" : "name");
@@ -136,7 +136,7 @@ export class TokenResolver {
   private build(entry: MultiTokenEntry, match: "symbol" | "name", info: RawTokenInfoResponse | null, enriched: boolean, fetchedAt: Date): Candidate {
     const facts = buildTokenFacts({ mint: entry.mint, token: entry.token, topPools: entry.topPools, info, fetchedAt });
     // Onchain names are self-reported and often identical ("Pepe"). For listed
-    // coins use CoinGecko's reviewed name, which tells them apart ("Pepe on SOL").
+    // coins use Coingecko's reviewed name, which tells them apart ("Pepe on SOL").
     const listed = this.coinIndex.getByMint(entry.mint);
     if (listed && facts.coingeckoListed) {
       if (listed.name) facts.name = listed.name;

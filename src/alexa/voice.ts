@@ -241,7 +241,7 @@ export function spokenTradeAmount(trade: Pick<VoiceTrade, "amount" | "unit" | "t
 
 /**
  * A portfolio in one breath: the total, then the three biggest holdings.
- * Numbers are CoinGecko's values, rounded the way they are said.
+ * Numbers are Coingecko's values, rounded the way they are said.
  */
 export function voicePortfolio(summary: { totalUsd: number | null; count: number; top: ReadonlyArray<{ name: string; valueUsd: number | null }> }): string {
   const total =

@@ -1,7 +1,7 @@
 import type { Verdict } from "../risk/types.js";
 import type { BaseAsset } from "../solana/constants.js";
 
-/** Ordinary currencies an amount can be stated in. Converted with CoinGecko's simple price. */
+/** Ordinary currencies an amount can be stated in. Converted with Coingecko's simple price. */
 export const FIAT = {
   USD: { symbol: "$", vs: "usd", name: "US dollars" },
   EUR: { symbol: "€", vs: "eur", name: "euros" },
@@ -48,7 +48,7 @@ export interface TradeAsset {
   decimals: number;
 }
 
-/** How a stated amount became the amount that is swapped. Every rate is CoinGecko's. */
+/** How a stated amount became the amount that is swapped. Every rate is Coingecko's. */
 export type Conversion =
   /** The amount was given in the asset that is paid or sold: nothing to convert. */
   | { kind: "direct" }
@@ -124,7 +124,7 @@ export interface TradePlan {
   output: TradeAsset;
   amountRaw: bigint;
   conversion: Conversion;
-  /** Dollar value from CoinGecko prices. Null when CoinGecko has no price for the token. */
+  /** Dollar value from Coingecko prices. Null when Coingecko has no price for the token. */
   estimateUsd: number | null;
   /** The quote shown on the card. */
   quote: QuoteView;

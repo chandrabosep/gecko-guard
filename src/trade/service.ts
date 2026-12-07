@@ -29,7 +29,7 @@ import {
  * Buying and selling, without ever holding a key.
  *
  *   prepare  resolve the token, run the risk engine, turn the stated amount
- *            into an exact input amount (CoinGecko rates), apply the limits,
+ *            into an exact input amount (Coingecko rates), apply the limits,
  *            take a Jupiter quote. The result is a plan with a one-time token.
  *   order    when the user taps "approve" on the sign page: a FRESH Jupiter
  *            order for their wallet (a swap transaction is only valid for
@@ -49,7 +49,7 @@ export const MAX_ORDERS_PER_PLAN = 8;
 /** If the fresh quote pays out this much less than the card showed, the sign page asks again before the wallet opens. */
 export const PRICE_MOVE_TOLERANCE_BPS = 200;
 /**
- * The dollar limit is applied to CoinGecko's valuation, exactly. Jupiter values
+ * The dollar limit is applied to Coingecko's valuation, exactly. Jupiter values
  * the same trade from its own prices, so its figure is allowed this much above
  * the limit before the trade is refused on that count as well.
  */
@@ -69,9 +69,9 @@ export type Refusal =
   | { code: "balance_unavailable" }
   | { code: "same_asset" }
   | { code: "token_details" }
-  /** CoinGecko has no price for the token, so the amount cannot be converted. */
+  /** Coingecko has no price for the token, so the amount cannot be converted. */
   | { code: "no_price"; symbol: string }
-  /** Neither CoinGecko nor Jupiter could value the trade, so it cannot be checked against the limit. */
+  /** Neither Coingecko nor Jupiter could value the trade, so it cannot be checked against the limit. */
   | { code: "no_value" }
   | { code: "no_balance"; symbol: string }
   | { code: "insufficient_balance"; symbol: string; have: string; want: string }
@@ -124,7 +124,7 @@ export interface TradeServiceDeps {
 type Assessment = Assessed;
 
 interface Prices {
-  /** Price of one SOL / one USDC in each currency asked for, straight from CoinGecko. */
+  /** Price of one SOL / one USDC in each currency asked for, straight from Coingecko. */
   SOL: Partial<Record<string, number>>;
   USDC: Partial<Record<string, number>>;
 }
@@ -294,7 +294,7 @@ export class TradeService {
     const output = request.side === "buy" ? target : counterAsset;
     if (input.mint === output.mint) return refuse({ code: "same_asset" });
 
-    // --- CoinGecko rates -------------------------------------------------------
+    // --- Coingecko rates -------------------------------------------------------
     const fiat: FiatCode | null = isFiat(unit) ? unit : null;
     let prices: Prices;
     try {
@@ -347,7 +347,7 @@ export class TradeService {
         let usdValue: number | null;
         if (fiat === "USD") usdValue = amount;
         else if (fiat) {
-          // Cross rate through SOL: both numbers come from the same CoinGecko answer.
+          // Cross rate through SOL: both numbers come from the same Coingecko answer.
           const solInFiat = prices.SOL[FIAT[fiat].vs] ?? null;
           const solInUsd = prices.SOL["usd"] ?? null;
           usdValue = solInFiat !== null && solInUsd !== null ? (amount / solInFiat) * solInUsd : null;

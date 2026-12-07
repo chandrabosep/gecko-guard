@@ -74,7 +74,7 @@ describe("verdictCard", () => {
     const report = assessRisk(healthyFacts());
     const withImage = verdictCard({ facts: healthyFacts({ imageUrl: "https://coin-images.coingecko.com/coins/images/1/large/x.png" }), report }, 1);
     expect(withImage.icon).toBe("https://coin-images.coingecko.com/coins/images/1/large/x.png");
-    // CoinGecko answers "missing.png" for a token with no image.
+    // Coingecko answers "missing.png" for a token with no image.
     const missing = verdictCard({ facts: healthyFacts({ imageUrl: "missing.png" }), report }, 1);
     expect(missing.icon).toBeUndefined();
     expect(missing.initial).toBe("S");
@@ -174,6 +174,11 @@ describe("welcomeCard", () => {
 });
 
 describe("pairCard", () => {
+  it("credits the data with one of Coingecko's approved attribution lines", () => {
+    const directive = cardDirective(pairCard({ code: "481516", expires: "in 10 minutes" }));
+    expect(JSON.stringify(directive)).toContain("Data provided by Coingecko");
+  });
+
   it("shows the command, the code one digit per tile, and how long it lasts", () => {
     const card = pairCard({ code: "481516", botUsername: "gecko_guard_bot", expires: "in 10 minutes", assetBaseUrl: "https://gecko-guard.example/" });
     expect(card.title).toBe("Link your Telegram");

@@ -1,7 +1,7 @@
 /**
  * Normalized token facts. This is the only shape the risk engine, the
  * resolver ranking and the message formatter see. Every value here comes
- * straight from a CoinGecko API response; `null` (or "unknown") means the
+ * straight from a Coingecko API response; `null` (or "unknown") means the
  * API did not give us the value. Nothing is guessed or filled in.
  */
 
@@ -47,7 +47,7 @@ export interface TradeFacts {
 }
 
 /**
- * Big holders that CoinGecko itself lists as "non-circulating" (team, treasury,
+ * Big holders that Coingecko itself lists as "non-circulating" (team, treasury,
  * vesting and similar wallets) in `/coins/{id}/supply_breakdown`. Only set when
  * the wallet's address appears both there and in `top_holders`.
  */
@@ -56,7 +56,7 @@ export interface NonCirculatingHolders {
   count: number;
   /** Their combined share of supply, summed from `top_holders` `percentage`. */
   pct: number;
-  /** CoinGecko's labels for them, as written, without duplicates. Can be empty: some wallets have no label. */
+  /** Coingecko's labels for them, as written, without duplicates. Can be empty: some wallets have no label. */
   labels: string[];
 }
 
@@ -70,10 +70,10 @@ export interface TokenFacts {
   mint: string;
   name: string | null;
   symbol: string | null;
-  /** The token's picture, for screens. CoinGecko's own for a listed coin, else the one on the onchain record. */
+  /** The token's picture, for screens. Coingecko's own for a listed coin, else the one on the onchain record. */
   imageUrl?: string | null;
 
-  // --- CoinGecko listing (coins/{id}, coingecko_coin_id) ---
+  // --- Coingecko listing (coins/{id}, coingecko_coin_id) ---
   /** true/false from `coingecko_coin_id`; null if no onchain call succeeded. */
   coingeckoListed: boolean | null;
   coingeckoCoinId: string | null;
@@ -82,7 +82,7 @@ export interface TokenFacts {
   publicNotice: string | null;
   additionalNotices: string[];
   categories: string[];
-  /** CoinGecko-reviewed description (listed coins only). */
+  /** Coingecko-reviewed description (listed coins only). */
   description: string | null;
   gtVerified: boolean | null;
   /** `market_data.circulating_supply` and `total_supply` from coins/{id} (listed coins only). */
@@ -110,7 +110,7 @@ export interface TokenFacts {
    * labelled LP and the wallets counted in `nonCirculatingHolders`.
    */
   top10Source: "token_info" | "top_holders_ex_lp" | null;
-  /** Wallets left out of `top10HolderPct` because CoinGecko lists them as non-circulating. Null when there are none or no data. */
+  /** Wallets left out of `top10HolderPct` because Coingecko lists them as non-circulating. Null when there are none or no data. */
   nonCirculatingHolders: NonCirculatingHolders | null;
   devHoldingPct: number | null;
   /** GeckoTerminal score, 0-100. Minor input only. */

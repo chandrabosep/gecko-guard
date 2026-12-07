@@ -23,7 +23,7 @@ import type {
 } from "./types.js";
 
 /**
- * Raw CoinGecko responses -> TokenFacts. Pure functions, no I/O.
+ * Raw Coingecko responses -> TokenFacts. Pure functions, no I/O.
  * Rule: a value is copied or it is null. Nothing is estimated here.
  */
 
@@ -45,7 +45,7 @@ export function tri(value: string | null | undefined): TriState {
   return v === "yes" ? "yes" : v === "no" ? "no" : "unknown";
 }
 
-/** CoinGecko notices are HTML strings. Keep the words and link targets, drop the tags. */
+/** Coingecko notices are HTML strings. Keep the words and link targets, drop the tags. */
 export function stripHtml(html: string | null | undefined): string | null {
   if (!html) return null;
   const text = html
@@ -154,9 +154,9 @@ export function oldestPoolDate(pools: PoolFacts[]): string | null {
 }
 
 /**
- * Addresses CoinGecko's supply breakdown lists as non-circulating, with its
+ * Addresses Coingecko's supply breakdown lists as non-circulating, with its
  * label for each (null when it gives none). Rows flagged `anomaly` are left
- * out: CoinGecko marks those balances as unreliable, so we don't lean on them.
+ * out: Coingecko marks those balances as unreliable, so we don't lean on them.
  */
 export function nonCirculatingWallets(res: RawSupplyBreakdown | null | undefined): Map<string, string | null> {
   const wallets = new Map<string, string | null>();
@@ -170,7 +170,7 @@ export function nonCirculatingWallets(res: RawSupplyBreakdown | null | undefined
 export interface Top10Summary {
   /** Share of supply held by the 10 biggest wallets that are left after the exclusions. */
   pct: number;
-  /** Excluded because CoinGecko lists the wallet as non-circulating. Null when none matched. */
+  /** Excluded because Coingecko lists the wallet as non-circulating. Null when none matched. */
   nonCirculating: NonCirculatingHolders | null;
 }
 
@@ -178,7 +178,7 @@ export interface Top10Summary {
  * Top-10 share from the top_holders endpoint, leaving out two kinds of rows:
  *
  *  - liquidity-pool accounts (the endpoint's own label "LP")
- *  - wallets whose ADDRESS is in CoinGecko's supply breakdown as non-circulating
+ *  - wallets whose ADDRESS is in Coingecko's supply breakdown as non-circulating
  *
  * A wallet is only left out when the API names it. The endpoint's other labels
  * ("Wallet 3", "1", "2" in live data) say nothing about who owns a wallet, so
@@ -344,7 +344,7 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
   const token = src.token?.attributes ?? null;
   const coin = src.coin ?? null;
 
-  // Identity. Onchain names are self-reported; prefer CoinGecko's reviewed name when listed.
+  // Identity. Onchain names are self-reported; prefer Coingecko's reviewed name when listed.
   facts.name = coin?.name ?? token?.name ?? info?.name ?? null;
   facts.symbol = coin?.symbol ? coin.symbol.toUpperCase() : (token?.symbol ?? info?.symbol ?? null);
   facts.imageUrl = coin?.image?.large ?? coin?.image?.small ?? token?.image_url ?? info?.image_url ?? null;
@@ -396,7 +396,7 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
   facts.launchpad = launchpad(info?.launchpad_details ?? token?.launchpad_details);
 
   // Analyst plan: the top-10 share from the holder list replaces the cruder number.
-  // Pool accounts are removed, and so are wallets CoinGecko names as non-circulating.
+  // Pool accounts are removed, and so are wallets Coingecko names as non-circulating.
   const top10 = summarizeTopHolders(src.topHolders, src.supplyBreakdown);
   if (top10 !== null) {
     facts.top10HolderPct = top10.pct;
@@ -417,7 +417,7 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
   facts.oldestPoolCreatedAt = oldestPoolDate(pools);
   facts.trades24h = sumTrades(pools);
 
-  // 24h price change: CoinGecko's cross-exchange number when listed, else the top pool's.
+  // 24h price change: Coingecko's cross-exchange number when listed, else the top pool's.
   const cgChange = num(coin?.market_data?.price_change_percentage_24h);
   if (cgChange !== null) {
     facts.priceChange24hPct = cgChange;
