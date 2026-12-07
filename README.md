@@ -38,7 +38,7 @@ Any Echo says the answer, and an Echo Show also shows a card.
 ## Try it
 
 - **Telegram:** open [@gecko_guard_bot](https://telegram.me/gecko_guard_bot) and send `BONK`, `is WIF safe?`, `/check PEPE` or any Solana token address.
-- **Alexa:** paste the skill's model into the Alexa developer console, build and test. Steps are in [docs/alexa-setup.md](docs/alexa-setup.md).
+- **Alexa:** the skill is in beta, so you run your own copy: start the app, then paste the skill's model into your Alexa developer console. Steps are in [docs/alexa-setup.md](docs/alexa-setup.md).
 
 ## Run it yourself
 
@@ -129,7 +129,7 @@ Token checks, look-alike handling, free-form questions, wallet connection, portf
 
 | Read | For |
 |---|---|
-| [docs/alexa-setup.md](docs/alexa-setup.md) | Trying the skill, and running your own |
+| [docs/alexa-setup.md](docs/alexa-setup.md) | Setting the skill up on your own Alexa |
 | [docs/alexa-reference.md](docs/alexa-reference.md) | How the skill listens and answers, token names, screen cards |
 | [docs/ask-anything.md](docs/ask-anything.md) | The question-answering agent, its tools and its guards |
 | [docs/trading.md](docs/trading.md) | Wallets, portfolio and trading: the flow, the limits, the tests |

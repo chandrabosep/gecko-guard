@@ -5,35 +5,41 @@
       "locales": {
         "en-US": {
           "name": "Gecko Guard",
-          "summary": "Ask how risky a Solana token looks, in plain English.",
-          "description": "Gecko Guard checks a Solana token against Coingecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by Coingecko API.",
+          "summary": "Ask about any Solana token: how risky it looks, what whales are doing, the news and the market mood.",
+          "description": "Gecko Guard answers questions about Solana tokens in plain English, using Coingecko API data.\n\nAsk how risky a token looks and you get a rating with the reasons, in one or two sentences. Many tokens share a name, so it tells you how many do and describes the most established one.\n\nYou can also ask:\n- Are whales buying or selling a token? You hear the day's big buys against its big sells.\n- What's the news on a token?\n- How is the market feeling? You hear the fear and greed index.\n- What's trending, and what's new on Solana today?\n- What's in my wallet? This works after you connect a wallet in Telegram.\n\nLink your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there.\n\nThe risk rating is Gecko Guard's own analysis. What whales, the news and the market mood show is what happened, not what will happen. Nothing here is financial advice. Data: Powered by Coingecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard what's trending today",
-            "Alexa, ask gecko guard to link my telegram"
+            "Alexa, ask gecko guard if bonk is safe",
+            "Alexa, ask gecko guard are whales buying jupiter"
           ],
           "keywords": [
             "solana",
             "crypto",
             "token",
             "safety",
+            "whales",
+            "news",
+            "market",
             "coingecko"
           ]
         },
         "en-IN": {
           "name": "Gecko Guard",
-          "summary": "Ask how risky a Solana token looks, in plain English.",
-          "description": "Gecko Guard checks a Solana token against Coingecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by Coingecko API.",
+          "summary": "Ask about any Solana token: how risky it looks, what whales are doing, the news and the market mood.",
+          "description": "Gecko Guard answers questions about Solana tokens in plain English, using Coingecko API data.\n\nAsk how risky a token looks and you get a rating with the reasons, in one or two sentences. Many tokens share a name, so it tells you how many do and describes the most established one.\n\nYou can also ask:\n- Are whales buying or selling a token? You hear the day's big buys against its big sells.\n- What's the news on a token?\n- How is the market feeling? You hear the fear and greed index.\n- What's trending, and what's new on Solana today?\n- What's in my wallet? This works after you connect a wallet in Telegram.\n\nLink your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there.\n\nThe risk rating is Gecko Guard's own analysis. What whales, the news and the market mood show is what happened, not what will happen. Nothing here is financial advice. Data: Powered by Coingecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard what's trending today",
-            "Alexa, ask gecko guard to link my telegram"
+            "Alexa, ask gecko guard if bonk is safe",
+            "Alexa, ask gecko guard are whales buying jupiter"
           ],
           "keywords": [
             "solana",
             "crypto",
             "token",
             "safety",
+            "whales",
+            "news",
+            "market",
             "coingecko"
           ]
         }
@@ -41,7 +47,7 @@
       "isAvailableWorldwide": true,
       "distributionCountries": [],
       "category": "BUSINESS_AND_FINANCE",
-      "testingInstructions": "Say 'Alexa, open gecko guard'. The skill suggests a question about a token by name; ask it, or say 'what's trending on solana' and then ask whether one of the tokens it names is safe. To test linking, say 'link my telegram' and send the spoken code to the Telegram bot as /link 123456. No account or purchase is needed."
+      "testingInstructions": "Say 'Alexa, open gecko guard'. The skill suggests a question; ask it, or say 'is bonk safe'. Then try 'are whales buying jupiter', 'how's the market feeling' and 'what's trending on solana'. To test linking, say 'link my telegram' and send the spoken code to the Telegram bot as /link 123456. No account or purchase is needed."
     },
     "apis": {
       "custom": {
