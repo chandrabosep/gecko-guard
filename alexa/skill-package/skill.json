@@ -9,7 +9,7 @@
           "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard what's trending on solana",
+            "Alexa, ask gecko guard what's trending today",
             "Alexa, ask gecko guard to link my telegram"
           ],
           "keywords": [
@@ -26,7 +26,7 @@
           "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard what's trending on solana",
+            "Alexa, ask gecko guard what's trending today",
             "Alexa, ask gecko guard to link my telegram"
           ],
           "keywords": [
