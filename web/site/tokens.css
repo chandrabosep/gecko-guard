@@ -1,0 +1,68 @@
+/* Hallmark · tokens for the Gecko Guard website
+ * theme: Coingecko's brand guide (brand.coingecko.com): Inter, Gecko Green, Moon Light, flat surfaces
+ * axes: paper light / display neo-grotesque / accent chromatic-green
+ * Every colour, font, space and easing the pages use is named here. Pages reference the names, never raw values.
+ */
+:root {
+  color-scheme: light;
+
+  /* Moon Light canvas with the Moon Dust neutrals */
+  --color-paper:   #FFFFFF;
+  --color-paper-2: #F8FAFC;
+  --color-paper-3: #F1F5F9;
+  --color-paper-4: #E2E8F0;
+  --color-ink:     #0F172A;
+  --color-ink-2:   #475569;
+  --color-ink-3:   #64748B;
+  --color-edge:        rgb(203 213 225 / 0.6);
+  --color-edge-strong: #CBD5E1;
+  --color-shadow:      rgb(15 23 42 / 0.22);
+  --color-nav:         rgb(255 255 255 / 0.82);
+
+  /* Gecko Green. As a fill it carries dark text; as text on white it is too pale, so links use Forest Green. */
+  --color-accent:       #4BCC00;
+  --color-accent-hover: #43B800;
+  --color-accent-ink:   #0D1217;
+  --color-accent-text:  #19412D;
+  --color-focus:        #0F172A;
+
+  /* Alexa's own light. Used on the devices and on her name, nowhere else. */
+  --color-alexa:      #0A82C4;
+  --color-alexa-glow: rgb(47 179 252 / 0.4);
+  --color-alexa-wash: rgb(47 179 252 / 0.1);
+
+  /* The three ratings. Coingecko's own success, warning and danger colours, used only for the rating dots. */
+  --color-ok:     #00A83E;
+  --color-warn:   #FFDD33;
+  --color-danger: #FF3A33;
+
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-body:    "Inter", system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  --space-3xs: 0.25rem;  --space-2xs: 0.5rem;  --space-xs: 0.75rem;
+  --space-sm:  1rem;     --space-md:  1.5rem;  --space-lg: 2rem;
+  --space-xl:  3rem;     --space-2xl: 4.5rem;  --space-3xl: 7rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --section: clamp(4rem, 7.5vw, 6.5rem);
+
+  --text-xs: 0.8125rem;  --text-sm: 0.9375rem; --text-md: 1.0625rem;
+  --text-lg: 1.25rem;    --text-xl: 1.5rem;
+  --text-2xl: clamp(1.75rem, 2.6vw, 2.5rem);
+  --text-display: clamp(2.25rem, 4.6vw, 4rem);
+  --text-statement: clamp(2.25rem, 6vw, 5.5rem);
+
+  /* the brand guide caps rounded corners at 24px; pills stay fully round */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+  --bezel: 0.5rem;
+
+  --ease-out:    cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in:     cubic-bezier(0.5, 0, 0.9, 0.4);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-short: 180ms;
+  --dur-mid:   420ms;
+  --dur-long:  700ms;
+}

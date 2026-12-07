@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Gecko Guard</title>
+<meta name="description" content="What Gecko Guard keeps, what it sends to other services, and how to remove it.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/site/img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/tokens.css">
+<style>
+  /* Same tokens as the home page (tokens.css). */
+  :root { --bg: var(--color-paper); --line: var(--color-paper-4); --text: var(--color-ink); --muted: var(--color-ink-2); --leaf: var(--color-accent-text); --coin: var(--color-accent-text); }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+  a { color: var(--leaf); }
+  :focus-visible { outline: 2px solid var(--coin); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(680px, 100% - 32px); margin-inline: auto; }
+  header { padding-block: 18px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  h1, h2, .brand { font-family: var(--font-display); }
+  h1 { margin: 40px 0 8px; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; letter-spacing: -0.02em; }
+  .lead { margin: 0 0 32px; color: var(--muted); }
+  h2 { margin: 0 0 6px; font-size: 21px; }
+  section { padding-block: 22px; border-top: 1px solid var(--line); }
+  section p, section ul { margin: 0; color: var(--muted); }
+  section ul { padding-left: 20px; }
+  section li + li { margin-top: 6px; }
+  section strong { color: var(--text); font-weight: 600; }
+  code { font: 500 .92em ui-monospace, Menlo, monospace; color: var(--text); }
+  footer { padding-block: 28px 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="/"><img src="/site/img/logo.webp" alt="" width="34" height="34">Gecko Guard</a>
+</header>
+<main class="wrap">
+  <h1>Privacy</h1>
+  <p class="lead">Gecko Guard has no accounts and asks for no name, email or password. This is everything it keeps and where your words go.</p>
+
+  <section>
+    <h2>What it keeps</h2>
+    <ul>
+      <li><strong>The link between your Alexa and your Telegram chat</strong>, if you pair them, so reports reach your phone.</li>
+      <li><strong>Your wallet's public address</strong>, if you connect one. Never a private key or a recovery phrase.</li>
+      <li><strong>The last few turns of a conversation</strong>, in memory for up to 30 minutes, so a follow-up question makes sense. They are not written to disk.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where your words go</h2>
+    <ul>
+      <li><strong>Amazon</strong> turns what you say to Alexa into text, and <strong>Telegram</strong> carries your chat messages.</li>
+      <li><strong>Coingecko</strong> receives the token or wallet address being looked up.</li>
+      <li><strong>Anthropic</strong> receives your question so the answer can be put into plain English.</li>
+      <li><strong>Jupiter</strong> receives the tokens, the amount and your public address when you ask for a trade.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What it never does</h2>
+    <p>It never holds your keys, never moves funds, and never sells or shares what it keeps. A trade only happens when you approve it in your own wallet app.</p>
+  </section>
+
+  <section>
+    <h2>How to remove it</h2>
+    <ul>
+      <li>Send <code>/unlink</code> to the bot to remove the Alexa link.</li>
+      <li>Send <code>/wallet disconnect</code> to remove your wallet address.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <p>Open an issue on <a href="https://github.com/chandrabosep/gecko-guard/issues">GitHub</a>.</p>
+  </section>
+</main>
+<footer><div class="wrap">Gecko Guard's risk rating is its own analysis, not financial advice.</div></footer>
+</body>
+</html>

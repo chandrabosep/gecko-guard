@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gecko Guard: ask Alexa if a Solana token is safe</title>
+<meta name="description" content="An Alexa skill and Telegram bot that tells you, in plain English, how risky a Solana token looks. Built on the Coingecko API.">
+<meta property="og:title" content="Gecko Guard: ask Alexa if a Solana token is safe">
+<meta property="og:description" content="Ask out loud. Get a plain-English risk rating on your Echo and the full report in Telegram. Built on the Coingecko API.">
+<meta property="og:image" content="/assets/telegram/banner-welcome.jpg">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/site/img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/tokens.css">
+<script>document.documentElement.classList.add("js");</script>
+<style>
+/* Hallmark · genre: modern-minimal · macrostructure: Marquee Hero · theme: Coingecko brand guide (tokens.css) · enrichment: Amazon press photos of the devices · nav: N5 · footer: Ft5
+ * tone: clean product page, flat surfaces · anchor hue: Gecko Green · pre-emit critique: P4 H5 E4 S5 R4 V4
+ */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    margin: 0; overflow-x: clip;
+    background: var(--color-paper); color: var(--color-ink);
+    font: 400 var(--text-md)/1.6 var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  img, svg { display: block; max-width: 100%; }
+  img { height: auto; }
+  a { color: inherit; }
+  h1, h2, h3, p, ul, ol, figure { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  h1, h2, h3 { font-family: var(--font-display); font-style: normal; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
+  .wrap { width: min(76rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 2.75rem;
+    padding: 0.4rem 0.4rem 0.4rem 1.25rem; border-radius: var(--radius-pill);
+    font: 600 var(--text-sm)/1 var(--font-body); text-decoration: none; white-space: nowrap;
+    transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn i {
+    display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+    transition: transform var(--dur-mid) var(--ease-out);
+  }
+  .btn:hover i { transform: translate(2px, -2px); }
+  .btn-main { background: var(--color-accent); color: var(--color-accent-ink); }
+  .btn-main:hover { background: var(--color-accent-hover); }
+  .btn-main i { background: var(--color-accent-ink); color: var(--color-accent); }
+  .btn-quiet { background: var(--color-paper-3); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-edge-strong); }
+  .btn-quiet:hover { background: var(--color-paper-4); }
+  .btn-plain { padding-inline: 1.1rem; }
+
+  /* ---------- nav: one floating pill ---------- */
+  .nav {
+    position: fixed; top: var(--space-sm); left: 50%; translate: -50% 0; z-index: 10;
+    display: flex; align-items: center; gap: var(--space-md); width: max-content; max-width: calc(100% - 2 * var(--gutter));
+    padding: 0.375rem 0.375rem 0.375rem 0.875rem; border-radius: var(--radius-pill);
+    background: var(--color-nav); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+    font-size: var(--text-sm);
+  }
+  .brand { display: flex; align-items: center; gap: var(--space-2xs); font: 700 var(--text-md)/1 var(--font-display); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+  .brand img { width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; }
+  .nav-link { color: var(--color-ink-2); text-decoration: none; white-space: nowrap; transition: color var(--dur-short) var(--ease-out); }
+  .nav-link:hover { color: var(--color-ink); }
+
+  /* ---------- hero ---------- */
+  .hero { padding-block: clamp(6rem, 9vw, 7.25rem) var(--section); }
+  .hero-head { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-lg) clamp(2rem, 6vw, 6rem); align-items: end; }
+  .hero h1 { font-size: var(--text-display); font-weight: 700; line-height: 1.06; letter-spacing: -0.035em; }
+  .hero h1 span { color: var(--color-alexa); }
+  .lede { max-width: 42ch; color: var(--color-ink-2); text-wrap: pretty; }
+  .lede strong { font-weight: 600; color: var(--color-ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-md); }
+
+  /* The stage: a question goes in on the left, the device answers on the right. */
+  .stage-shell {
+    margin-top: clamp(2rem, 4vw, 3.25rem); padding: var(--bezel); border-radius: var(--radius-lg);
+    background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-edge);
+  }
+  .stage {
+    border-radius: calc(var(--radius-lg) - var(--bezel)); padding: clamp(1.25rem, 3vw, 2.5rem);
+    background:
+      radial-gradient(60% 55% at 50% 62%, var(--color-alexa-wash), transparent 70%),
+      linear-gradient(var(--color-paper-3), var(--color-paper-2));
+    box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+  .stage-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2.5rem); align-items: center; }
+  .turn-label { font-size: var(--text-sm); color: var(--color-ink-3); }
+  .turn-text { margin-top: var(--space-2xs); }
+  .turn-ask .turn-text { font: 600 var(--text-xl)/1.25 var(--font-display); letter-spacing: -0.02em; }
+  .turn-say .turn-text { font-size: var(--text-lg); line-height: 1.45; min-height: 8.7em; }
+  .turn-say .turn-text span { display: inline-block; white-space: pre; animation: word var(--dur-mid) var(--ease-out) both; animation-delay: calc(var(--i) * 42ms + 280ms); }
+  @keyframes word { from { opacity: 0; transform: translateY(0.35em); } }
+  .turn-note { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-3); }
+
+  .plinth { position: relative; height: clamp(16rem, 29vw, 23rem); }
+  .device {
+    position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: end center; padding-bottom: 7%;
+    opacity: 0; transform: translateY(1rem) scale(0.9); pointer-events: none;
+    transition: opacity var(--dur-mid) var(--ease-out), transform var(--dur-long) var(--ease-out);
+  }
+  .stage[data-device="echo"] .device-echo,
+  .stage[data-device="dot"] .device-dot,
+  .stage[data-device="show"] .device-show { opacity: 1; transform: none; }
+
+  /* The devices are Amazon's press photos. The card on the Echo Show's screen is a real capture from the skill. */
+  .shot { position: relative; isolation: isolate; height: 94%; aspect-ratio: 960 / 1002; max-width: 100%; }
+  .shot-dot { height: 66%; aspect-ratio: 760 / 770; }
+  .shot-show { height: 100%; aspect-ratio: 1400 / 1012; }
+  .shot img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 1.5rem 1.25rem var(--color-shadow)); }
+  .floor {
+    position: absolute; left: -12%; right: -12%; bottom: -7%; height: 24%; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, var(--color-alexa-glow), transparent);
+    animation: breathe 3.4s var(--ease-in-out) infinite;
+  }
+  @keyframes breathe { 50% { opacity: 0.5; } }
+
+  /* The Echo Show is wider than the speakers, so its column takes more of the row. */
+  .stage[data-device="show"] .stage-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.65fr) minmax(0, 0.95fr); }
+
+  /* The picker: three devices, one skill. */
+  .picker {
+    position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(25rem, 100%);
+    margin: clamp(1.25rem, 2.5vw, 2rem) auto 0; padding: 0.375rem; border-radius: var(--radius-md);
+    background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge);
+  }
+  .picker-thumb {
+    position: absolute; top: 0.375rem; bottom: 0.375rem; left: 0.375rem; width: calc((100% - 0.75rem) / 3);
+    border-radius: calc(var(--radius-md) - 0.375rem); background: var(--color-paper-3);
+    box-shadow: inset 0 0 0 1px var(--color-edge-strong); transition: transform var(--dur-long) var(--ease-out);
+  }
+  .stage[data-device="show"] .picker-thumb { transform: translateX(100%); }
+  .stage[data-device="dot"] .picker-thumb { transform: translateX(200%); }
+  .picker button {
+    position: relative; display: grid; justify-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.7rem 0.25rem 0.6rem;
+    border: 0; border-radius: calc(var(--radius-md) - 0.375rem); background: none; cursor: pointer;
+    color: var(--color-ink-3); font: 500 var(--text-sm)/1 var(--font-body); white-space: nowrap;
+    transition: color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+  }
+  .picker button:hover { color: var(--color-ink-2); }
+  .picker button:active { transform: scale(0.97); }
+  .picker button[aria-checked="true"] { color: var(--color-ink); }
+  .picker svg { width: 1.75rem; height: 1.75rem; }
+  .source { margin-top: var(--space-sm); font-size: var(--text-xs); color: var(--color-ink-3); text-align: center; }
+  .source a { color: var(--color-accent-text); }
+
+  /* ---------- below the fold ---------- */
+  .block { padding-block: var(--section); }
+  .block h2 { font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; }
+  .block .sub { margin-top: var(--space-xs); max-width: 44ch; color: var(--color-ink-2); }
+  .block h3 { font-size: var(--text-lg); font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-lg) clamp(2rem, 6vw, 6rem); align-items: start; }
+
+  /* How it works: three steps left to right, each with a small picture of what happens in it. */
+  .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); margin-top: var(--space-xl); counter-reset: step; }
+  .step { position: relative; display: flex; flex-direction: column; min-width: 0; counter-increment: step; }
+  .step-art {
+    display: grid; align-content: center; gap: var(--space-2xs); height: 15rem; padding: var(--space-md);
+    border-radius: var(--radius-md); background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-edge);
+    font-size: var(--text-sm); line-height: 1.35;
+  }
+  /* The arrow from one step to the next sits in the gap between them. */
+  .step + .step::before {
+    content: ""; position: absolute; left: calc(var(--space-lg) / -2 - 1.125rem); top: 6.375rem; z-index: 1; width: 2.25rem; height: 2.25rem;
+    border-radius: 50%; background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+  .step + .step::after {
+    content: ""; position: absolute; left: calc(var(--space-lg) / -2 - 0.35rem); top: 7.25rem; z-index: 1; width: 0.5rem; height: 0.5rem;
+    border-top: 2px solid var(--color-ink-2); border-right: 2px solid var(--color-ink-2); rotate: 45deg;
+  }
+  .step-num { margin-top: var(--space-md); font: 400 var(--text-xs)/1 var(--font-mono); color: var(--color-ink-3); }
+  .step-num::after { content: counter(step); }
+  .step h3 { margin-top: var(--space-2xs); }
+  .step > p:last-child { margin-top: var(--space-3xs); color: var(--color-ink-2); }
+
+  .art-label { font-size: var(--text-xs); color: var(--color-ink-3); }
+  .bubble { max-width: 100%; padding: 0.6rem 0.85rem; border-radius: var(--radius-md); font-weight: 500; color: var(--color-ink); }
+  .bubble-voice {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs); align-items: start; justify-self: start;
+    border-bottom-left-radius: 0.25rem; background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+  .bubble-voice::before { content: ""; width: 1rem; height: 1rem; margin-top: 0.1rem; border-radius: 50%; border: 0.175rem solid var(--color-alexa); }
+  .bubble-chat { justify-self: end; border-bottom-right-radius: 0.25rem; background: var(--color-accent); color: var(--color-accent-ink); }
+  .art-label.is-end { justify-self: end; margin-top: var(--space-2xs); }
+
+  .scale { display: grid; gap: var(--space-2xs); }
+  .scale li {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-xs); align-items: center;
+    padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+  .scale b { font-weight: 600; color: var(--color-ink); }
+  .scale span { grid-column: 2; font-size: var(--text-xs); color: var(--color-ink-2); }
+  .dot { display: inline-block; flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+  .dot-ok { background: var(--color-ok); }
+  .dot-warn { background: var(--color-warn); }
+  .dot-danger { background: var(--color-danger); }
+
+  .msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs); align-items: end; }
+  .msg-face { width: 1.75rem; height: 1.75rem; border-radius: 50%; }
+  .msg-body {
+    display: grid; gap: 0.2rem; padding: 0.7rem 0.85rem; border-radius: var(--radius-md); border-bottom-left-radius: 0.25rem;
+    background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong); color: var(--color-ink-2);
+  }
+  .msg-from { font-size: var(--text-xs); font-style: italic; color: var(--color-ink-3); }
+  .msg-title { display: flex; align-items: center; gap: var(--space-2xs); font-weight: 600; color: var(--color-ink); }
+  .msg-body code { font: 400 var(--text-xs)/1.4 var(--font-mono); color: var(--color-ink-3); }
+  .msg-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xs); margin-top: var(--space-2xs); }
+
+  /* How Solana is used: a plain list, the term on the left and what it means on the right. */
+  .facts { display: grid; margin: 0; }
+  .facts > div { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-2xs) var(--space-lg); padding-block: var(--space-md); }
+  .facts > div:first-child { padding-top: 0; }
+  .facts > div + div { box-shadow: 0 -1px 0 var(--color-edge-strong); }
+  .facts dt { font: 600 var(--text-lg)/1.3 var(--font-display); letter-spacing: -0.015em; }
+  .facts dt code { display: block; margin-top: var(--space-3xs); font: 400 var(--text-xs)/1.4 var(--font-mono); letter-spacing: 0; color: var(--color-ink-3); }
+  .facts dd { margin: 0; color: var(--color-ink-2); }
+
+  .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-sm); margin-top: var(--space-xl); }
+  .tile {
+    display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; padding: var(--space-lg);
+    border-radius: var(--radius-md); background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-edge);
+  }
+  .tile p { color: var(--color-ink-2); }
+  .tile-a, .tile-e { grid-column: span 4; grid-row: span 2; }
+  .tile-b, .tile-c, .tile-d, .tile-f { grid-column: span 2; }
+  .tile figure { margin-top: auto; padding-top: var(--space-md); }
+  .tile figure:not(.mini) img { width: 100%; border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--color-edge-strong); }
+
+  /* Small pictures of what comes back, in the page's own style, with the tokens' real icons. */
+  /* What Alexa says for the two answers that also come with a card. The ring is her light. */
+  .says {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-xs); align-items: start; max-width: 40rem;
+    margin: var(--space-sm) 0 0; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); border-radius: var(--radius-md);
+    background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong); color: var(--color-ink); line-height: 1.5;
+  }
+  .says::before { content: ""; width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; border-radius: 50%; border: 0.2rem solid var(--color-alexa); }
+  .mini { margin-top: auto; padding-top: var(--space-md); }
+  .mini-card {
+    display: grid; gap: var(--space-2xs); padding: var(--space-sm); border-radius: var(--radius-sm);
+    background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong); font-size: var(--text-sm); line-height: 1.3;
+  }
+  .mini-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-xs); align-items: center; min-height: 2rem; }
+  .mini-row.is-other { opacity: 0.55; }
+  .mini-rank { width: 1ch; color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+  .mini-row.has-rank { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .coin { width: 1.875rem; height: 1.875rem; max-width: none; border-radius: 50%; }
+  .mini-name { min-width: 0; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+  .mini-sub { display: block; font: 400 var(--text-xs)/1.4 var(--font-mono); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; }
+  .mini-sub.is-plain { font-family: var(--font-body); }
+  .mini-end { display: flex; align-items: center; gap: var(--space-2xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip { padding: 0.2rem 0.5rem; border-radius: var(--radius-pill); font: 600 var(--text-xs)/1.2 var(--font-body); white-space: nowrap; }
+  .chip-pick { background: var(--color-accent); color: var(--color-accent-ink); }
+  .chip-up { background: var(--color-paper-3); color: var(--color-accent-text); }
+  .mini-cap { font-size: var(--text-xs); color: var(--color-ink-3); }
+  .mini-row.is-share { grid-template-columns: auto 3.25rem minmax(0, 1fr); }
+  .share { height: 0.5rem; border-radius: var(--radius-pill); background: var(--color-paper-3); overflow: hidden; }
+  .share i { display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--color-accent); }
+  .mini-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs); margin-top: var(--space-3xs); }
+  .mini-key { padding: 0.5rem 0.75rem; border-radius: var(--radius-pill); font: 600 var(--text-xs)/1.2 var(--font-body); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-key.is-main { background: var(--color-accent); color: var(--color-accent-ink); }
+  .mini-key.is-quiet { box-shadow: inset 0 0 0 1px var(--color-edge-strong); color: var(--color-ink-2); }
+
+  .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl) clamp(2rem, 6vw, 6rem); align-items: start; }
+  .checks { display: grid; gap: var(--space-md); margin-top: var(--space-lg); }
+  .checks li { position: relative; padding-left: 2.25rem; }
+  .checks li::before {
+    content: ""; position: absolute; left: 0; top: 0.2rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-accent);
+  }
+  .checks li::after {
+    content: ""; position: absolute; left: 0.47rem; top: 0.55rem; width: 0.5rem; height: 0.3rem;
+    border-left: 2px solid var(--color-accent-ink); border-bottom: 2px solid var(--color-accent-ink); rotate: -45deg;
+  }
+  .checks p { margin-top: var(--space-3xs); color: var(--color-ink-2); }
+  .ledger-shell { margin-top: var(--space-lg); padding: var(--bezel); border-radius: var(--radius-lg); background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .ledger { padding: var(--space-md) var(--space-lg); border-radius: calc(var(--radius-lg) - var(--bezel)); background: var(--color-paper-3); box-shadow: inset 0 0 0 1px var(--color-edge-strong); }
+  .ledger li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-sm); align-items: baseline; padding-block: 0.7rem; font-size: var(--text-sm); }
+  .ledger li + li { box-shadow: 0 -1px 0 var(--color-edge); }
+  .ledger code { font: 400 var(--text-xs)/1.4 var(--font-mono); color: var(--color-ink-2); overflow-wrap: anywhere; }
+  .credit { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-3); }
+  .credit a { color: var(--color-accent-text); }
+
+  .closer { padding-block: var(--section); }
+  .closer .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-lg) clamp(2rem, 6vw, 6rem); align-items: end; }
+  .closer h2 { font-size: var(--text-statement); font-weight: 700; line-height: 1.04; letter-spacing: -0.04em; }
+  .closer p { max-width: 40ch; color: var(--color-ink-2); }
+  .video { grid-column: 1 / -1; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-paper-2); }
+  .video iframe { width: 100%; height: 100%; border: 0; }
+
+  footer { padding-block: var(--space-xl) var(--space-2xl); background: var(--color-paper-2); font-size: var(--text-sm); color: var(--color-ink-3); }
+  footer .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-md) clamp(2rem, 6vw, 6rem); }
+  footer .statement { font: 700 var(--text-xl)/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--color-ink); }
+  footer nav { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); align-content: start; justify-content: flex-end; }
+  footer a { color: var(--color-ink-2); text-decoration: none; white-space: nowrap; transition: color var(--dur-short) var(--ease-out); }
+  footer a:hover { color: var(--color-accent-text); }
+  footer small { grid-column: 1 / -1; font-size: var(--text-xs); max-width: 80ch; }
+
+  /* Sections fade up once as they arrive. Without scripts they are simply there. */
+  .js .reveal { opacity: 0; transform: translateY(1.25rem); transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out); }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 56rem) {
+    .nav-link { display: none; }
+    .hero-head, .split, .pair, .closer .wrap, footer .wrap { grid-template-columns: minmax(0, 1fr); }
+    .stage-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+    .turn-say .turn-text { min-height: 0; }
+    .plinth { height: clamp(13rem, 56vw, 19rem); }
+    .stage[data-device="show"] .stage-grid { grid-template-columns: minmax(0, 1fr); }
+    .stage[data-device="show"] .plinth { height: clamp(11rem, 58vw, 19rem); }
+    .bento { grid-template-columns: minmax(0, 1fr); }
+    .tile-a, .tile-b, .tile-c, .tile-d, .tile-e, .tile-f { grid-column: auto; grid-row: auto; }
+    .tile { padding: var(--space-md); }
+    .flow { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+    .step-art { height: auto; min-height: 11rem; }
+    .step + .step::before { left: calc(50% - 1.125rem); top: calc(var(--space-xl) / -2 - 1.125rem); }
+    .step + .step::after { left: calc(50% - 0.25rem); top: calc(var(--space-xl) / -2 - 0.4rem); rotate: 135deg; }
+    .facts > div { grid-template-columns: minmax(0, 1fr); }
+    .ledger { padding: var(--space-sm) var(--space-md); }
+    .ledger li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    footer nav { justify-content: flex-start; }
+  }
+  @media (max-width: 23rem) {
+    .brand span { display: none; }
+    .picker button { font-size: var(--text-xs); }
+    .mini-row.has-rank { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 0; }
+    .mini-row.has-rank .mini-end { grid-column: 3; justify-self: start; font-weight: 400; color: var(--color-ink-2); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/" aria-label="Gecko Guard"><img src="/site/img/logo.webp" alt="" width="28" height="28"><span>Gecko Guard</span></a>
+  <a class="nav-link" href="#how">How it works</a>
+  <a class="nav-link" href="#ask">What to ask</a>
+  <a class="nav-link" href="#data">Data</a>
+  <a class="nav-link" href="#solana">Solana</a>
+  <a class="btn btn-main btn-plain" data-link="telegram" href="https://telegram.me/gecko_guard_bot">Open in Telegram</a>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-head">
+      <h1>Ask <span>Alexa</span> if a Solana token is safe.</h1>
+      <div>
+        <p class="lede"><strong>Before you buy a Solana token, ask.</strong> Gecko Guard checks it against live Coingecko data and tells you how risky it looks, in plain English. It never holds your keys.</p>
+        <div class="actions">
+          <a class="btn btn-main" data-link="telegram" href="https://telegram.me/gecko_guard_bot">Open in Telegram <i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></i></a>
+          <a class="btn btn-quiet btn-plain" data-link="alexa" href="#try">Try on Alexa</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-shell">
+      <div class="stage" id="stage" data-device="echo">
+        <div class="stage-grid">
+          <div class="turn turn-ask">
+            <p class="turn-label">You ask</p>
+            <p class="turn-text" id="ask">“Alexa, ask Gecko Guard is Jupiter safe?”</p>
+          </div>
+
+          <div class="plinth" aria-hidden="true">
+            <div class="device device-echo"><div class="shot"><div class="floor"></div><img src="/site/img/device-echo.webp" alt="" width="960" height="1002"></div></div>
+            <div class="device device-show"><div class="shot shot-show"><div class="floor"></div><img src="/site/img/device-show.webp" alt="" width="1400" height="1012"></div></div>
+            <div class="device device-dot"><div class="shot shot-dot"><div class="floor"></div><img src="/site/img/device-dot.webp" alt="" width="760" height="770"></div></div>
+          </div>
+
+          <div class="turn turn-say" aria-live="polite">
+            <p class="turn-label">Alexa answers</p>
+            <p class="turn-text" id="say">Jupiter looks low risk. No major warning signs, but note: big wallets hold a large share. About 3.1 million dollars is available to trade, and about 820 thousand wallets hold it.</p>
+            <p class="turn-note" id="note">Any Echo says the answer out loud.</p>
+          </div>
+        </div>
+
+        <div class="picker" role="radiogroup" aria-label="Choose an Alexa device">
+          <span class="picker-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-device="echo">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="14" cy="13" r="9.5"/><path d="M7 21.5c2 1.6 4.4 2.4 7 2.4s5-.8 7-2.4" stroke-linecap="round"/></svg>
+            Echo
+          </button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-device="show">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="6.5" width="21" height="13" rx="2.5"/><path d="M9 22.5h10" stroke-linecap="round"/></svg>
+            Echo Show
+          </button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-device="dot">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="14" cy="14.5" r="6.5"/><path d="M9.5 20.6c1.3.9 2.8 1.4 4.5 1.4s3.2-.5 4.5-1.4" stroke-linecap="round"/></svg>
+            Echo Dot
+          </button>
+        </div>
+      </div>
+    </div>
+    <p class="source">Real answers from the skill, captured 7 December 2026. The pairing code is a sample. Data: <a href="https://www.coingecko.com/en/api/?utm_source=geckoguard&amp;utm_medium=referral">Powered by Coingecko API</a></p>
+  </section>
+
+  <section class="block reveal" id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">Three steps, and the first one is talking.</p>
+      <ol class="flow">
+        <li class="step">
+          <div class="step-art">
+            <p class="art-label">Say it to any Echo</p>
+            <p class="bubble bubble-voice">“Alexa, ask Gecko Guard is Jupiter safe?”</p>
+            <p class="art-label is-end">or type it in Telegram</p>
+            <p class="bubble bubble-chat">is jupiter safe?</p>
+          </div>
+          <p class="step-num">Step </p>
+          <h3>Ask</h3>
+          <p>Out loud or in the chat, in your own words. A token's name is enough.</p>
+        </li>
+        <li class="step">
+          <div class="step-art">
+            <ul class="scale">
+              <li><i class="dot dot-ok"></i><b>Looks okay</b><span>No major warning signs</span></li>
+              <li><i class="dot dot-warn"></i><b>Be careful</b><span>Some warning signs, or not enough data</span></li>
+              <li><i class="dot dot-danger"></i><b>High risk</b><span>Serious warning signs</span></li>
+            </ul>
+          </div>
+          <p class="step-num">Step </p>
+          <h3>Get a rating</h3>
+          <p>One of three, with the reasons in a sentence or two. An Echo Show also shows a card.</p>
+        </li>
+        <li class="step">
+          <div class="step-art">
+            <div class="msg">
+              <img class="msg-face" src="/site/img/logo.webp" alt="" width="28" height="28" loading="lazy">
+              <div class="msg-body">
+                <p class="msg-from">You asked Alexa “is Jupiter safe?”</p>
+                <p class="msg-title"><i class="dot dot-ok"></i>Jupiter (JUP) · Looks okay</p>
+                <p>Price $0.212 · Liquidity $3.12M</p>
+                <code>JUPy…DvCN</code>
+                <div class="msg-keys"><span class="mini-key is-quiet">Explain more</span><span class="mini-key is-quiet">Buy</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="step-num">Step </p>
+          <h3>Keep the report</h3>
+          <p>Link your phone once, and the full report lands in Telegram every time you ask.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block reveal" id="ask">
+    <div class="wrap">
+      <h2>What you can ask</h2>
+      <p class="sub">In your own words, out loud or in the chat.</p>
+      <div class="bento">
+        <article class="tile tile-a">
+          <h3>“Is Jupiter safe?”</h3>
+          <p>A rating and the reasons behind it.</p>
+          <blockquote class="says">Jupiter looks low risk. No major warning signs, but note: big wallets hold a large share. About 3.1 million dollars is available to trade, and about 820 thousand wallets hold it.</blockquote>
+          <figure><img src="/site/img/screen-verdict.webp" alt="The card an Echo Show displays: Jupiter, rated Looks okay, with its price, liquidity, 24-hour volume and three reasons" width="1920" height="960" loading="lazy"></figure>
+        </article>
+        <article class="tile tile-b">
+          <h3>“Tell me about Pepe.”</h3>
+          <p>Many tokens share a name. It picks the most established one and says so.</p>
+          <figure class="mini" aria-label="Three Solana tokens called Pepe. Gecko Guard picks Pepe on SOL.">
+            <div class="mini-card">
+              <div class="mini-row"><img class="coin" src="/site/img/tokens/pepe-on-sol.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Pepe on SOL<span class="mini-sub">B5WT…2R6B</span></span><span class="chip chip-pick">Picked</span></div>
+              <div class="mini-row is-other"><img class="coin" src="/site/img/tokens/pepesol.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">PepeSol<span class="mini-sub">F9Cp…svHK</span></span></div>
+              <div class="mini-row is-other"><img class="coin" src="/site/img/tokens/pepe.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Pepe<span class="mini-sub">PEPE…X55m</span></span></div>
+            </div>
+          </figure>
+        </article>
+        <article class="tile tile-c">
+          <h3>“What's in my wallet?”</h3>
+          <p>Your total and your biggest holdings.</p>
+          <figure class="mini" aria-label="An example wallet holding SOL, Jupiter and Bonk, largest first.">
+            <div class="mini-card">
+              <span class="mini-cap">Example wallet, largest first</span>
+              <div class="mini-row is-share"><img class="coin" src="/site/img/tokens/sol.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">SOL</span><span class="share" style="--w: 62%"><i></i></span></div>
+              <div class="mini-row is-share"><img class="coin" src="/site/img/tokens/jup.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">JUP</span><span class="share" style="--w: 26%"><i></i></span></div>
+              <div class="mini-row is-share"><img class="coin" src="/site/img/tokens/bonk.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">BONK</span><span class="share" style="--w: 12%"><i></i></span></div>
+            </div>
+          </figure>
+        </article>
+        <article class="tile tile-d">
+          <h3>“Find the top 3 Solana AI tokens.”</h3>
+          <p>The biggest coins of a kind: AI, meme, DeFi, gaming and more.</p>
+          <figure class="mini" aria-label="Top Solana AI coins by market cap on 7 December 2026: Render, Grass, Virtuals Protocol.">
+            <div class="mini-card">
+              <div class="mini-row has-rank"><span class="mini-rank">1</span><img class="coin" src="/site/img/tokens/render.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Render</span><span class="mini-end">$605.15M <span class="chip chip-up">+2.8%</span></span></div>
+              <div class="mini-row has-rank"><span class="mini-rank">2</span><img class="coin" src="/site/img/tokens/grass.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Grass</span><span class="mini-end">$200.29M <span class="chip chip-up">+9.6%</span></span></div>
+              <div class="mini-row has-rank"><span class="mini-rank">3</span><img class="coin" src="/site/img/tokens/virtual.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Virtuals Protocol</span><span class="mini-end">$178.89M <span class="chip chip-up">+2.1%</span></span></div>
+              <span class="mini-cap">Market cap and 24-hour change, 7 December 2026</span>
+            </div>
+          </figure>
+        </article>
+        <article class="tile tile-e">
+          <h3>“What's trending on Solana?”</h3>
+          <p>Today's trending tokens with price and 24-hour change. Attention, not safety.</p>
+          <blockquote class="says">The top trending token is Blip, up about 1150 percent in a day. Trending only means attention, not safety, and many trending tokens are new and very risky.</blockquote>
+          <figure><img src="/site/img/screen-trending.webp" alt="The card an Echo Show displays: five tokens trending on Solana, each with its price and 24-hour change" width="1920" height="960" loading="lazy"></figure>
+        </article>
+        <article class="tile tile-f">
+          <h3>“Buy five dollars of Bonk.”</h3>
+          <p>A request goes to your phone. Nothing moves until you approve it.</p>
+          <figure class="mini" aria-label="The request in Telegram: buy five dollars of Bonk, waiting for your approval, with buttons to approve in your wallet or cancel.">
+            <div class="mini-card">
+              <div class="mini-row"><img class="coin" src="/site/img/tokens/bonk.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Buy $5 of BONK<span class="mini-sub is-plain">Waiting for your approval</span></span></div>
+              <div class="mini-keys"><span class="mini-key is-main">Approve in Phantom</span><span class="mini-key is-quiet">Cancel</span></div>
+            </div>
+          </figure>
+        </article>
+      </div>
+      <p class="credit">Data: <a href="https://www.coingecko.com/en/api/?utm_source=geckoguard&amp;utm_medium=referral">Powered by Coingecko API</a></p>
+    </div>
+  </section>
+
+  <section class="block reveal" id="data">
+    <div class="wrap pair">
+      <div>
+        <h2>Safe by design</h2>
+        <ul class="checks">
+          <li><h3>It never holds your keys</h3><p>You approve every trade yourself, in your own wallet app.</p></li>
+          <li><h3>Voice can't spend</h3><p>Anyone can talk to a speaker, so Alexa can only send a request to your linked phone.</p></li>
+          <li><h3>The rating is not a guess</h3><p>Fixed rules turn the data into green, yellow or red. AI only puts it into plain English.</p></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Built on the Coingecko API</h2>
+        <p class="sub">Every number comes from the API. A missing value is reported as unknown.</p>
+        <div class="ledger-shell">
+          <ul class="ledger">
+            <li>Price, liquidity and volume<code>/onchain/networks/solana/tokens/{mint}</code></li>
+            <li>Who can mint or freeze it<code>/onchain/…/tokens/{mint}/info</code></li>
+            <li>What the biggest wallets hold<code>/onchain/…/tokens/{mint}/top_holders</code></li>
+            <li>How long it has traded<code>/onchain/…/tokens/{mint}/pools</code></li>
+            <li>Warning notices and rank<code>/coins/{id}</code></li>
+            <li>What's trending<code>/onchain/networks/solana/trending_pools</code></li>
+            <li>Top coins of a kind<code>/coins/markets?category=…</code></li>
+            <li>What a wallet holds<code>/onchain/wallets/{address}/balances</code></li>
+          </ul>
+        </div>
+        <p class="credit">Data: <a href="https://www.coingecko.com/en/api/?utm_source=geckoguard&amp;utm_medium=referral">Powered by Coingecko API</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block reveal" id="solana">
+    <div class="wrap split">
+      <div>
+        <h2>How Solana is used</h2>
+        <p class="sub">Everything Gecko Guard does happens on Solana mainnet.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Token checks<code>SPL mint address</code></dt><dd>Every token is looked up on Solana by its mint address. The checks are the ones that matter for a Solana token: who can still mint or freeze it, how much the biggest wallets hold, and how deep and how old its pools are.</dd></div>
+        <div><dt>Wallet connect<code>signMessage · Ed25519</code></dt><dd>You connect Phantom or Solflare by signing a message. No transaction, no fee, and the server keeps only your public address.</dd></div>
+        <div><dt>Balances<code>Token · Token-2022</code></dt><dd>Your SOL and token balances come from Coingecko's wallet endpoint, or straight from a Solana RPC node.</dd></div>
+        <div><dt>Swaps<code>Jupiter Swap API V2</code></dt><dd>Jupiter builds the swap, you sign it in your own wallet, and it lands on Solana. The server holds no key and signs nothing.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="closer reveal" id="try">
+    <div class="wrap">
+      <div class="video" id="video" hidden></div>
+      <h2>Ask first. Then decide.</h2>
+      <div>
+        <p>Open the bot in Telegram and send a token's name. The Alexa skill is in beta and works on any Echo.</p>
+        <div class="actions">
+          <a class="btn btn-main" data-link="telegram" href="https://telegram.me/gecko_guard_bot">Open in Telegram <i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></i></a>
+          <a class="btn btn-quiet btn-plain" data-link="alexa" href="https://github.com/chandrabosep/gecko-guard/blob/main/docs/alexa-setup.md">Get it on your Echo</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="statement">A green rating is not a promise.</p>
+    <nav aria-label="More">
+      <a data-link="github" href="https://github.com/chandrabosep/gecko-guard">GitHub</a>
+      <a href="/privacy">Privacy</a>
+      <a data-link="telegram" href="https://telegram.me/gecko_guard_bot">Telegram bot</a>
+    </nav>
+    <small>Built for Long Tail, a Coingecko API hackathon on Solana. The risk rating is Gecko Guard's own analysis, not financial advice. Device photos are from Amazon's press room. Amazon, Alexa and Echo are trademarks of Amazon.com, Inc. or its affiliates. Gecko Guard is an independent project.</small>
+  </div>
+</footer>
+
+<script>
+  // The links you may want to change. Leave `alexa` or `video` empty until you have them:
+  // `alexa` is the beta-test invite link from the Alexa developer console, `video` an embed address
+  // (for YouTube: https://www.youtube.com/embed/VIDEO_ID).
+  const LINKS = {
+    telegram: "https://telegram.me/gecko_guard_bot",
+    github: "https://github.com/chandrabosep/gecko-guard",
+    alexa: "",
+    video: "",
+  };
+
+  for (const a of document.querySelectorAll("[data-link]")) {
+    const href = LINKS[a.dataset.link];
+    if (href) a.href = href;
+  }
+  if (LINKS.alexa) document.querySelector('.closer [data-link="alexa"]').textContent = "Join the Alexa beta";
+  if (LINKS.video) {
+    const box = document.getElementById("video");
+    const frame = document.createElement("iframe");
+    frame.src = LINKS.video;
+    frame.title = "Gecko Guard demo";
+    frame.allow = "accelerometer; encrypted-media; picture-in-picture; fullscreen";
+    frame.loading = "lazy";
+    box.append(frame);
+    box.hidden = false;
+  }
+
+  // What each device is asked and what the skill answered (its own words, from live data).
+  const JUPITER = "Jupiter looks low risk. No major warning signs, but note: big wallets hold a large share. About 3.1 million dollars is available to trade, and about 820 thousand wallets hold it.";
+  const DEVICES = {
+    echo: { ask: "“Alexa, ask Gecko Guard is Jupiter safe?”", say: JUPITER, note: "Any Echo says the answer out loud. The full report goes to your Telegram." },
+    show: {
+      ask: "“Alexa, ask Gecko Guard to link my Telegram.”",
+      say: "Open the Gecko Guard bot in Telegram and send: slash link, then the code 7\u00A03\u00A09\u00A04\u00A02\u00A06. Again, the code is 7\u00A03\u00A09\u00A04\u00A02\u00A06. It works once, for 10 minutes.",
+      note: "An Echo Show also puts the code and a QR code on its screen. Once linked, you can connect your wallet in Telegram.",
+    },
+    dot: {
+      ask: "“Alexa, ask Gecko Guard to find the top 3 Solana AI tokens.”",
+      say: "The top three Solana artificial intelligence tokens by market value are Render, Grass, and Virtuals Protocol. Size is not safety, so ask me to check any one of them for a risk rating.",
+      note: "Then say “send that to my Telegram” and the full list lands on your phone.",
+    },
+  };
+
+  const stage = document.getElementById("stage");
+  const ask = document.getElementById("ask");
+  const say = document.getElementById("say");
+  const note = document.getElementById("note");
+  const radios = [...document.querySelectorAll(".picker button")];
+
+  function speak(text) {
+    say.textContent = "";
+    text.split(" ").forEach((word, i) => {
+      const span = document.createElement("span");
+      span.style.setProperty("--i", i);
+      span.textContent = word + " ";
+      say.append(span);
+    });
+  }
+
+  function choose(device, focus) {
+    const picked = DEVICES[device];
+    stage.dataset.device = device;
+    ask.textContent = picked.ask;
+    note.textContent = picked.note;
+    speak(picked.say);
+    for (const radio of radios) {
+      const on = radio.dataset.device === device;
+      radio.setAttribute("aria-checked", String(on));
+      radio.tabIndex = on ? 0 : -1;
+      if (on && focus) radio.focus();
+    }
+  }
+
+  radios.forEach((radio, i) => {
+    radio.addEventListener("click", () => choose(radio.dataset.device, false));
+    radio.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      choose(radios[(i + step + radios.length) % radios.length].dataset.device, true);
+    });
+  });
+  // /#dot and /#show open the page on that device.
+  const first = location.hash.slice(1);
+  if (DEVICES[first] && first !== "echo") choose(first, false);
+  else speak(DEVICES.echo.say);
+
+  // Fade sections up once, the first time they come into view.
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("in");
+      seen.unobserve(entry.target);
+    }
+  }, { rootMargin: "0px 0px -12% 0px" });
+  for (const el of document.querySelectorAll(".reveal")) seen.observe(el);
+</script>
+</body>
+</html>

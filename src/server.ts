@@ -10,9 +10,9 @@ import { silentLogger, type Logger } from "./logger.js";
  * The HTTP side of the process: `POST /alexa` for the Alexa skill,
  * `GET /healthz` for the host, the pictures the Alexa cards show under
  * `/assets/alexa`, the banners above Telegram messages under
- * `/assets/telegram`, and, when wallets are switched on, the connect and sign
- * pages under `/w` that a wallet app opens. Telegram does not come through
- * here; the bot uses long polling.
+ * `/assets/telegram`, the website at `/` with its privacy page, and, when
+ * wallets are switched on, the connect and sign pages under `/w` that a wallet
+ * app opens. Telegram does not come through here; the bot uses long polling.
  */
 
 /** Pictures an Alexa device loads for a card (src/alexa/apl.ts). */
@@ -21,6 +21,10 @@ export const ALEXA_ASSETS_PATH = "/assets/alexa";
 
 /** Banner pictures Telegram loads as a message's preview (src/bot/banner.ts). */
 export const TELEGRAM_ASSETS_DIR = fileURLToPath(new URL("../web/telegram/", import.meta.url));
+
+/** The website: `index.html` at `/`, `privacy.html` at `/privacy`, the rest under `/site`. */
+export const SITE_DIR = fileURLToPath(new URL("../web/site/", import.meta.url));
+export const SITE_PATH = "/site";
 
 export interface HttpAppOptions {
   skill: Skill;
@@ -38,6 +42,8 @@ export interface HttpAppOptions {
   alexaAssetsDir?: string;
   /** Folder served at /assets/telegram. Defaults to web/telegram. */
   telegramAssetsDir?: string;
+  /** Folder that holds the website. Defaults to web/site. */
+  siteDir?: string;
   logger?: Logger;
 }
 
@@ -78,6 +84,15 @@ export function createHttpApp(options: HttpAppOptions): Express {
 
   // Telegram's servers fetch these once to build a message's preview.
   app.use(TELEGRAM_ASSETS_PATH, express.static(options.telegramAssetsDir ?? TELEGRAM_ASSETS_DIR, { index: false, maxAge: "1d" }));
+
+  // The website. Pages are re-checked on every visit so an edit shows at once; pictures are cached.
+  const siteDir = options.siteDir ?? SITE_DIR;
+  const page = (file: string) => (_req: express.Request, res: express.Response) => {
+    res.sendFile(file, { root: siteDir, cacheControl: false, headers: { "Cache-Control": "no-cache" } });
+  };
+  app.get("/", page("index.html"));
+  app.get("/privacy", page("privacy.html"));
+  app.use(SITE_PATH, express.static(siteDir, { index: false, maxAge: "1d" }));
 
   // Mounted on its own path with its own JSON parser, so nothing here touches the body of an Alexa request.
   if (options.walletPages) app.use("/w", options.walletPages);

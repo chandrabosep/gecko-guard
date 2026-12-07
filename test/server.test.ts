@@ -83,6 +83,36 @@ describe("HTTP server", () => {
     expect((await fetch(`${base}/assets/telegram/nope.jpg`)).status).toBe(404);
   });
 
+  it("serves the website at /, its privacy page, and its pictures", async () => {
+    const base = await start({ verifySignature: true });
+    const home = await fetch(`${base}/`);
+    expect(home.status).toBe(200);
+    expect(home.headers.get("content-type")).toContain("text/html");
+    expect(home.headers.get("cache-control")).toBe("no-cache");
+    const html = await home.text();
+    expect(html).toContain("<title>Gecko Guard");
+    expect(html).toContain("Powered by Coingecko API");
+
+    const privacy = await fetch(`${base}/privacy`);
+    expect(privacy.status).toBe(200);
+    expect(await privacy.text()).toContain("<h1>Privacy</h1>");
+
+    // Every picture the page names is there to be loaded.
+    const pictures = [...new Set(html.match(/\/site\/img\/[\w-]+\.webp/g))];
+    expect(pictures.length).toBeGreaterThanOrEqual(3);
+    for (const picture of pictures) {
+      const res = await fetch(`${base}${picture}`);
+      expect(res.status, picture).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+    }
+    // The colours and fonts both pages share.
+    const tokens = await fetch(`${base}/site/tokens.css`);
+    expect(tokens.status).toBe(200);
+    expect(tokens.headers.get("content-type")).toContain("text/css");
+    expect(await tokens.text()).toContain("--color-accent");
+    expect((await fetch(`${base}/site/nope.webp`)).status).toBe(404);
+  });
+
   it("POST /alexa runs the skill and returns a response envelope (verification off)", async () => {
     const base = await start({ verifySignature: false });
     const res = await post(base, launchRequest());
@@ -137,10 +167,11 @@ describe("HTTP server", () => {
     await expect(listen(second, port, "127.0.0.1")).rejects.toMatchObject({ code: "EADDRINUSE" });
   });
 
-  it("only POST /alexa exists: other paths and methods are 404", async () => {
+  it("GET /alexa and unknown paths are 404", async () => {
     const base = await start({ verifySignature: false });
     expect((await fetch(`${base}/alexa`)).status).toBe(404);
-    expect((await fetch(`${base}/`)).status).toBe(404);
+    expect((await fetch(`${base}/nope`)).status).toBe(404);
+    expect((await fetch(`${base}/site/`)).status).toBe(404);
     expect((await fetch(`${base}/.env`)).status).toBe(404);
   });
 });
