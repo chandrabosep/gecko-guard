@@ -1,6 +1,6 @@
 import type { HandlerInput } from "ask-sdk-core";
 import type { Directive } from "ask-sdk-model";
-import type { TrendingRow } from "../agent/tools.js";
+import type { CheckedToken, ToolDisplay, TrendingRow } from "../agent/tools.js";
 import { formatChangePct, formatUsd, shortAddress } from "../format.js";
 import { qrPath } from "./qr.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
@@ -69,6 +69,8 @@ export interface CardData {
   /** Artwork (https URL) behind the whole card, its subject on the right. The text then keeps to the left. */
   art?: string;
   pair?: CardPair;
+  /** A paragraph under the header: an answer that has no list or numbers to show. */
+  body?: string;
 }
 
 /**
@@ -142,7 +144,7 @@ export function supportsApl(input: HandlerInput): boolean {
 
 /** Whether this card is worth putting on screen (a bare title would not be). */
 export function hasContent(card: CardData): boolean {
-  return card.rows.length > 0 || (card.stats?.length ?? 0) > 0 || card.pair !== undefined;
+  return card.rows.length > 0 || (card.stats?.length ?? 0) > 0 || card.pair !== undefined || (card.body ?? "") !== "";
 }
 
 type VerdictFacts = Pick<TokenFacts, "name" | "symbol" | "mint" | "priceUsd" | "liquidityUsd" | "volume24hUsd"> & Partial<Pick<TokenFacts, "priceChange24hPct" | "imageUrl">>;
@@ -210,6 +212,78 @@ export function trendingCard(tokens: readonly TrendingRow[], imageOfMint?: (mint
     };
   });
   return { title: "Trending on Solana", subtitle: "Attention, not safety — not a verdict", rows };
+}
+
+/** A list a tool prepared for the screen (src/agent/tools.ts): top coins of a kind, movers, tokens sharing a name, a price history. */
+export function displayCard(display: ToolDisplay): CardData {
+  const icon = imageOf(display.imageUrl);
+  return {
+    title: display.title,
+    ...(display.subtitle ? { subtitle: display.subtitle } : {}),
+    ...(icon ? { icon } : display.imageUrl !== undefined ? { initial: initialOf(display.title) } : {}),
+    ...(display.stats?.length
+      ? { stats: display.stats.slice(0, 3).map((s) => ({ label: s.label, value: s.value, ...(s.change ? { delta: s.change, deltaColor: changeColor(s.change) } : {}) })) }
+      : {}),
+    rows: display.rows.slice(0, 8).map((row) => {
+      const rowIcon = imageOf(row.imageUrl);
+      const pill = row.change ? tag(row.change, changeColor(row.change)) : row.tag ? tag(row.tag, THEME.green) : undefined;
+      return {
+        ...(row.rank !== undefined ? { lead: String(row.rank) } : {}),
+        label: row.label,
+        ...(row.value ? { value: row.value } : {}),
+        ...(rowIcon ? { icon: rowIcon } : {}),
+        // A row of a coin list gets a letter when its picture is missing; a plain fact row gets no icon at all.
+        ...(row.imageUrl !== undefined ? { initial: initialOf(row.label) } : {}),
+        ...(pill ? { tag: pill } : {}),
+      };
+    }),
+  };
+}
+
+/** Two to four tokens the risk engine rated in one answer, side by side. */
+export function compareCard(checked: ReadonlyArray<Pick<CheckedToken, "assessed">>): CardData {
+  return {
+    title: "Risk comparison",
+    subtitle: "Gecko Guard's own rating, not financial advice",
+    rows: checked.slice(0, 4).map(({ assessed: { facts, report } }) => {
+      const icon = imageOf(facts.imageUrl);
+      return {
+        label: tokenLabel(facts),
+        ...(facts.priceUsd !== null ? { value: formatUsd(facts.priceUsd) } : {}),
+        ...(icon ? { icon } : {}),
+        initial: initialOf(facts.symbol ?? facts.name),
+        tag: tag(VERDICT_DISPLAY[report.verdict].label, VERDICT_COLOR[report.verdict]),
+      };
+    }),
+  };
+}
+
+/** An answer with nothing to tabulate: the question as the heading, the answer as text. */
+export function textCard(question: string, answer: string): CardData {
+  return { title: "Gecko Guard", subtitle: sentenceCase(question.trim()).slice(0, 80), initial: "G", rows: [], body: answer.trim() };
+}
+
+/**
+ * The card for an answer to a free-form question, so the screen always
+ * changes with the answer. In order: the trending list, the verdict for one
+ * token, a comparison of several, a list a tool prepared, and otherwise the
+ * answer as text.
+ */
+export function answerCard(options: {
+  question: string;
+  /** The answer as it is spoken. */
+  spoken: string;
+  checked: readonly CheckedToken[];
+  trendingTokens?: readonly TrendingRow[] | undefined;
+  display?: ToolDisplay | undefined;
+  imageOfMint?: (mint: string) => string | null | undefined;
+}): CardData {
+  if (options.trendingTokens?.length) return trendingCard(options.trendingTokens, options.imageOfMint);
+  const [only] = options.checked;
+  if (only && options.checked.length === 1) return verdictCard(only.assessed, only.sameNameCount);
+  if (options.checked.length > 1) return compareCard(options.checked);
+  if (options.display && (options.display.rows.length > 0 || (options.display.stats?.length ?? 0) > 0)) return displayCard(options.display);
+  return textCard(options.question, options.spoken);
 }
 
 /** Where src/server.ts serves the pictures in web/alexa. */
@@ -481,6 +555,17 @@ function document(data: CardData): Record<string, unknown> {
                       },
                     },
                   ],
+                },
+                // An answer in words.
+                {
+                  type: "Text",
+                  when: "${payload.card.body}",
+                  width: "100%",
+                  text: "${payload.card.body}",
+                  fontSize: "5.6vh",
+                  color: THEME.text,
+                  paddingTop: "4vh",
+                  maxLines: 7,
                 },
                 // A pairing code: the message to send on the left, the QR code on the right.
                 {

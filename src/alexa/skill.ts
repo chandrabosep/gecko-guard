@@ -19,7 +19,7 @@ import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { suggestionDeck, type Suggestion } from "./suggest.js";
 import type { ProgressSender } from "./progress.js";
-import { cardDirective, hasContent, pairCard, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
+import { answerCard, cardDirective, hasContent, pairCard, portfolioCard, supportsApl, textCard, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
 import { buildQuestion, QUERY_SLOT, QUESTION_INTENT, QUESTION_INTENT_NAMES, reportTokenFromSpeech, routeQuestion, SEND_REPORT_RE, slotLooksLikeQuestion, toSpeech } from "./questions.js";
@@ -216,6 +216,8 @@ const SAY = {
   questionSlowLinked: "That one needs a few more seconds. Say yes to hear the answer. I'm also sending it to your Telegram.",
   questionSlowUnlinked: "That one needs a few more seconds. Say yes to hear the answer.",
   questionSlowReprompt: "Say yes to hear the answer, or ask me something else.",
+  /** On the screen while a slow answer is still being worked on. */
+  questionWorking: "Working on it. Say yes to hear the answer.",
   questionStillWorking: "Still working on it. Give me a moment, then say yes again.",
   questionSkipped: "Okay, I'll skip that one. What else would you like to know?",
   questionFailed: "Sorry, I couldn't answer that just now. Please try again, or ask me about a token.",
@@ -833,8 +835,16 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     }
     setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
     logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
-    const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens, (mint) => trending?.token(mint)?.imageUrl) : undefined;
-    return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", trendingData);
+    // Every answer brings its own card, so the screen never keeps showing the one before.
+    const card = answerCard({
+      question,
+      spoken,
+      checked: reply.checked,
+      trendingTokens: reply.trendingTokens,
+      display: reply.display,
+      imageOfMint: (mint) => trending?.token(mint)?.imageUrl,
+    });
+    return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", card);
   };
 
   /** Questions still being answered after Alexa had to reply, by session. Memory only: a promise cannot go in the session. */
@@ -930,7 +940,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       setState(input, rest);
     }
     if (chatId !== null) answerOnPhone(chatId, question, history);
-    return ask(input, chatId === null ? SAY.questionSlowUnlinked : SAY.questionSlowLinked, SAY.questionSlowReprompt);
+    return ask(input, chatId === null ? SAY.questionSlowUnlinked : SAY.questionSlowLinked, SAY.questionSlowReprompt, "remember", textCard(question, SAY.questionWorking));
   };
 
   const AskToken: RequestHandler = {

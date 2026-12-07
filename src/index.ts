@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import type { Server } from "node:http";
 import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
-import { createAgent, createAgentTools } from "./agent/index.js";
+import { createAgent, createAgentTools, MARKET_LIST_IDS } from "./agent/index.js";
 import { EXAMPLE_CANDIDATES, EXAMPLE_CATEGORY, ExampleToken } from "./alexa/example.js";
 import { createProgressSender } from "./alexa/progress.js";
 import { createAlexaSkill } from "./alexa/skill.js";
@@ -10,7 +10,7 @@ import { TrendingEntities } from "./alexa/trending.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
 import { TradeDesk } from "./bot/desk.js";
 import { createTelegramNotifier } from "./bot/notifier.js";
-import { CoinGeckoClient } from "./coingecko/client.js";
+import { CoinGeckoClient, TTL } from "./coingecko/client.js";
 import { CoinIndex } from "./coingecko/coinIndex.js";
 import { baseTokensOfPools } from "./coingecko/normalize.js";
 import { ConfigError, describeConfig, loadConfig } from "./config.js";
@@ -27,6 +27,8 @@ import { WalletConnector } from "./wallet/connect.js";
 import { PortfolioService } from "./wallet/portfolio.js";
 import { JsonFileWalletStore } from "./wallet/store.js";
 import { createWalletRouter } from "./web/walletPages.js";
+
+const MARKET_LISTS_TTL_MS = TTL.markets;
 
 async function main(): Promise<void> {
   // Load .env for local runs. In Docker the variables come from env_file.
@@ -135,6 +137,14 @@ async function main(): Promise<void> {
     ? new TrendingEntities({ fetchTokens: async () => baseTokensOfPools(await client.getTrendingPools("24h")), logger })
     : null;
   void trending?.refresh();
+
+  // The coin lists behind "top Solana AI tokens" and "biggest movers" are kept warm: a cold one can take
+  // seconds, which a spoken answer does not have. They are refetched just after the client's cache lets go of them.
+  if (agent) {
+    const warmLists = () => void Promise.allSettled(MARKET_LIST_IDS.map((id) => client.getCoinsMarkets(id, 250)));
+    warmLists();
+    setInterval(warmLists, MARKET_LISTS_TTL_MS + 5_000).unref();
+  }
 
   // The token named in the skill's hints ("for example: is … safe?") comes from CoinGecko too, never from the code.
   const exampleToken = new ExampleToken({ fetchCoins: () => client.getCoinsMarkets(EXAMPLE_CATEGORY, EXAMPLE_CANDIDATES), logger });

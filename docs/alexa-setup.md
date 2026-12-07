@@ -135,6 +135,10 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `how has jupiter done this week` | The week's change in a sentence or two, with numbers said as words ("down about 10 percent"). |
 | `what is a rug pull` | A plain explanation in about 40 words. No data lookup. |
 | `say that again` | The last answer, word for word. |
+| `find the top 3 Solana AI tokens`, `biggest movers on Solana` | The coins in order, each with its picture, a figure and the 24h change. |
+| `tell me about <name>`, `compare <a> and <b>` | One token checked: its verdict card. Several: each with its rating, side by side. A name several tokens share and none was checked: the look-alikes, most established first. |
+| `how has <token> done this week` | The price now with its change, the high and the low as tiles. |
+| any other question | The question as the heading and the answer as text, so the screen never keeps showing the card before. |
 | `link my telegram` | A six-digit code, read twice. The same code is in the JSON output and on a card in the Alexa app. The session stays open. |
 | `what's the code` | The **same** code again, with the minutes it has left. A new code is only issued if the old one has expired. |
 

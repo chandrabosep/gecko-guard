@@ -1,6 +1,6 @@
 import type { HandlerInput } from "ask-sdk-core";
 import { describe, expect, it } from "vitest";
-import { cardDirective, hasContent, pairCard, portfolioCard, supportsApl, THEME, trendingCard, verdictCard, welcomeCard } from "../src/alexa/apl.js";
+import { answerCard, cardDirective, displayCard, hasContent, pairCard, textCard, portfolioCard, supportsApl, THEME, trendingCard, verdictCard, welcomeCard } from "../src/alexa/apl.js";
 import { assessRisk } from "../src/risk/engine.js";
 import { healthyFacts } from "./helpers/facts.js";
 
@@ -202,6 +202,58 @@ describe("pairCard", () => {
     expect(card.pair?.qr).toBeUndefined();
     expect((cardDirective(card) as unknown as { document: { graphics?: unknown } }).document.graphics).toBeUndefined();
     expect((cardDirective({ title: "Hi", rows: [] }) as unknown as { document: { graphics?: unknown } }).document.graphics).toBeUndefined();
+  });
+});
+
+describe("displayCard", () => {
+  it("turns a tool's list into rows: rank, picture or letter, value, and the change coloured by its sign", () => {
+    const card = displayCard({
+      title: "Top Solana AI coins",
+      subtitle: "By market cap. Size is not safety",
+      rows: [
+        { rank: 1, label: "Render", value: "$605M", change: "+4.9%", imageUrl: "https://coin-images.coingecko.com/r.png" },
+        { rank: 2, label: "Grass", value: "$202M", change: "-3%", imageUrl: null },
+      ],
+    });
+    expect(card.title).toBe("Top Solana AI coins");
+    expect(card.rows[0]).toMatchObject({ lead: "1", label: "Render", value: "$605M", icon: "https://coin-images.coingecko.com/r.png", tag: { text: "+4.9%", color: THEME.green } });
+    expect(card.rows[1]).toMatchObject({ lead: "2", initial: "G", tag: { text: "-3%", color: THEME.red } });
+    expect(card.rows[1]?.icon).toBeUndefined();
+  });
+
+  it("shows headline numbers as tiles, fact rows without an icon, and at most eight rows", () => {
+    const card = displayCard({
+      title: "Jupiter (JUP)",
+      imageUrl: "https://coin-images.coingecko.com/jup.png",
+      stats: [{ label: "NOW", value: "$0.41", change: "-6.2%" }, { label: "HIGH", value: "$0.45" }],
+      rows: Array.from({ length: 12 }, (_, i) => ({ label: `Fact ${i}`, value: "x" })),
+    });
+    expect(card.icon).toBe("https://coin-images.coingecko.com/jup.png");
+    expect(card.stats).toEqual([{ label: "NOW", value: "$0.41", delta: "-6.2%", deltaColor: THEME.red }, { label: "HIGH", value: "$0.45" }]);
+    expect(card.rows).toHaveLength(8);
+    expect(card.rows[0]).toEqual({ label: "Fact 0", value: "x" });
+  });
+});
+
+describe("answerCard", () => {
+  const display = { title: "Tokens named SBT", rows: [{ rank: 1, label: "SBT", value: "$1M to trade", imageUrl: null }] };
+
+  it("falls back to the answer as text, which counts as content and reaches the document", () => {
+    const card = answerCard({ question: "what is a rug pull", spoken: " It is a scam. ", checked: [] });
+    expect(card).toEqual(textCard("what is a rug pull", "It is a scam."));
+    expect(card.body).toBe("It is a scam.");
+    expect(hasContent(card)).toBe(true);
+    expect(JSON.stringify((cardDirective(card) as unknown as { document: unknown }).document)).toContain("${payload.card.body}");
+  });
+
+  it("prefers a tool's list over text, and an empty list is not a card", () => {
+    expect(answerCard({ question: "q", spoken: "a", checked: [], display }).title).toBe("Tokens named SBT");
+    expect(answerCard({ question: "q", spoken: "a", checked: [], display: { title: "Empty", rows: [] } }).body).toBe("a");
+  });
+
+  it("prefers the trending list over everything else", () => {
+    const trendingTokens = [{ rank: 1, token: "Blip", contract_address: "m", price: "$1", change_24h: "+2%", volume_24h: "", trades_24h: "", pool_size: "", pool_age: "", listed_on_coingecko: "no" }];
+    expect(answerCard({ question: "q", spoken: "a", checked: [], display, trendingTokens }).title).toBe("Trending on Solana");
   });
 });
 

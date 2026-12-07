@@ -7,7 +7,7 @@ import { tokenLabel } from "../service.js";
 import { checkAnswer, correctionNote, describeCheck } from "./guard.js";
 import type { AgentTurn } from "./memory.js";
 import { SYSTEM_PROMPT, VOICE_PROMPT } from "./prompt.js";
-import { verdictsOf, type AgentTools, type CheckedToken, type TrendingRow } from "./tools.js";
+import { verdictsOf, type AgentTools, type CheckedToken, type ToolDisplay, type TrendingRow } from "./tools.js";
 
 /**
  * The conversational agent: Claude with CoinGecko tools.
@@ -85,6 +85,8 @@ export interface AgentAnswer {
   checked: CheckedToken[];
   /** The trending list `trending_solana` returned this turn, for a visual card. Undefined when that tool did not run. */
   trendingTokens?: TrendingRow[];
+  /** How the last list-like tool result of this turn looks on a screen. Undefined when no tool gave one. */
+  display?: ToolDisplay;
   /** How many times the guard sent the draft back. */
   guardRetries: number;
   model: string;
@@ -217,6 +219,7 @@ export class CryptoAgent {
     const toolsUsed: string[] = [];
     const checked: CheckedToken[] = [];
     let trendingTokens: TrendingRow[] | undefined;
+    let display: ToolDisplay | undefined;
     const usage: AgentUsage = { requests: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
     let toolCalls = 0;
     let guardRetries = 0;
@@ -229,6 +232,7 @@ export class CryptoAgent {
       toolCalls,
       checked,
       ...(trendingTokens ? { trendingTokens } : {}),
+      ...(display ? { display } : {}),
       guardRetries,
       model,
       usage,
@@ -295,6 +299,7 @@ export class CryptoAgent {
                   if (!checked.some((c) => c.assessed.facts.mint === token.assessed.facts.mint)) checked.push(token);
                 }
                 if (call.name === "trending_solana") trendingTokens = parseTrendingTokens(outcome.content);
+                if (outcome.display) display = outcome.display;
               }
               return { type: "tool_result", tool_use_id: call.id, content: outcome.content, ...(outcome.isError ? { is_error: true } : {}) };
             }),

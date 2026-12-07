@@ -62,6 +62,12 @@ export const SOLANA_CATEGORIES = {
   liquid_staking: { label: "Liquid staking", ids: ["liquid-staking-tokens"], solanaOnly: false },
   dex: { label: "Decentralized exchange", ids: ["decentralized-exchange"], solanaOnly: false },
 } as const satisfies Record<string, { label: string; ids: readonly string[]; solanaOnly: boolean }>;
+/**
+ * Every CoinGecko list the category and movers tools read, 250 coins each.
+ * The app refetches them as they expire (src/index.ts), so a spoken question
+ * never waits on a cold list.
+ */
+export const MARKET_LIST_IDS: readonly string[] = [...new Set(["solana-ecosystem", ...Object.values(SOLANA_CATEGORIES).flatMap((c) => c.ids)])];
 const CATEGORY_KEYS = Object.keys(SOLANA_CATEGORIES) as [keyof typeof SOLANA_CATEGORIES, ...Array<keyof typeof SOLANA_CATEGORIES>];
 const CATEGORY_RANKINGS = ["market_cap", "volume_24h", "change_24h"] as const;
 const CATEGORY_RANKING_LABEL: Record<(typeof CATEGORY_RANKINGS)[number], string> = { market_cap: "market cap", volume_24h: "24h trading volume", change_24h: "24h price change" };
@@ -255,12 +261,27 @@ export interface CheckedToken {
   sameNameCount: number;
 }
 
+/**
+ * What a tool result looks like on a screen (an Alexa card): a titled list,
+ * with pictures. It travels beside the result and the model never sees it.
+ */
+export interface ToolDisplay {
+  title: string;
+  subtitle?: string;
+  /** Picture for the header: a token's own image. */
+  imageUrl?: string | null;
+  /** Up to three headline numbers. */
+  stats?: Array<{ label: string; value: string; change?: string }>;
+  rows: Array<{ rank?: number; label: string; value?: string; change?: string; tag?: string; imageUrl?: string | null }>;
+}
+
 export interface ToolOutcome {
   /** JSON text handed to the model. */
   content: string;
   isError: boolean;
   /** Tokens this call ran the risk engine on. */
   checked: CheckedToken[];
+  display?: ToolDisplay;
 }
 
 /** Who is asking. Set by the front-end for each message; the model cannot supply or change it. */
@@ -608,7 +629,12 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
   const cache = new TtlCache<ToolOutcome>(200);
   const ttl = deps.cacheTtlMs ?? TOOL_CACHE_TTL_MS;
 
-  const ok = (payload: unknown, checked: CheckedToken[] = []): ToolOutcome => ({ content: JSON.stringify(payload), isError: false, checked });
+  const ok = (payload: unknown, checked: CheckedToken[] = [], display?: ToolDisplay): ToolOutcome => ({
+    content: JSON.stringify(payload),
+    isError: false,
+    checked,
+    ...(display ? { display } : {}),
+  });
   const fail = (message: string): ToolOutcome => ({ content: JSON.stringify({ error: message }), isError: true, checked: [] });
   const wallet = deps.wallet ?? null;
   const NO_CHAT = "This is only available in a private Telegram chat with the bot. By voice the user can say: what's in my wallet, or: buy $5 of BONK.";
@@ -690,14 +716,28 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
       if (resolution.kind === "not_found") return ok(notFound(resolution.query, resolution.otherChainCount));
       const all = [resolution.top, ...resolution.alternatives];
       const shown = all.slice(0, 6);
-      return ok({
-        query: resolution.query,
-        tokens_on_solana_with_this_name: formatCount(all.length),
-        showing: shown.length,
-        candidates: shown.map((c, i) => candidateRow(c, i + 1)),
-        ...(resolution.otherChainCount > 0 ? { coins_with_this_ticker_on_other_blockchains: formatCount(resolution.otherChainCount) } : {}),
-        note: "Ordered by Gecko Guard, most established first. Anyone can create a token with any name; the contract address tells them apart. No verdicts here: use check_token with a contract address for one.",
-      });
+      return ok(
+        {
+          query: resolution.query,
+          tokens_on_solana_with_this_name: formatCount(all.length),
+          showing: shown.length,
+          candidates: shown.map((c, i) => candidateRow(c, i + 1)),
+          ...(resolution.otherChainCount > 0 ? { coins_with_this_ticker_on_other_blockchains: formatCount(resolution.otherChainCount) } : {}),
+          note: "Ordered by Gecko Guard, most established first. Anyone can create a token with any name; the contract address tells them apart. No verdicts here: use check_token with a contract address for one.",
+        },
+        [],
+        {
+          title: `Tokens named ${resolution.query.toUpperCase().slice(0, 24)}`,
+          subtitle: `${formatCount(all.length)} on Solana, most established first`,
+          rows: shown.map((c, i) => ({
+            rank: i + 1,
+            label: tokenLabel(c.facts),
+            value: `${formatUsd(c.facts.liquidityUsd)} to trade`,
+            ...(c.facts.coingeckoListed ? { tag: "LISTED" } : {}),
+            imageUrl: c.facts.imageUrl ?? null,
+          })),
+        },
+      );
     },
 
     async trending_solana({ limit }) {
@@ -740,14 +780,35 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         return ok({ token: name, contract_address: mint, found: true, message: "No price history is available for this token." });
       }
       const sameName = resolution.kind === "candidates" ? resolution.alternatives.length : 0;
-      return ok({
-        token: name,
-        contract_address: mint,
-        ...historySummary(candles, timeframe, span),
-        source: "Prices from the token's most actively traded pool on Solana, in US dollars.",
-        ...(sameName > 0 ? { same_name: `${formatCount(sameName)} other Solana tokens use this name. This is the most established one.` } : {}),
-        as_of: now().toISOString(),
-      });
+      const summary = historySummary(candles, timeframe, span);
+      const text = (key: string): string | null => (typeof summary[key] === "string" ? (summary[key] as string) : null);
+      const stats = [
+        { label: "NOW", value: text("end_price"), change: text("change_over_period") },
+        { label: "HIGH", value: text("highest_price") },
+        { label: "LOW", value: text("lowest_price") },
+      ].flatMap((s) => (s.value ? [{ label: s.label, value: s.value, ...(s.change && s.change !== "unknown" ? { change: s.change } : {}) }] : []));
+      const rows = [
+        { label: "Price at the start", value: text("start_price") },
+        { label: "Traded in that time", value: text("traded_volume") },
+      ].flatMap((r) => (r.value ? [{ label: r.label, value: r.value }] : []));
+      return ok(
+        {
+          token: name,
+          contract_address: mint,
+          ...summary,
+          source: "Prices from the token's most actively traded pool on Solana, in US dollars.",
+          ...(sameName > 0 ? { same_name: `${formatCount(sameName)} other Solana tokens use this name. This is the most established one.` } : {}),
+          as_of: now().toISOString(),
+        },
+        [],
+        {
+          title: name,
+          subtitle: `Price over the ${text("period") ?? "period"}`,
+          stats,
+          rows,
+          ...(resolution.kind === "candidates" && resolution.top.facts.imageUrl ? { imageUrl: resolution.top.facts.imageUrl } : {}),
+        },
+      );
     },
 
     async solana_category_top({ category, rank_by, limit }) {
@@ -774,20 +835,35 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         .sort((a, b) => (score(b) as number) - (score(a) as number))
         .slice(0, n);
       if (ranked.length === 0) return ok({ coins: [], message: `No ${theme.label} coins with market data were found in CoinGecko's Solana ecosystem list right now.` });
-      return ok({
-        scope: `${theme.label} coins in CoinGecko's Solana ecosystem list, ranked by ${CATEGORY_RANKING_LABEL[rank_by]}`,
-        coins: ranked.map((c, i) => ({
-          rank: i + 1,
-          coin: tokenLabel({ name: c.name ?? null, symbol: c.symbol ? c.symbol.toUpperCase() : null, mint: "" }),
-          price: formatUsd(c.current_price),
-          market_cap: formatUsd(c.market_cap),
-          volume_24h: formatUsd(c.total_volume),
-          change_24h: formatChangePct(change(c)),
-          change_7d: formatChangePct(c.price_change_percentage_7d_in_currency),
-        })),
-        note: "CoinGecko-listed coins only; some also exist on other blockchains. Size is not safety: use check_token for a verdict on one.",
-        as_of: now().toISOString(),
-      });
+      const label = (c: RawMarketCoin) => tokenLabel({ name: c.name ?? null, symbol: c.symbol ? c.symbol.toUpperCase() : null, mint: "" });
+      return ok(
+        {
+          scope: `${theme.label} coins in CoinGecko's Solana ecosystem list, ranked by ${CATEGORY_RANKING_LABEL[rank_by]}`,
+          coins: ranked.map((c, i) => ({
+            rank: i + 1,
+            coin: label(c),
+            price: formatUsd(c.current_price),
+            market_cap: formatUsd(c.market_cap),
+            volume_24h: formatUsd(c.total_volume),
+            change_24h: formatChangePct(change(c)),
+            change_7d: formatChangePct(c.price_change_percentage_7d_in_currency),
+          })),
+          note: "CoinGecko-listed coins only; some also exist on other blockchains. Size is not safety: use check_token for a verdict on one.",
+          as_of: now().toISOString(),
+        },
+        [],
+        {
+          title: `Top Solana ${theme.label} coins`,
+          subtitle: `By ${CATEGORY_RANKING_LABEL[rank_by]}. Size is not safety`,
+          rows: ranked.map((c, i) => ({
+            rank: i + 1,
+            label: label(c),
+            value: rank_by === "market_cap" ? formatUsd(c.market_cap) : rank_by === "volume_24h" ? formatUsd(c.total_volume) : formatUsd(c.current_price),
+            change: formatChangePct(change(c)),
+            imageUrl: c.image ?? null,
+          })),
+        },
+      );
     },
 
     async solana_top_movers({ limit }) {
@@ -805,13 +881,20 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         market_cap: formatUsd(coin.market_cap),
       });
       const sorted = [...rows].sort((a, b) => b.change - a.change);
-      return ok({
-        scope: `The ${formatCount(coins.length)} largest coins by market cap in CoinGecko's Solana ecosystem category, with at least ${formatUsd(MOVERS_MIN_VOLUME_USD)} traded in 24h`,
-        gainers: sorted.filter((r) => r.change > 0).slice(0, n).map(row),
-        losers: sorted.filter((r) => r.change < 0).reverse().slice(0, n).map(row),
-        note: "CoinGecko-listed coins only; some also exist on other blockchains. A big move is not a verdict: use check_token for one.",
-        as_of: now().toISOString(),
-      });
+      const gainers = sorted.filter((r) => r.change > 0).slice(0, n);
+      const losers = sorted.filter((r) => r.change < 0).reverse().slice(0, n);
+      const shown = (r: (typeof rows)[number]) => ({ label: row(r).coin, value: formatUsd(r.coin.current_price), change: formatChangePct(r.change), imageUrl: r.coin.image ?? null });
+      return ok(
+        {
+          scope: `The ${formatCount(coins.length)} largest coins by market cap in CoinGecko's Solana ecosystem category, with at least ${formatUsd(MOVERS_MIN_VOLUME_USD)} traded in 24h`,
+          gainers: gainers.map(row),
+          losers: losers.map(row),
+          note: "CoinGecko-listed coins only; some also exist on other blockchains. A big move is not a verdict: use check_token for one.",
+          as_of: now().toISOString(),
+        },
+        [],
+        { title: "Biggest movers on Solana", subtitle: "Price change in 24 hours. Not a verdict", rows: [...gainers.slice(0, 4).map(shown), ...losers.slice(0, 4).map(shown)] },
+      );
     },
   };
 

@@ -716,13 +716,55 @@ describe("'send the report' after a question", () => {
     expect(datasources?.card?.rows).toEqual([expect.objectContaining({ lead: "1", label: "Fartcoin", value: "$0.91", tag: expect.objectContaining({ text: "+12%" }) })]);
   });
 
-  it("adds no directive on a voice-only device, or when the agent found nothing to list", async () => {
+  it("adds no directive on a voice-only device", async () => {
     const trendingTokens = [{ rank: 1, token: "Fartcoin", contract_address: "mint1", price: "$0.91", change_24h: "+12%", volume_24h: "$1M", trades_24h: "900", pool_size: "$500K", pool_age: "2 years", listed_on_coingecko: "yes" }];
     const { skill: voiceOnlyDevice } = await setup({ agent: trendingAgent({ trendingTokens }) });
     expect((await askTrending(voiceOnlyDevice)).envelope.response.directives ?? []).toHaveLength(0);
+  });
 
-    const { skill: noTrendingData } = await setup({ agent: trendingAgent() });
-    expect((await askTrending(noTrendingData, { apl: true })).envelope.response.directives ?? []).toHaveLength(0);
+  describe("every answer brings its own card, so the screen never keeps the one before", () => {
+    const cardOf = (reply: Awaited<ReturnType<typeof invoke>>) => {
+      const directives = (reply.envelope.response.directives ?? []).filter((d) => d.type === "Alexa.Presentation.APL.RenderDocument");
+      expect(directives).toHaveLength(1);
+      return (directives[0] as unknown as { datasources: { card: { title: string; subtitle?: string; body?: string; badge?: { text: string }; rows: Array<Record<string, unknown>> } } }).datasources.card;
+    };
+
+    it("an answer with nothing to list is shown as text under the question", async () => {
+      const { skill } = await setup({ agent: fakeAgent(async () => answerOf("A rug pull is when the makers take the money.")) });
+      const card = cardOf(await invoke(skill, question("QuestionWhatIntent", "is a rug pull", { apl: true })));
+      expect(card).toMatchObject({ title: "Gecko Guard", subtitle: "What is a rug pull", body: "A rug pull is when the makers take the money.", rows: [] });
+    });
+
+    it("a list a tool prepared (top coins of a kind) is shown with its pictures and changes", async () => {
+      const display = { title: "Top Solana AI coins", subtitle: "By market cap. Size is not safety", rows: [{ rank: 1, label: "Render", value: "$605M", change: "+4.9%", imageUrl: "https://coin-images.coingecko.com/render.png" }] };
+      const { skill } = await setup({ agent: fakeAgent(async () => answerOf("Render is the biggest.", { toolsUsed: ["solana_category_top"], display })) });
+      const card = cardOf(await invoke(skill, question("QuestionFindIntent", "top 3 ai tokens on solana", { apl: true })));
+      expect(card.title).toBe("Top Solana AI coins");
+      expect(card.rows).toEqual([expect.objectContaining({ lead: "1", label: "Render", value: "$605M", icon: "https://coin-images.coingecko.com/render.png", tag: expect.objectContaining({ text: "+4.9%" }) })]);
+    });
+
+    it("an answer that checked one token shows that token's verdict, and says how many share its name", async () => {
+      const { skill } = await setup({ agent: fakeAgent(async () => answerOf("SBT is medium risk.", { toolsUsed: ["check_token"], checked: [{ query: "sbt", assessed: BONK, sameNameCount: 4 }] })) });
+      const card = cardOf(await invoke(skill, question("QuestionTellMeIntent", "about sbt", { apl: true })));
+      expect(card.subtitle).toBe("The most established of 4 tokens with this name");
+      expect(card.badge?.text).toBeTruthy();
+    });
+
+    it("an answer that checked several shows them side by side with their ratings", async () => {
+      const checked = [{ query: "bonk", assessed: BONK, sameNameCount: 1 }, { query: "wif", assessed: BONK, sameNameCount: 1 }];
+      const { skill } = await setup({ agent: fakeAgent(async () => answerOf("Both are medium risk.", { toolsUsed: ["compare_tokens"], checked })) });
+      const card = cardOf(await invoke(skill, question("QuestionCompareIntent", "bonk and wif", { apl: true })));
+      expect(card.title).toBe("Risk comparison");
+      expect(card.rows).toHaveLength(2);
+      expect(card.rows[0]).toMatchObject({ tag: expect.objectContaining({ text: expect.any(String) }) });
+    });
+
+    it("a slow question puts a working note on the screen in place of the old card", async () => {
+      const agent = fakeAgent((options) => (options.signal ? new Promise<AgentAnswer>((_r, reject) => options.signal?.addEventListener("abort", () => reject(new AgentError("cancelled", "aborted")))) : new Promise<AgentAnswer>(() => undefined)));
+      const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+      const card = cardOf(await invoke(skill, question("QuestionWhyIntent", "did grass pump", { apl: true })));
+      expect(card).toMatchObject({ subtitle: "Why did grass pump", body: "Working on it. Say yes to hear the answer." });
+    });
   });
 
   it("the live bug: 'send the report to my telegram' arrives with {token} = 'the report', and the trending answer is sent, never a token", async () => {

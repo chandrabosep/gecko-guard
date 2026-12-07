@@ -272,6 +272,8 @@ export interface RawMarketCoin {
   id: string;
   symbol?: string | null;
   name?: string | null;
+  /** The coin's picture (https). */
+  image?: string | null;
   current_price?: number | null;
   market_cap?: number | null;
   market_cap_rank?: number | null;
