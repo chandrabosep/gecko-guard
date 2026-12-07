@@ -60,6 +60,21 @@ export interface NonCirculatingHolders {
   labels: string[];
 }
 
+/**
+ * How the number of holders moved lately, from the daily holder chart
+ * (`tokens/{mint}/holders_chart`, Analyst plan). A change is null when the
+ * chart has no point about that far back, as for a token a few days old.
+ */
+export interface HolderTrend {
+  /** The newest count on the chart, and the day it is for. */
+  latestCount: number;
+  latestAt: string;
+  /** Change over the last 7 days, in percent. */
+  change7dPct: number | null;
+  /** Change over the last 30 days, in percent. */
+  change30dPct: number | null;
+}
+
 export interface LaunchpadFacts {
   completed: boolean | null;
   graduationPct: number | null;
@@ -104,6 +119,8 @@ export interface TokenFacts {
   mintAuthority: TriState;
   freezeAuthority: TriState;
   holderCount: number | null;
+  /** Whether holders are joining or leaving. Absent or null without the Analyst plan or when the chart is too short. */
+  holderTrend?: HolderTrend | null;
   top10HolderPct: number | null;
   /**
    * token_info includes LP/exchange wallets; top_holders_ex_lp excludes rows

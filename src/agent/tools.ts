@@ -6,16 +6,16 @@ import { CoinGeckoError, type CoinGeckoClient, type OhlcvTimeframe } from "../co
 import { num, topPoolsOf } from "../coingecko/normalize.js";
 import { TokenNotFoundError } from "../coingecko/tokenFacts.js";
 import type { RawIncludedToken, RawMarketCoin, RawPoolListResponse } from "../coingecko/types.js";
-import { formatAge, formatChangePct, formatCount, formatSharePct, formatUsd } from "../format.js";
+import { formatAge, formatChangePct, formatCount, formatSharePct, formatSignedUsd, formatUsd, shortAddress } from "../format.js";
 import type { Candidate } from "../resolve/rank.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
 import type { RiskReport, Verdict } from "../risk/types.js";
 import { tokenLabel, type Assessed, type GeckoGuard, type LookupResult } from "../service.js";
-import type { BaseAsset } from "../solana/constants.js";
+import { SOL_MINT, type BaseAsset } from "../solana/constants.js";
 import { formatAmountNumber } from "../trade/amounts.js";
 import type { TradeOrigin, TradeRequest, TradeUnit } from "../trade/types.js";
 import type { TokenFacts } from "../types.js";
-import type { Portfolio } from "../wallet/portfolio.js";
+import { hasNotablePnl, type Portfolio } from "../wallet/portfolio.js";
 
 /**
  * The agent's tools: thin wrappers over the resolver, the risk engine and the
@@ -42,7 +42,13 @@ export const TOOL_NAMES = {
   history: "token_price_history",
   movers: "solana_top_movers",
   category: "solana_category_top",
+  topTraders: "token_top_winners",
+  bigTrades: "token_whale_activity",
+  newTokens: "new_solana_tokens",
+  news: "token_news",
+  mood: "market_mood",
   portfolio: "wallet_portfolio",
+  walletTrades: "wallet_recent_activity",
   prepareTrade: "prepare_trade",
 } as const;
 
@@ -73,7 +79,7 @@ const CATEGORY_RANKINGS = ["market_cap", "volume_24h", "change_24h"] as const;
 const CATEGORY_RANKING_LABEL: Record<(typeof CATEGORY_RANKINGS)[number], string> = { market_cap: "market cap", volume_24h: "24h trading volume", change_24h: "24h price change" };
 
 /** Tools that read or act on one chat's wallet. They need to know which chat is asking, and are never cached. */
-export const WALLET_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.portfolio, TOOL_NAMES.prepareTrade]);
+export const WALLET_TOOLS: ReadonlySet<string> = new Set([TOOL_NAMES.portfolio, TOOL_NAMES.walletTrades, TOOL_NAMES.prepareTrade]);
 
 const TRADE_UNITS = ["USD", "EUR", "GBP", "SOL", "USDC", "TOKEN", "PERCENT"] as const satisfies readonly TradeUnit[];
 
@@ -185,11 +191,89 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     },
   },
   {
+    name: TOOL_NAMES.topTraders,
+    description:
+      "The wallets that made the most money trading ONE Solana token (Coingecko onchain data): profit already taken by selling, how much each bought and sold, and whether it still holds the token. " +
+      "Call it for questions like who made the most on a token, who the top traders or biggest winners are, or whether the big winners have sold. It returns no verdict.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: TOKEN_QUERY },
+        limit: { type: "integer", description: "How many traders to return, 1 to 10. Use 5 unless the user asks for another number." },
+      },
+      required: ["query", "limit"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: TOOL_NAMES.bigTrades,
+    description:
+      "The large trades of ONE Solana token in the last 24 hours, across all its trading pools: how many big buys and big sells, the dollars on each side, and the biggest single trades. " +
+      "Call it for questions like are whales buying or selling a token, were there any big trades, or who is dumping it. It returns no verdict and says nothing about the future price.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: TOKEN_QUERY },
+        min_usd: { type: "integer", description: "Smallest trade to count, in US dollars. Use 0 to let the tool pick a size that suits the token. Only when the user names an amount, pass it (100 to 1000000)." },
+      },
+      required: ["query", "min_usd"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: TOOL_NAMES.newTokens,
+    description:
+      "Tokens that started trading on Solana in the last N hours and already have real money, trading and holders behind them, most traded first: price, 24h change, volume, pool size, age and how many wallets traded. " +
+      "Call it for questions like what new tokens launched today, what is new on Solana, or the newest coins. New tokens are the riskiest kind; it returns no verdicts.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        max_age_hours: { type: "integer", description: "How new, in hours, 1 to 168. Today = 24, this week = 168. Use 24 unless the user says otherwise." },
+        limit: { type: "integer", description: "How many tokens to return, 1 to 10. Use 5 unless the user asks for another number." },
+      },
+      required: ["max_age_hours", "limit"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: TOOL_NAMES.news,
+    description:
+      "Recent news about ONE Coingecko-listed coin: headlines from news sites and Coingecko's own short summaries of what happened. " +
+      "Call it for questions like why is a token up or down, what happened to it, or any news on it. It returns no verdict, and unlisted tokens have no news.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: { query: { type: "string", description: TOKEN_QUERY } },
+      required: ["query"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: TOOL_NAMES.mood,
+    description:
+      "The mood of the whole crypto market right now: Coingecko's fear and greed index (0 to 100) today, a week ago and a month ago, plus the total market value and its 24h change. " +
+      "Call it for questions like how is the market, is the market scared or greedy, or is everything down today. It takes no input.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
     name: TOOL_NAMES.portfolio,
     description:
       "What the user's own connected Solana wallet holds: total value and each holding with its amount and dollar value (Coingecko data), " +
+      "what they paid on average and the gain or loss since for tokens they bought in a swap, the profit already taken by selling, " +
       "plus Gecko Guard's quick risk rating for the biggest tokens. Read-only. " +
-      "Call it when the user asks about their own wallet, portfolio, holdings, balance or bags. It takes no input.",
+      "Call it when the user asks about their own wallet, portfolio, holdings, balance, bags, or whether they are up or down. It takes no input.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: TOOL_NAMES.walletTrades,
+    description:
+      "The latest swaps made by the user's own connected Solana wallet in the last 7 days (Coingecko onchain data): what was given, what was received, the dollar value and when. Read-only. " +
+      "Call it when the user asks what they traded, bought or sold recently, or for their trade history. It takes no input.",
     strict: true,
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
   },
@@ -232,7 +316,13 @@ const InputSchemas = {
   [TOOL_NAMES.history]: z.object({ query: QuerySchema, days: z.number().int() }),
   [TOOL_NAMES.movers]: z.object({ limit: z.number().int() }),
   [TOOL_NAMES.category]: z.object({ category: z.enum(CATEGORY_KEYS), rank_by: z.enum(CATEGORY_RANKINGS), limit: z.number().int() }),
+  [TOOL_NAMES.topTraders]: z.object({ query: QuerySchema, limit: z.number().int() }),
+  [TOOL_NAMES.bigTrades]: z.object({ query: QuerySchema, min_usd: z.number().int() }),
+  [TOOL_NAMES.newTokens]: z.object({ max_age_hours: z.number().int(), limit: z.number().int() }),
+  [TOOL_NAMES.news]: z.object({ query: QuerySchema }),
+  [TOOL_NAMES.mood]: z.object({}),
   [TOOL_NAMES.portfolio]: z.object({}),
+  [TOOL_NAMES.walletTrades]: z.object({}),
   [TOOL_NAMES.prepareTrade]: z.object({
     side: z.enum(["buy", "sell"]),
     token: QuerySchema,
@@ -305,12 +395,31 @@ export interface AgentTools {
  */
 export interface AgentWalletAccess {
   portfolioData(chatId: number): Promise<{ portfolio: Portfolio; mode: "signed" | "watch" } | null>;
+  /** The address of the chat's wallet, without loading what it holds. Null when none is connected. Optional: without it the portfolio is loaded for the address. */
+  walletAddress?(chatId: number): Promise<string | null>;
   propose(chatId: number, request: TradeRequest, origin: TradeOrigin): Promise<"card" | "needs_wallet" | "refused" | "unavailable">;
 }
 
 export interface AgentToolsDeps {
   guard: Pick<GeckoGuard, "lookup" | "resolve">;
-  client: Pick<CoinGeckoClient, "getTrendingPools" | "getTokenOhlcv" | "getPoolOhlcv" | "getToken" | "getCoinsMarkets" | "supportsTokenOhlcv">;
+  client: Pick<
+    CoinGeckoClient,
+    | "getTrendingPools"
+    | "getTokenOhlcv"
+    | "getPoolOhlcv"
+    | "getToken"
+    | "getCoinsMarkets"
+    | "supportsTokenOhlcv"
+    | "getTopTraders"
+    | "getTokenTrades"
+    | "getNewPools"
+    | "getCoinNews"
+    | "getCoinInsights"
+    | "getGlobal"
+    | "getFearAndGreed"
+    | "getWalletTrades"
+    | "getTokensMulti"
+  >;
   /** Wallet, portfolio and trade cards. Without it the two wallet tools answer "not set up". */
   wallet?: AgentWalletAccess | null;
   now?: () => Date;
@@ -386,6 +495,32 @@ const SOLANA_PAGES_FOR_CATEGORY = 1;
 const MOVERS_MIN_VOLUME_USD = 100_000;
 const MAX_HISTORY_DAYS = 180;
 const MAX_REASONS_PER_GROUP = 5;
+/**
+ * Floors for the new-token list. Ours, set on 7 Dec 2026 from live results:
+ * without them the list is pools with a few dollars in them, and even with
+ * them some entries showed millions in volume from about ten wallets, which
+ * is one party trading with itself. So a pool also needs this many wallets
+ * trading in 24h before it is shown.
+ */
+const NEW_TOKENS_FLOORS = { minReserveUsd: 20_000, minVolume24hUsd: 20_000, minHolders: 500 } as const;
+const NEW_TOKENS_MIN_TRADERS = 50;
+const MAX_NEW_TOKEN_AGE_HOURS = 168;
+/** The token-trades endpoint returns at most this many trades. */
+const TRADES_PAGE_SIZE = 300;
+const BIG_TRADE_FLOOR_USD = { min: 100, max: 1_000_000 } as const;
+/**
+ * When the user names no amount, the tool picks one: trades of $10K or more
+ * if the token had at least ten of them in the day, otherwise $1K or more.
+ * Both are asked for at once and the smaller list is only waited for when it
+ * is needed. Measured on 7 Dec 2026: for a busy token (JUP) the $1K list is a
+ * full page of 300 trades reaching back 13 hours and takes 1.6 seconds, while
+ * its $10K list is 25 trades over the whole day in half a second; for BONK and
+ * WIF the $10K list is empty and the $1K list has about 20 trades. A spoken
+ * answer has no 1.6 seconds to spare.
+ */
+const AUTO_TRADE_FLOORS_USD = { big: 10_000, small: 1_000, enoughBigTrades: 10 } as const;
+const MAX_WALLET_TRADES = 10;
+const DAY_MS = 86_400_000;
 
 const RATED_BY = "Gecko Guard's own rule engine. Not a Coingecko rating and not financial advice.";
 
@@ -414,6 +549,9 @@ function keyFacts(facts: TokenFacts): Record<string, string> {
     listed_on_coingecko: facts.coingeckoListed === null ? "unknown" : facts.coingeckoListed ? "yes" : "no",
   };
   if (facts.marketCapRank !== null) out["coingecko_market_cap_rank"] = `#${formatCount(facts.marketCapRank)}`;
+  const trend = facts.holderTrend ?? null;
+  if (trend && trend.change7dPct !== null) out["holders_change_7_days"] = formatChangePct(trend.change7dPct);
+  if (trend && trend.change30dPct !== null) out["holders_change_30_days"] = formatChangePct(trend.change30dPct);
   return out;
 }
 
@@ -580,6 +718,53 @@ function trendingRows(res: RawPoolListResponse, limit: number, now: Date): Trend
   return rows;
 }
 
+export interface NewTokenRow extends TrendingRow {
+  wallets_trading_24h: string;
+}
+
+/** Rows for the new-token list: one per token, without stablecoins and SOL, and without pools only a few wallets trade in. */
+function newTokenRows(res: RawPoolListResponse, limit: number, now: Date): Array<NewTokenRow & { imageUrl: string | null }> {
+  const images = new Map<string, string | null>();
+  for (const item of res.included ?? []) if (item.type === "token") images.set(item.id, item.attributes.image_url ?? null);
+  const traders = new Map<string, number>();
+  for (const pool of res.data ?? []) {
+    const mint = mintOfRef(pool.relationships?.base_token?.data?.id);
+    const count = pool.attributes.transactions?.h24?.unique_traders;
+    if (mint && typeof count === "number" && !traders.has(mint)) traders.set(mint, count);
+  }
+  const busy: RawPoolListResponse = {
+    data: (res.data ?? []).filter((pool) => {
+      const mint = mintOfRef(pool.relationships?.base_token?.data?.id);
+      return mint !== null && (traders.get(mint) ?? 0) >= NEW_TOKENS_MIN_TRADERS;
+    }),
+    ...(res.included ? { included: res.included } : {}),
+  };
+  return trendingRows(busy, limit, now).map((row) => ({
+    ...row,
+    wallets_trading_24h: formatCount(traders.get(row.contract_address) ?? null),
+    imageUrl: images.get(`solana_${row.contract_address}`) ?? null,
+  }));
+}
+
+/** One line of text from a field somebody else wrote: no line breaks, and not too long. */
+function clean(text: string | null | undefined, max: number): string | null {
+  const flat = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!flat) return null;
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** "extreme_fear" -> "extreme fear". */
+function moodWords(sentiment: string | null | undefined): string | null {
+  const words = (sentiment ?? "").replace(/_/g, " ").trim().toLowerCase();
+  return words || null;
+}
+
+function moodText(value: number | null | undefined, sentiment: string | null | undefined): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const words = moodWords(sentiment);
+  return `${formatCount(value)} out of 100${words ? ` (${words})` : ""}`;
+}
+
 function dayLabel(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toISOString().slice(0, 10);
 }
@@ -639,6 +824,37 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
   const wallet = deps.wallet ?? null;
   const NO_CHAT = "This is only available in a private Telegram chat with the bot. By voice the user can say: what's in my wallet, or: buy $5 of BONK.";
 
+  /** A token the user named, as the one-token tools need it. */
+  interface TokenRef {
+    mint: string;
+    name: string;
+    coinId: string | null;
+    imageUrl: string | null;
+    /** How many other Solana tokens use the name. */
+    sameName: number;
+  }
+  /** Resolves a name, ticker or address to one token, or to the result to hand back when there is none. */
+  const findToken = async (query: string): Promise<TokenRef | ToolOutcome> => {
+    const resolution = await guard.resolve(query);
+    if (resolution.kind === "empty") return fail("No token was given.");
+    if (resolution.kind === "not_found") return ok(notFound(resolution.query, resolution.otherChainCount));
+    if (resolution.kind === "candidates") {
+      const { facts } = resolution.top;
+      return { mint: facts.mint, name: tokenLabel(facts), coinId: facts.coingeckoCoinId, imageUrl: facts.imageUrl ?? null, sameName: resolution.alternatives.length };
+    }
+    const token = (await client.getToken(resolution.mint))?.data?.attributes ?? null;
+    return {
+      mint: resolution.mint,
+      name: token ? tokenLabel({ name: token.name ?? null, symbol: token.symbol ?? null, mint: resolution.mint }) : resolution.mint,
+      coinId: token?.coingecko_coin_id ?? null,
+      imageUrl: token?.image_url ?? null,
+      sameName: 0,
+    };
+  };
+  const isOutcome = (value: TokenRef | ToolOutcome): value is ToolOutcome => "content" in value;
+  const sameNameNote = (token: TokenRef) =>
+    token.sameName > 0 ? { same_name: `${formatCount(token.sameName)} other Solana ${token.sameName === 1 ? "token uses" : "tokens use"} this name. This is the most established one.` } : {};
+
   const handlers: { [K in ToolName]: (input: z.infer<(typeof InputSchemas)[K]>, context: ToolContext) => Promise<ToolOutcome> } = {
     async wallet_portfolio(_input, context) {
       if (!wallet) return fail("Wallets are not set up on this bot.");
@@ -648,6 +864,7 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
         return ok({ connected: false, message: "The user has not connected a wallet. They can send /wallet to connect one, or /wallet <address> to watch one." });
       }
       const { portfolio, mode } = found;
+      const pnl = portfolio.pnl ?? null;
       return ok({
         connected: true,
         wallet_mode: mode === "signed" ? "connected and verified" : "watch-only (cannot trade)",
@@ -659,12 +876,308 @@ export function createAgentTools(deps: AgentToolsDeps): AgentTools {
           amount: h.amount === null ? "unknown" : formatAmountNumber(h.amount),
           value: h.valueUsd === null ? "no price available" : formatUsd(h.valueUsd),
           change_24h: formatChangePct(h.change24hPct),
+          ...(hasNotablePnl(h) ? { average_price_paid: formatUsd(h.avgBuyPriceUsd), gain_or_loss_since_bought: formatSignedUsd(h.unrealizedPnlUsd) } : {}),
           ...(h.verdict ? { quick_risk_rating: `${VERDICT_DISPLAY[h.verdict].emoji} ${VERDICT_DISPLAY[h.verdict].label}` } : {}),
         })),
         ...(portfolio.unvalued > 0 ? { tokens_without_a_price: formatCount(portfolio.unvalued) } : {}),
+        ...(pnl && pnl.unrealizedUsd !== null
+          ? { gain_or_loss_on_current_holdings: `${formatSignedUsd(pnl.unrealizedUsd)}, over the ${formatCount(pnl.holdingsWithCost)} holdings that have a buy price` }
+          : {}),
+        ...(pnl && pnl.realizedUsd !== null ? { profit_or_loss_already_taken_by_selling: formatSignedUsd(pnl.realizedUsd) } : {}),
+        ...(pnl ? { profit_and_loss_note: "Buy prices and profit taken come from Coingecko's reading of this wallet's swaps on Solana. A gain or loss is today's value against the average price paid. Tokens sent or airdropped to the wallet have no buy price and no figure. Past results say nothing about the future." } : {}),
         note: "Values are from Coingecko data. A quick risk rating is Gecko Guard's own; it is not a full check and not advice. Use check_token for a full verdict. Do not add the values up yourself.",
         as_of: portfolio.fetchedAt,
       });
+    },
+
+    async wallet_recent_activity(_input, context) {
+      if (!wallet) return fail("Wallets are not set up on this bot.");
+      if (context.chatId === undefined) return fail(NO_CHAT);
+      const address = wallet.walletAddress ? await wallet.walletAddress(context.chatId) : ((await wallet.portfolioData(context.chatId))?.portfolio.address ?? null);
+      if (!address) {
+        return ok({ connected: false, message: "The user has not connected a wallet. They can send /wallet to connect one, or /wallet <address> to watch one." });
+      }
+      const res = await client.getWalletTrades(address, MAX_WALLET_TRADES * 2);
+      if (res === null) return ok({ connected: true, message: "Trade history is not available for this wallet right now." });
+      const at = now();
+      const swaps = (res.data ?? []).flatMap((t) => {
+        const a = t.attributes;
+        if (!a?.from_token_address || !a.to_token_address || !a.block_timestamp || Number.isNaN(Date.parse(a.block_timestamp))) return [];
+        return [{ from: a.from_token_address, to: a.to_token_address, gave: num(a.from_token_amount), got: num(a.to_token_amount), usd: num(a.volume_in_usd), at: a.block_timestamp, dex: a.pool_dex ?? null }];
+      });
+      if (swaps.length === 0) return ok({ connected: true, trades: [], message: "This wallet made no swaps on Solana in the last 7 days." });
+      const shown = swaps.slice(0, MAX_WALLET_TRADES);
+      // The trades only carry addresses: one more call puts names on them.
+      const names = new Map<string, string>([[SOL_MINT, "SOL"]]);
+      const unknown = [...new Set(shown.flatMap((s) => [s.from, s.to]))].filter((mint) => !names.has(mint));
+      if (unknown.length > 0) {
+        try {
+          for (const token of (await client.getTokensMulti(unknown)).data ?? []) {
+            const symbol = token.attributes.symbol?.trim() || token.attributes.name?.trim();
+            if (token.attributes.address && symbol) names.set(token.attributes.address, symbol.slice(0, 20));
+          }
+        } catch (err) {
+          deps.onError?.(TOOL_NAMES.walletTrades, err instanceof Error ? `names: ${err.message}` : String(err));
+        }
+      }
+      const side = (mint: string, amount: number | null) => `${amount === null ? "an unknown amount of" : formatAmountNumber(amount)} ${names.get(mint) ?? shortAddress(mint)}`;
+      return ok({
+        connected: true,
+        period: "last 7 days",
+        showing: `the ${formatCount(shown.length)} most recent swaps`,
+        trades: shown.map((s) => ({
+          when: `${formatAge(s.at, at)} ago`,
+          gave: side(s.from, s.gave),
+          received: side(s.to, s.got),
+          value: formatUsd(s.usd),
+          ...(s.dex ? { exchange: s.dex } : {}),
+        })),
+        note: "Swaps made by the user's wallet, from Coingecko onchain data. Transfers in and out are not swaps and are not listed. Do not add the values up yourself.",
+        as_of: at.toISOString(),
+      });
+    },
+
+    async token_top_winners({ query, limit }) {
+      const n = clamp(limit, 1, 10);
+      const token = await findToken(query);
+      if (isOutcome(token)) return token;
+      const res = await client.getTopTraders(token.mint, n);
+      const traders = (res?.data?.attributes?.traders ?? []).filter((t) => typeof t.address === "string" && t.address.length > 0).slice(0, n);
+      if (traders.length === 0) {
+        return ok({
+          token: token.name,
+          contract_address: token.mint,
+          found: true,
+          message: "No top-trader data is available for this token. Coingecko has it for tokens created after September 2023, and not for stablecoins or wrapped SOL.",
+        });
+      }
+      const rows = traders.map((t, i) => {
+        const balance = num(t.token_balance);
+        const open = num(t.unrealized_pnl_usd);
+        const knownAs = clean(t.label ?? t.name, 40);
+        return {
+          rank: i + 1,
+          wallet: shortAddress(t.address ?? ""),
+          ...(knownAs ? { known_as: knownAs } : {}),
+          profit_taken_by_selling: formatSignedUsd(num(t.realized_pnl_usd)),
+          bought: `${formatUsd(num(t.total_buy_usd))} in ${formatCount(t.total_buy_count)} buys`,
+          sold: `${formatUsd(num(t.total_sell_usd))} in ${formatCount(t.total_sell_count)} sells`,
+          still_holds_it: balance === null ? "unknown" : balance > 0 ? "yes" : "no",
+          ...(open !== null ? { gain_or_loss_on_what_it_still_holds: formatSignedUsd(open) } : {}),
+        };
+      });
+      return ok(
+        {
+          token: token.name,
+          contract_address: token.mint,
+          what: "The wallets with the most profit taken from trading this token, biggest first (Coingecko onchain data, in beta)",
+          traders: rows,
+          ...sameNameNote(token),
+          note: "These are the biggest winners, often bots and market makers that trade thousands of times. Most traders are not on this list, and their profit says nothing about what a new buyer would make. No verdict here: use check_token for one.",
+          as_of: now().toISOString(),
+        },
+        [],
+        {
+          title: `Top traders of ${token.name}`.slice(0, 48),
+          subtitle: "Profit already taken by selling. Not a verdict",
+          imageUrl: token.imageUrl,
+          rows: rows.slice(0, 6).map((r) => ({ rank: r.rank, label: r.known_as ?? r.wallet, value: r.profit_taken_by_selling, ...(r.still_holds_it === "yes" ? { tag: "HOLDS" } : {}) })),
+        },
+      );
+    },
+
+    async token_whale_activity({ query, min_usd }) {
+      const token = await findToken(query);
+      if (isOutcome(token)) return token;
+      let floor: number;
+      let res: Awaited<ReturnType<typeof client.getTokenTrades>>;
+      if (min_usd > 0) {
+        floor = clamp(min_usd, BIG_TRADE_FLOOR_USD.min, BIG_TRADE_FLOOR_USD.max);
+        res = await client.getTokenTrades(token.mint, floor, "1d");
+      } else {
+        const small = client.getTokenTrades(token.mint, AUTO_TRADE_FLOORS_USD.small, "1d");
+        small.catch(() => undefined);
+        const big = await client.getTokenTrades(token.mint, AUTO_TRADE_FLOORS_USD.big, "1d");
+        const enough = (big?.data ?? []).filter((t) => t.attributes?.is_anomalous !== true).length >= AUTO_TRADE_FLOORS_USD.enoughBigTrades;
+        floor = enough ? AUTO_TRADE_FLOORS_USD.big : AUTO_TRADE_FLOORS_USD.small;
+        res = enough ? big : await small;
+      }
+      if (res === null) return ok({ token: token.name, contract_address: token.mint, found: true, message: "Trade-by-trade data is not available for this token." });
+      const at = now();
+      const trades = (res.data ?? []).flatMap((t) => {
+        const a = t.attributes;
+        if (!a || a.is_anomalous === true || !a.block_timestamp || Number.isNaN(Date.parse(a.block_timestamp))) return [];
+        // `kind` is from the pool's point of view. The token being received is the one being bought.
+        const side = a.to_token_address === token.mint ? ("buy" as const) : a.from_token_address === token.mint ? ("sell" as const) : null;
+        const usd = num(a.volume_in_usd);
+        if (side === null || usd === null) return [];
+        return [{ side, usd, at: a.block_timestamp, wallet: a.tx_from_address ?? null, dex: a.pool_dex ?? null }];
+      });
+      const first = trades[0];
+      if (!first) {
+        return ok({ token: token.name, contract_address: token.mint, found: true, message: `No single trade of ${formatUsd(floor)} or more was made in the last 24 hours.`, as_of: at.toISOString() });
+      }
+      const buys = trades.filter((t) => t.side === "buy");
+      const sells = trades.filter((t) => t.side === "sell");
+      const total = (list: typeof trades) => list.reduce((sum, t) => sum + t.usd, 0);
+      const bought = total(buys);
+      const sold = total(sells);
+      const oldest = trades.reduce((min, t) => (Date.parse(t.at) < Date.parse(min) ? t.at : min), first.at);
+      const capped = (res.data?.length ?? 0) >= TRADES_PAGE_SIZE;
+      const biggest = [...trades].sort((a, b) => b.usd - a.usd).slice(0, 5);
+      return ok(
+        {
+          token: token.name,
+          contract_address: token.mint,
+          covers: capped
+            ? `the ${formatCount(trades.length)} most recent trades of ${formatUsd(floor)} or more, going back ${formatAge(oldest, at)}. There were more before that.`
+            : `every trade of ${formatUsd(floor)} or more in the last 24 hours`,
+          big_buys: `${formatCount(buys.length)}, worth ${formatUsd(bought)} in total`,
+          big_sells: `${formatCount(sells.length)}, worth ${formatUsd(sold)} in total`,
+          more_money_went_into: bought > sold ? "buying" : sold > bought ? "selling" : "neither side",
+          biggest_trades: biggest.map((t) => ({
+            side: t.side,
+            value: formatUsd(t.usd),
+            when: `${formatAge(t.at, at)} ago`,
+            wallet: t.wallet ? shortAddress(t.wallet) : "unknown",
+            ...(t.dex ? { exchange: t.dex } : {}),
+          })),
+          ...sameNameNote(token),
+          note: "What large wallets did across all of this token's trading pools. It says nothing about where the price goes next, and it is not a verdict: use check_token for one.",
+          as_of: at.toISOString(),
+        },
+        [],
+        {
+          title: `Big trades of ${token.name}`.slice(0, 48),
+          subtitle: `${formatUsd(floor)} or more. Not a verdict`,
+          imageUrl: token.imageUrl,
+          stats: [
+            { label: "BOUGHT", value: formatUsd(bought) },
+            { label: "SOLD", value: formatUsd(sold) },
+          ],
+          rows: biggest.map((t) => ({ label: `${t.side === "buy" ? "Buy" : "Sell"}, ${formatAge(t.at, at)} ago`, value: formatUsd(t.usd) })),
+        },
+      );
+    },
+
+    async new_solana_tokens({ max_age_hours, limit }) {
+      const hours = clamp(max_age_hours, 1, MAX_NEW_TOKEN_AGE_HOURS);
+      const n = clamp(limit, 1, 10);
+      const res = await client.getNewPools({ maxAgeHours: hours, ...NEW_TOKENS_FLOORS });
+      if (res === null) return ok({ tokens: [], message: "The list of new tokens is not available right now." });
+      const at = now();
+      const rows = newTokenRows(res, n, at);
+      const window = hours === 1 ? "the last hour" : `the last ${formatCount(hours)} hours`;
+      if (rows.length === 0) return ok({ tokens: [], message: `No token that started trading in ${window} passes the filters yet.` });
+      return ok(
+        {
+          what: `Tokens whose trading pool was created in ${window}, most traded first (Coingecko onchain data)`,
+          filters: `Only pools with at least ${formatUsd(NEW_TOKENS_FLOORS.minReserveUsd)} in them, ${formatUsd(NEW_TOKENS_FLOORS.minVolume24hUsd)} traded in 24h, ${formatCount(NEW_TOKENS_FLOORS.minHolders)} holders and ${formatCount(NEW_TOKENS_MIN_TRADERS)} wallets trading.`,
+          tokens: rows.map(({ imageUrl: _image, ...row }) => row),
+          note: "Brand-new tokens are the riskiest kind: many lose nearly all their value within days, and passing these filters does not make one safe. No verdicts here: use check_token for one.",
+          as_of: at.toISOString(),
+        },
+        [],
+        {
+          title: "New on Solana",
+          subtitle: `Started trading in ${window}. Very risky`,
+          rows: rows.map((r) => ({ rank: r.rank, label: r.token, value: r.price, ...(r.change_24h !== "unknown" ? { change: r.change_24h } : {}), imageUrl: r.imageUrl })),
+        },
+      );
+    },
+
+    async token_news({ query }) {
+      const token = await findToken(query);
+      if (isOutcome(token)) return token;
+      if (!token.coinId) {
+        return ok({
+          token: token.name,
+          contract_address: token.mint,
+          found: true,
+          listed_on_coingecko: "no",
+          message: "This token is not listed on Coingecko, so there is no news coverage for it here. News about unlisted tokens found elsewhere is often promotion.",
+        });
+      }
+      const [newsR, insightsR] = await Promise.allSettled([client.getCoinNews(token.coinId, 5), client.getCoinInsights(token.coinId, 3)]);
+      if (newsR.status === "rejected" && insightsR.status === "rejected") throw newsR.reason;
+      const at = now();
+      const when = (posted: string | null | undefined) => (posted && !Number.isNaN(Date.parse(posted)) ? `${formatAge(posted, at)} ago` : "unknown");
+      const headlines = (newsR.status === "fulfilled" ? (newsR.value ?? []) : []).flatMap((item) => {
+        const title = clean(item.title, 160);
+        return title ? [{ headline: title, source: clean(item.source_name, 40) ?? "unknown", published: when(item.posted_at) }] : [];
+      });
+      const summaries = (insightsR.status === "fulfilled" ? (insightsR.value ?? []) : []).flatMap((item) => {
+        const title = clean(item.title, 160);
+        return title ? [{ title, summary: clean(item.description, 320) ?? "", published: when(item.posted_at) }] : [];
+      });
+      if (headlines.length === 0 && summaries.length === 0) {
+        return ok({ token: token.name, contract_address: token.mint, found: true, message: "Coingecko has no recent news about this coin." });
+      }
+      return ok(
+        {
+          token: token.name,
+          contract_address: token.mint,
+          ...(summaries.length > 0 ? { coingecko_summaries: summaries } : {}),
+          ...(headlines.length > 0 ? { headlines } : {}),
+          ...sameNameNote(token),
+          note: "Headlines come from news sites collected by Coingecko and are not checked by Gecko Guard. Pass on only what is written here, say where it comes from, and do not draw a conclusion about the price. News is not a verdict: use check_token for one.",
+          as_of: at.toISOString(),
+        },
+        [],
+        {
+          title: `News on ${token.name}`.slice(0, 48),
+          subtitle: "From Coingecko. Not checked by Gecko Guard",
+          imageUrl: token.imageUrl,
+          rows: [...summaries.map((s) => ({ label: s.title, value: s.published })), ...headlines.map((h) => ({ label: h.headline, value: h.source }))].slice(0, 5),
+        },
+      );
+    },
+
+    async market_mood() {
+      const [globalR, chartR] = await Promise.allSettled([client.getGlobal(), client.getFearAndGreed(30)]);
+      if (globalR.status === "rejected" && chartR.status === "rejected") throw globalR.reason;
+      const global = globalR.status === "fulfilled" ? (globalR.value.data ?? null) : null;
+      const chart = (chartR.status === "fulfilled" ? (chartR.value?.fear_and_greed ?? []) : [])
+        .filter((row) => Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number")
+        .sort((a, b) => a[0] - b[0]);
+      const latest = chart.at(-1) ?? null;
+      const today = moodText(global?.fear_and_greed_index?.value, global?.fear_and_greed_index?.sentiment) ?? (latest ? moodText(latest[1], latest[2]) : null);
+      /** The chart's reading nearest to N days before its newest one, if there is one within a day and a half. */
+      const back = (days: number): string | null => {
+        if (!latest) return null;
+        const target = latest[0] - days * DAY_MS;
+        const row = chart.reduce<(typeof chart)[number] | null>((best, r) => (best === null || Math.abs(r[0] - target) < Math.abs(best[0] - target) ? r : best), null);
+        return row && Math.abs(row[0] - target) <= 1.5 * DAY_MS ? moodText(row[1], row[2]) : null;
+      };
+      const weekAgo = back(7);
+      const monthAgo = back(29);
+      const marketCap = global?.total_market_cap?.["usd"] ?? null;
+      const change = global?.market_cap_change_percentage_24h_usd ?? null;
+      if (today === null && marketCap === null) return ok({ message: "Market mood data is not available right now." });
+      return ok(
+        {
+          what: "The mood of the whole crypto market, from Coingecko",
+          ...(today ? { fear_and_greed_today: today } : {}),
+          ...(weekAgo ? { fear_and_greed_a_week_ago: weekAgo } : {}),
+          ...(monthAgo ? { fear_and_greed_a_month_ago: monthAgo } : {}),
+          scale: "0 means extreme fear, 100 means extreme greed",
+          total_crypto_market_value: formatUsd(marketCap),
+          market_value_change_24h: formatChangePct(change),
+          note: "The index describes how nervous or eager traders are across all of crypto. It is not a signal to buy or sell, and it says nothing about any one token.",
+          as_of: now().toISOString(),
+        },
+        [],
+        {
+          title: "Crypto market mood",
+          subtitle: "Coingecko fear and greed index. Not a signal",
+          stats: [...(today ? [{ label: "TODAY", value: today.split(" out of")[0] ?? today }] : []), { label: "MARKET", value: formatUsd(marketCap), ...(change !== null ? { change: formatChangePct(change) } : {}) }],
+          rows: [
+            ...(today ? [{ label: "Today", value: today }] : []),
+            ...(weekAgo ? [{ label: "A week ago", value: weekAgo }] : []),
+            ...(monthAgo ? [{ label: "A month ago", value: monthAgo }] : []),
+          ],
+        },
+      );
     },
 
     async prepare_trade(input, context) {

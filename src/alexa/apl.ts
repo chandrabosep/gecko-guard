@@ -310,7 +310,7 @@ export function welcomeCard(options: {
   const examples = options.examples?.length ? options.examples : [{ say: "what's in my wallet", kind: "WALLET" }];
   return {
     title: "Gecko Guard",
-    subtitle: "Safety checks for Solana tokens. Try saying:",
+    subtitle: "Your Solana assistant. Try saying:",
     initial: "G",
     ...(base ? { icon: `${base}${ASSETS_PATH}/gecko.png`, art: `${base}${ASSETS_PATH}/hero.jpg` } : {}),
     rows: [...examples.slice(0, 4).map((example) => say(asked(example.say), example.kind)), ...(options.linked ? [] : [say("Link my Telegram", "PHONE")])],

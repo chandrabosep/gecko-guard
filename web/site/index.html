@@ -276,6 +276,12 @@
   .chip-up { background: var(--color-paper-3); color: var(--color-accent-text); }
   .mini-cap { font-size: var(--text-xs); color: var(--color-ink-3); }
   .mini-row.is-share { grid-template-columns: auto 3.25rem minmax(0, 1fr); }
+  .mini-row.is-wallet { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mini-row.is-mood { grid-template-columns: 5.75rem minmax(0, 1fr) 2ch; }
+  .mini-row.is-mood .mini-end { justify-content: flex-end; }
+  .mini-row.is-past .mini-name, .mini-row.is-past .mini-end { font-weight: 400; color: var(--color-ink-2); }
+  .mini-row.is-past .share i { background: var(--color-ink-3); }
+  .mini-name.is-mono { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); font: 500 var(--text-sm)/1.4 var(--font-mono); }
   .share { height: 0.5rem; border-radius: var(--radius-pill); background: var(--color-paper-3); overflow: hidden; }
   .share i { display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--color-accent); }
   .mini-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs); margin-top: var(--space-3xs); }
@@ -482,19 +488,20 @@
           <figure><img src="/site/img/screen-verdict.webp" alt="The card an Echo Show displays: Jupiter, rated Looks okay, with its price, liquidity, 24-hour volume and three reasons" width="1920" height="960" loading="lazy"></figure>
         </article>
         <article class="tile tile-b">
-          <h3>“Tell me about Pepe.”</h3>
-          <p>Many tokens share a name. It picks the most established one and says so.</p>
-          <figure class="mini" aria-label="Three Solana tokens called Pepe. Gecko Guard picks Pepe on SOL.">
+          <h3>“Who made the most on WIF?”</h3>
+          <p>The wallets that took the most profit, and whether they still hold.</p>
+          <figure class="mini" aria-label="The three wallets with the most profit taken from trading dogwifhat on 7 December 2026. The first still holds it.">
             <div class="mini-card">
-              <div class="mini-row"><img class="coin" src="/site/img/tokens/pepe-on-sol.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Pepe on SOL<span class="mini-sub">B5WT…2R6B</span></span><span class="chip chip-pick">Picked</span></div>
-              <div class="mini-row is-other"><img class="coin" src="/site/img/tokens/pepesol.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">PepeSol<span class="mini-sub">F9Cp…svHK</span></span></div>
-              <div class="mini-row is-other"><img class="coin" src="/site/img/tokens/pepe.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Pepe<span class="mini-sub">PEPE…X55m</span></span></div>
+              <div class="mini-row is-wallet"><span class="mini-rank">1</span><span class="mini-name is-mono">DCAK…2Emb <span class="chip chip-pick">Still holds</span></span><span class="mini-end">+$39.84M</span></div>
+              <div class="mini-row is-wallet"><span class="mini-rank">2</span><span class="mini-name is-mono">BTRm…Civf</span><span class="mini-end">+$26.06M</span></div>
+              <div class="mini-row is-wallet"><span class="mini-rank">3</span><span class="mini-name is-mono">DCAK…eKFw</span><span class="mini-end">+$20.04M</span></div>
+              <span class="mini-cap">Profit already taken by selling, 7 December 2026</span>
             </div>
           </figure>
         </article>
         <article class="tile tile-c">
           <h3>“What's in my wallet?”</h3>
-          <p>Your total and your biggest holdings.</p>
+          <p>Your total, your biggest holdings, and whether you are up or down.</p>
           <figure class="mini" aria-label="An example wallet holding SOL, Jupiter and Bonk, largest first.">
             <div class="mini-card">
               <span class="mini-cap">Example wallet, largest first</span>
@@ -505,22 +512,22 @@
           </figure>
         </article>
         <article class="tile tile-d">
-          <h3>“Find the top 3 Solana AI tokens.”</h3>
-          <p>The biggest coins of a kind: AI, meme, DeFi, gaming and more.</p>
-          <figure class="mini" aria-label="Top Solana AI coins by market cap on 7 December 2026: Render, Grass, Virtuals Protocol.">
+          <h3>“How's the market feeling?”</h3>
+          <p>The fear and greed index, now and a month ago. A mood, not a signal.</p>
+          <figure class="mini" aria-label="Coingecko's fear and greed index on 7 December 2026: 15 today, 19 a week ago, 39 a month ago, out of 100.">
             <div class="mini-card">
-              <div class="mini-row has-rank"><span class="mini-rank">1</span><img class="coin" src="/site/img/tokens/render.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Render</span><span class="mini-end">$605.15M <span class="chip chip-up">+2.8%</span></span></div>
-              <div class="mini-row has-rank"><span class="mini-rank">2</span><img class="coin" src="/site/img/tokens/grass.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Grass</span><span class="mini-end">$200.29M <span class="chip chip-up">+9.6%</span></span></div>
-              <div class="mini-row has-rank"><span class="mini-rank">3</span><img class="coin" src="/site/img/tokens/virtual.webp" alt="" width="96" height="96" loading="lazy"><span class="mini-name">Virtuals Protocol</span><span class="mini-end">$178.89M <span class="chip chip-up">+2.1%</span></span></div>
-              <span class="mini-cap">Market cap and 24-hour change, 7 December 2026</span>
+              <div class="mini-row is-mood"><span class="mini-name">Today</span><span class="share" style="--w: 15%"><i></i></span><span class="mini-end">15</span></div>
+              <div class="mini-row is-mood is-past"><span class="mini-name">A week ago</span><span class="share" style="--w: 19%"><i></i></span><span class="mini-end">19</span></div>
+              <div class="mini-row is-mood is-past"><span class="mini-name">A month ago</span><span class="share" style="--w: 39%"><i></i></span><span class="mini-end">39</span></div>
+              <span class="mini-cap">0 is extreme fear, 100 is extreme greed. Today: extreme fear</span>
             </div>
           </figure>
         </article>
         <article class="tile tile-e">
-          <h3>“What's trending on Solana?”</h3>
-          <p>Today's trending tokens with price and 24-hour change. Attention, not safety.</p>
-          <blockquote class="says">The top trending token is Blip, up about 1150 percent in a day. Trending only means attention, not safety, and many trending tokens are new and very risky.</blockquote>
-          <figure><img src="/site/img/screen-trending.webp" alt="The card an Echo Show displays: five tokens trending on Solana, each with its price and 24-hour change" width="1920" height="960" loading="lazy"></figure>
+          <h3>“Are whales buying Jupiter?”</h3>
+          <p>The day's big buys against big sells, and the largest trades. What happened, not what happens next.</p>
+          <blockquote class="says">Mostly yes. In the last 24 hours, large Jupiter trades of 10 thousand dollars or more included 14 buys and 11 sells, and more money went into buying. This shows what happened, not where the price goes next.</blockquote>
+          <figure><img src="/site/img/screen-whales.webp" alt="The card an Echo Show displays: big trades of Jupiter in a day, 283.1 thousand dollars bought and 225.4 thousand sold, with the four largest trades" width="1920" height="960" loading="lazy"></figure>
         </article>
         <article class="tile tile-f">
           <h3>“Buy five dollars of Bonk.”</h3>
@@ -555,11 +562,15 @@
             <li>Price, liquidity and volume<code>/onchain/networks/solana/tokens/{mint}</code></li>
             <li>Who can mint or freeze it<code>/onchain/…/tokens/{mint}/info</code></li>
             <li>What the biggest wallets hold<code>/onchain/…/tokens/{mint}/top_holders</code></li>
+            <li>Whether holders are leaving<code>/onchain/…/tokens/{mint}/holders_chart</code></li>
+            <li>Big trades and top traders<code>/onchain/…/tokens/{mint}/trades</code></li>
             <li>How long it has traded<code>/onchain/…/tokens/{mint}/pools</code></li>
             <li>Warning notices and rank<code>/coins/{id}</code></li>
             <li>What's trending<code>/onchain/networks/solana/trending_pools</code></li>
             <li>Top coins of a kind<code>/coins/markets?category=…</code></li>
-            <li>What a wallet holds<code>/onchain/wallets/{address}/balances</code></li>
+            <li>Tokens that just launched<code>/onchain/pools/megafilter</code></li>
+            <li>News and the market's mood<code>/news · /global/fear_and_greed_chart</code></li>
+            <li>What a wallet holds and paid<code>/onchain/wallets/…/balances · /pnl</code></li>
           </ul>
         </div>
         <p class="credit">Data: <a href="https://www.coingecko.com/en/api/?utm_source=geckoguard&amp;utm_medium=referral">Powered by Coingecko API</a></p>

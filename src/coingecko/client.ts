@@ -3,7 +3,13 @@ import type {
   CoinGeckoPlan,
   RawCoin,
   RawCoinListEntry,
+  RawFearGreedChart,
+  RawGlobalResponse,
+  RawHoldersChartResponse,
+  RawInsight,
+  RawKeyUsage,
   RawMarketCoin,
+  RawNewsItem,
   RawOhlcvResponse,
   RawPoolListResponse,
   RawSimplePrice,
@@ -12,7 +18,10 @@ import type {
   RawTokenResponse,
   RawTokensMultiResponse,
   RawTopHoldersResponse,
+  RawTopTradersResponse,
+  RawTradesResponse,
   RawWalletBalancesResponse,
+  RawWalletPnlResponse,
 } from "./types.js";
 
 /**
@@ -93,7 +102,29 @@ export const TTL = {
   /** Money conversions for a trade: short, so the rate shown is the rate used. */
   simplePrice: 30_000,
   walletBalances: 20_000,
+  /** One point a day, so there is nothing new to fetch for a long while. */
+  holdersChart: 30 * 60_000,
+  trades: 30_000,
+  topTraders: 10 * 60_000,
+  walletPnl: 60_000,
+  newPools: 60_000,
+  news: 10 * 60_000,
+  global: 5 * 60_000,
+  fearGreed: 30 * 60_000,
 } as const;
+
+/** Filters for the new-token list (pools megafilter). Every one is a floor, to keep out pools nobody can sell into. */
+export interface NewPoolsFilter {
+  /** Only pools created in the last N hours. */
+  maxAgeHours: number;
+  minReserveUsd: number;
+  minVolume24hUsd: number;
+  /** Minimum number of wallets holding the token. */
+  minHolders: number;
+}
+
+/** How far back the token-trades endpoint looks. */
+export type TradesPeriod = "1d" | "7d" | "30d";
 
 /** Candle size for the OHLCV endpoints. */
 export type OhlcvTimeframe = "day" | "hour";
@@ -395,7 +426,140 @@ export class CoinGeckoClient {
     }
   }
 
+  // ------------------------------------------------- more Analyst endpoints
+
+  /**
+   * True on the Analyst plan and up: wallet profit and loss, the holder chart,
+   * token and wallet trades, top traders, the pool megafilter, news, insights
+   * and the fear and greed history. Each method below returns null without
+   * calling the API on the Demo plan, and null when the API says the endpoint
+   * is not on our plan or it does not know the token, wallet or coin.
+   */
+  get supportsAnalystData(): boolean {
+    return this.plan === "pro";
+  }
+
+  /**
+   * GET /onchain/networks/solana/tokens/{mint}/holders_chart — the number of
+   * wallets holding the token, one point a day, oldest first (beta).
+   */
+  getHoldersChart(mint: string, days: 7 | 30 = 30): Promise<RawHoldersChartResponse | null> {
+    return this.analyst<RawHoldersChartResponse>(
+      `/onchain/networks/${SOLANA_NETWORK}/tokens/${encodeURIComponent(mint)}/holders_chart`,
+      { days: String(days) },
+      { ttlMs: TTL.holdersChart },
+    );
+  }
+
+  /**
+   * GET /onchain/networks/solana/tokens/{mint}/trades — the token's latest
+   * swaps across all its pools, newest first, at most 300, each worth at least
+   * `minUsd`. Trades the API marks as anomalous are left out.
+   */
+  getTokenTrades(mint: string, minUsd: number, period: TradesPeriod = "1d"): Promise<RawTradesResponse | null> {
+    return this.analyst<RawTradesResponse>(
+      `/onchain/networks/${SOLANA_NETWORK}/tokens/${encodeURIComponent(mint)}/trades`,
+      { trading_period: period, per_page: "300", trade_volume_in_usd_greater_than: String(Math.max(0, Math.floor(minUsd))) },
+      { ttlMs: TTL.trades },
+    );
+  }
+
+  /**
+   * GET /onchain/networks/solana/tokens/{mint}/top_traders — the wallets that
+   * made the most money trading the token, by realized profit (beta; tokens
+   * created after 1 Sep 2023, no stablecoins or wrapped SOL).
+   */
+  getTopTraders(mint: string, traders = 10): Promise<RawTopTradersResponse | null> {
+    return this.analyst<RawTopTradersResponse>(
+      `/onchain/networks/${SOLANA_NETWORK}/tokens/${encodeURIComponent(mint)}/top_traders`,
+      { traders: String(Math.min(50, Math.max(1, Math.floor(traders)))), sort: "realized_pnl_usd_desc", include_address_label: "true" },
+      { ttlMs: TTL.topTraders },
+    );
+  }
+
+  /**
+   * GET /onchain/wallets/{address}/pnl?networks=solana — what a wallet made or
+   * lost on each token it swapped, with its average buy price. Up to 300
+   * tokens, the ones with the most money put in first.
+   */
+  getWalletPnl(address: string): Promise<RawWalletPnlResponse | null> {
+    return this.analyst<RawWalletPnlResponse>(
+      `/onchain/wallets/${encodeURIComponent(address)}/pnl`,
+      { networks: SOLANA_NETWORK, sort: "total_buy_usd_desc", per_page: "300" },
+      { ttlMs: TTL.walletPnl },
+    );
+  }
+
+  /** GET /onchain/networks/solana/wallets/{address}/trades — a wallet's swaps in the last 7 days, newest first. */
+  getWalletTrades(address: string, perPage = 20): Promise<RawTradesResponse | null> {
+    return this.analyst<RawTradesResponse>(
+      `/onchain/networks/${SOLANA_NETWORK}/wallets/${encodeURIComponent(address)}/trades`,
+      { per_page: String(Math.min(300, Math.max(1, Math.floor(perPage)))) },
+      { ttlMs: TTL.walletBalances },
+    );
+  }
+
+  /**
+   * GET /onchain/pools/megafilter — Solana pools created in the last N hours
+   * that pass the floors in `filter`, most traded first (20 a page). Pools,
+   * not tokens; token objects are in `included`. The `no_honeypot` check is
+   * not sent: on Solana it returns nothing at all.
+   */
+  getNewPools(filter: NewPoolsFilter): Promise<RawPoolListResponse | null> {
+    return this.analyst<RawPoolListResponse>(
+      "/onchain/pools/megafilter",
+      {
+        networks: SOLANA_NETWORK,
+        pool_created_hour_max: String(Math.max(1, Math.floor(filter.maxAgeHours))),
+        reserve_in_usd_min: String(Math.max(0, Math.floor(filter.minReserveUsd))),
+        h24_volume_usd_min: String(Math.max(0, Math.floor(filter.minVolume24hUsd))),
+        holder_count_min: String(Math.max(0, Math.floor(filter.minHolders))),
+        sort: "h24_volume_usd_desc",
+        include: "base_token,dex",
+        page: "1",
+      },
+      { ttlMs: TTL.newPools },
+    );
+  }
+
+  /** GET /news?coin_id=… — recent articles about a Coingecko-listed coin, newest first. */
+  getCoinNews(coinId: string, perPage = 5): Promise<RawNewsItem[] | null> {
+    return this.analyst<RawNewsItem[]>("/news", { coin_id: coinId, per_page: String(perPage) }, { ttlMs: TTL.news });
+  }
+
+  /** GET /insights?coin_id=… — Coingecko's own short summaries of what happened to a listed coin, newest first. */
+  getCoinInsights(coinId: string, perPage = 5): Promise<RawInsight[] | null> {
+    return this.analyst<RawInsight[]>("/insights", { coin_id: coinId, per_page: String(perPage) }, { ttlMs: TTL.news });
+  }
+
+  /** GET /global — total market cap, its 24h change, and today's fear and greed index. Works on every plan. */
+  getGlobal(): Promise<RawGlobalResponse> {
+    return this.request<RawGlobalResponse>("/global", {}, { ttlMs: TTL.global });
+  }
+
+  /** GET /global/fear_and_greed_chart?days=N — the fear and greed index day by day, oldest first. */
+  getFearAndGreed(days = 30): Promise<RawFearGreedChart | null> {
+    return this.analyst<RawFearGreedChart>("/global/fear_and_greed_chart", { days: String(Math.min(365, Math.max(1, Math.floor(days)))) }, { ttlMs: TTL.fearGreed });
+  }
+
+  /** GET /key — the plan behind our key and how many of the month's calls are used. Never cached. Basic plan and up. */
+  async getKeyUsage(): Promise<RawKeyUsage | null> {
+    if (this.plan !== "pro") return null;
+    return this.request<RawKeyUsage>("/key", {}, { ttlMs: 0 });
+  }
+
   // ----------------------------------------------------------------- plumbing
+
+  /** An Analyst-plan call: null on the Demo plan, and null when the API says "not on your plan" or "not found". */
+  private async analyst<T>(path: string, params: Record<string, string>, options: RequestOptions): Promise<T | null> {
+    if (!this.supportsAnalystData) return null;
+    try {
+      return await this.request<T>(path, params, options);
+    } catch (err) {
+      if (err instanceof CoinGeckoError && (err.kind === "plan" || err.kind === "not_found")) return null;
+      throw err;
+    }
+  }
 
   private async nullOnNotFound<T>(promise: Promise<T>): Promise<T | null> {
     try {

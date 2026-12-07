@@ -1,0 +1,55 @@
+{
+ "data": {
+  "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "type": "top_trader",
+  "attributes": {
+   "traders": [
+    {
+     "address": "DCAKxn5PFNN1mBREPWGdk1RXg5aVH9rPErLfBFEi2Emb",
+     "realized_pnl_usd": "39835947.760309074254884393924966393659288968995746035965518770024605370147004632860918",
+     "unrealized_pnl_usd": "-2226859.981898549218633889739861907744242881906101910591168770024605369995598175220574",
+     "token_balance": "135918931.304418",
+     "average_buy_price_usd": "0.139429008626489529149049108969103232468199530531898797127158114573091743",
+     "average_sell_price_usd": "0.249298847288028624623939095466769794828823071296387943636592333361638385",
+     "total_buy_count": 512154,
+     "total_sell_count": 344575,
+     "total_buy_token_amount": "498492939.290597",
+     "total_sell_token_amount": "362574007.986179",
+     "total_buy_usd": "69504376.33259277025806763708746575446656750005882784360446",
+     "total_sell_usd": "90389282.24755490948026124697035389308597782954847196897881",
+     "explorer_url": "https://solscan.io/account/DCAKxn5PFNN1mBREPWGdk1RXg5aVH9rPErLfBFEi2Emb"
+    },
+    {
+     "address": "BTRmtKFCu7QSVNHQJiHbn5xVurtPJv6zuDZZmQAYCivf",
+     "realized_pnl_usd": "26058919.41093819463708841461761765078742331518475214803395",
+     "unrealized_pnl_usd": null,
+     "token_balance": null,
+     "average_buy_price_usd": "2.342708659014683892611766238851677623129230994119391301867255983471523923",
+     "average_sell_price_usd": "2.392137390665959488218822353979752914500391590246664038389713795376792214",
+     "total_buy_count": 75162,
+     "total_sell_count": 97790,
+     "total_buy_token_amount": "27066514.718961",
+     "total_sell_token_amount": "37400810.740009",
+     "total_buy_usd": "63408958.40145832797880701358465434316095505011418146710654",
+     "total_sell_usd": "89467877.81239652261589542820227199394837836529893361514049",
+     "explorer_url": "https://solscan.io/account/BTRmtKFCu7QSVNHQJiHbn5xVurtPJv6zuDZZmQAYCivf"
+    },
+    {
+     "address": "DCAK36VfExkPdAkYUQg6ewgxyinvcEyPLyHjRbmveKFw",
+     "realized_pnl_usd": "20035526.53880396374467582284788511665307068236552173385685",
+     "unrealized_pnl_usd": null,
+     "token_balance": null,
+     "average_buy_price_usd": "1.96433410786957707550776850631774929622484386481461863350886560717087542",
+     "average_sell_price_usd": "1.983100388579774364449179955800030187167359184472499593287434965327804253",
+     "total_buy_count": 188301,
+     "total_sell_count": 157299,
+     "total_buy_token_amount": "17628012.34792",
+     "total_sell_token_amount": "27564329.452286",
+     "total_buy_usd": "34627305.90896532193195910543325417912491443748962615249322",
+     "total_sell_usd": "54662832.44776928567663492828113929577798511985514788635007",
+     "explorer_url": "https://solscan.io/account/DCAK36VfExkPdAkYUQg6ewgxyinvcEyPLyHjRbmveKFw"
+    }
+   ]
+  }
+ }
+}

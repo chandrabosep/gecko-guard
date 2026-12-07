@@ -40,6 +40,26 @@ export const THRESHOLDS = {
     modest: 5_000,
     points: { tiny: 35, small: 12, modest: 4 },
   },
+  /**
+   * Holders joining or leaving, from the daily holder chart (Analyst plan).
+   * Our own numbers. Checked on 7 Dec 2026 against the 30-day charts of the
+   * six tokens in test/fixtures/http-pro: JUP and TRUMP moved under 1% in a
+   * month, and ORCA's only move was a one-day recount in the data, which
+   * `holderTrendOf` throws away. So a 10% fall spread over a week is unusual
+   * for a token people keep, and a 25% fall means a quarter of the holders left.
+   */
+  holderTrend: {
+    /** Below this many holders a handful of wallets moves the percentage, and the holder-count rule already warns. */
+    minHolders: 200,
+    /** 7-day change, percent. */
+    caution7d: -10,
+    danger7d: -25,
+    /** 30-day change, percent. */
+    caution30d: -25,
+    /** 7-day growth worth a mention. Information only: new holders can be bots. */
+    growing7d: 10,
+    points: { caution: 6, danger: 12 },
+  },
   top10Pct: {
     critical: 90,
     /** Number from token info, which includes exchange and pool wallets. */

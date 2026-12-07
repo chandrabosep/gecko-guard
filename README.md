@@ -20,8 +20,12 @@ Out loud to Alexa, or typed in Telegram.
 | "Find the top 3 Solana AI tokens" | The biggest coins of a kind: AI, meme, DeFi and more. |
 | "Compare BONK and WIF" | Both checked, side by side. |
 | "How has Jupiter done this week?" | The week's change, high and low. |
+| "Are whales buying Jupiter?" | The day's big buys against big sells, and the largest trades. |
+| "Any news on Jupiter?" | Recent headlines and Coingecko's own summaries. |
+| "What's new on Solana today?" | Tokens that just started trading, with a plain warning. |
+| "How is the market feeling?" | The fear and greed index, now and a month ago. |
 | "What is a rug pull?" | A plain explanation, no jargon. |
-| "What's in my wallet?" | Your total and your biggest holdings, once you connect Phantom or Solflare. |
+| "What's in my wallet?" | Your total, your biggest holdings and whether you are up or down, once you connect Phantom or Solflare. |
 | "Buy $5 of Bonk" | A trade request on your phone. You approve it in your own wallet app; Gecko Guard never holds a key. |
 | "Send that to my Telegram" | The full written answer to whatever you just asked Alexa. |
 
@@ -75,12 +79,16 @@ Every number in the bot and the skill comes from the Coingecko API. Nothing is h
 | Price, liquidity and volume | `/onchain/networks/solana/tokens/{mint}` |
 | Who can mint or freeze it, holder count | `/onchain/networks/solana/tokens/{mint}/info` |
 | What the biggest wallets hold | `/onchain/networks/solana/tokens/{mint}/top_holders`, `/coins/{id}/supply_breakdown` |
+| Whether holders are joining or leaving | `/onchain/networks/solana/tokens/{mint}/holders_chart` |
 | How long it has traded, and who trades it | `/onchain/networks/solana/tokens/{mint}/pools` |
 | Warning notices and rank | `/coins/{id}` |
 | What's trending | `/onchain/networks/solana/trending_pools` |
 | Price history | `/onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe}` |
 | Top coins and biggest movers | `/coins/markets?category=…` |
-| What a wallet holds | `/onchain/wallets/{address}/balances` |
+| Big trades and the wallets that won most | `/onchain/networks/solana/tokens/{mint}/trades`, `/top_traders` |
+| Tokens that just started trading | `/onchain/pools/megafilter` |
+| News and the market's mood | `/news`, `/insights`, `/global`, `/global/fear_and_greed_chart` |
+| What a wallet holds, paid and traded | `/onchain/wallets/{address}/balances`, `/pnl`, `/onchain/networks/solana/wallets/{address}/trades` |
 | Turning dollars into SOL for a trade | `/simple/price` |
 
 - **The rating is not a guess.** Fixed rules in `src/risk/` turn those fields into green, yellow or red, and every reason names the field it came from.

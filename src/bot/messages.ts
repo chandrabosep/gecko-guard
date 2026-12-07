@@ -81,10 +81,12 @@ export function startMessage(firstName?: string, options: StartOptions = {}): Ou
 }
 
 const QUESTION_EXAMPLES = [
+  "<code>are whales buying or selling JUP?</code>",
+  "<code>who made the most on WIF?</code>",
+  "<code>any news on JUP?</code>",
+  "<code>what's new on Solana today?</code>",
+  "<code>how is the market feeling?</code>",
   "<code>compare BONK and WIF</code>",
-  "<code>what's trending on Solana today?</code>",
-  "<code>how has JUP done this week?</code>",
-  "<code>what is a rug pull?</code>",
 ].join("\n• ");
 
 export interface HelpOptions {
@@ -320,7 +322,7 @@ export function verdictCard(check: TokenCheck, context: CardContext): OutMessage
     "",
     priceLine(facts),
     `💧 Liquidity (money available to trade): ${formatUsd(facts.liquidityUsd)}`,
-    `👥 Holders: ${formatCount(facts.holderCount)}`,
+    holdersLine(facts),
     top10Line(facts),
     ageLine(facts),
     `🖨 Creator can make new tokens: ${triText(facts.mintAuthority)}`,
@@ -367,6 +369,12 @@ function candidateFlags(candidate: Candidate): string[] {
     .filter((r) => r.level === "critical" || r.level === "danger")
     .slice(0, 2)
     .map((r) => r.short);
+}
+
+/** Holder count, with the week's change when the holder chart gave one (Analyst plan). */
+function holdersLine(facts: TokenFacts): string {
+  const week = facts.holderTrend?.change7dPct ?? null;
+  return `👥 Holders: ${formatCount(facts.holderCount)}${week === null ? "" : ` (${formatChangePct(week)} in 7 days)`}`;
 }
 
 function candidateBlock(index: number, candidate: Candidate): string {

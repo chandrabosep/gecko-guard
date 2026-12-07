@@ -180,7 +180,13 @@ describe("agent loop", () => {
       "token_price_history",
       "solana_top_movers",
       "solana_category_top",
+      "token_top_winners",
+      "token_whale_activity",
+      "new_solana_tokens",
+      "token_news",
+      "market_mood",
       "wallet_portfolio",
+      "wallet_recent_activity",
       "prepare_trade",
     ]);
     for (const tool of TOOL_DEFINITIONS) {

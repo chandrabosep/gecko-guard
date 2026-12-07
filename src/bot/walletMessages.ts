@@ -1,12 +1,12 @@
 import { InlineKeyboard } from "grammy";
-import { formatChangePct, formatUsd, shortAddress } from "../format.js";
+import { formatChangePct, formatSignedUsd, formatUsd, shortAddress } from "../format.js";
 import { VERDICT_DISPLAY } from "../risk/labels.js";
 import { solscanAccountUrl, solscanTxUrl } from "../solana/constants.js";
 import { formatAmountNumber } from "../trade/amounts.js";
 import { minutesLeft, quoteTimeText, refusalText, resultText, riskSummary, tradeRows, tradeTitle } from "../trade/describe.js";
 import type { Refusal } from "../trade/service.js";
 import type { TradeLimits, TradePlan, TradeResult } from "../trade/types.js";
-import type { Portfolio } from "../wallet/portfolio.js";
+import { hasNotablePnl, type Portfolio } from "../wallet/portfolio.js";
 import type { WalletLink } from "../wallet/store.js";
 import { callbackData } from "./callbacks.js";
 import { ATTRIBUTION_HTML, esc, fromAlexaHeader, RATING_NOTE, type OutMessage } from "./messages.js";
@@ -137,7 +137,13 @@ export function portfolioMessage(portfolio: Portfolio, mode: WalletLink["mode"])
   if (portfolio.holdings.length === 0) {
     lines.push("", "This wallet holds no SOL and no tokens that I can see.");
   } else {
-    lines.push(`Total value: <b>${portfolio.totalUsd === null ? "unknown" : formatUsd(portfolio.totalUsd)}</b>`, "");
+    lines.push(`Total value: <b>${portfolio.totalUsd === null ? "unknown" : formatUsd(portfolio.totalUsd)}</b>`);
+    const pnl = portfolio.pnl ?? null;
+    if (pnl && pnl.unrealizedUsd !== null) {
+      lines.push(`${pnl.unrealizedUsd >= 0 ? "📈" : "📉"} On what you still hold: <b>${formatSignedUsd(pnl.unrealizedUsd)}</b> since you bought (${pnl.holdingsWithCost === 1 ? "1 token" : `${pnl.holdingsWithCost} tokens`} with a buy price)`);
+    }
+    if (pnl && pnl.realizedUsd !== null) lines.push(`💵 Already taken by selling: <b>${formatSignedUsd(pnl.realizedUsd)}</b>`);
+    lines.push("");
     shown.forEach((h, i) => {
       const label = h.symbol ?? h.name ?? shortAddress(h.mint);
       const name = h.name && h.symbol && h.name.trim().toLowerCase() !== h.symbol.trim().toLowerCase() ? ` (${esc(h.name.trim().slice(0, 24).trim())})` : "";
@@ -145,6 +151,9 @@ export function portfolioMessage(portfolio: Portfolio, mode: WalletLink["mode"])
       const value = h.valueUsd === null ? "no price" : formatUsd(h.valueUsd);
       const change = h.change24hPct === null ? "" : ` (${formatChangePct(h.change24hPct)} 24h)`;
       lines.push(`${i + 1}. ${badge(h.verdict)}<b>${esc(label.trim().slice(0, 20))}</b>${name}${amount} · ${value}${change}`);
+      if (hasNotablePnl(h)) {
+        lines.push(`     bought at about ${formatUsd(h.avgBuyPriceUsd)} · ${formatSignedUsd(h.unrealizedPnlUsd)} since`);
+      }
     });
     const hidden = portfolio.holdings.length - shown.length;
     if (hidden > 0) lines.push(`…and ${hidden} smaller ${hidden === 1 ? "holding" : "holdings"}.`);
@@ -153,6 +162,9 @@ export function portfolioMessage(portfolio: Portfolio, mode: WalletLink["mode"])
         "",
         `ℹ️ ${portfolio.unvalued} ${portfolio.unvalued === 1 ? "token has" : "tokens have"} no price in Coingecko's data and ${portfolio.unvalued === 1 ? "is" : "are"} left out of the total. Tokens nobody trades are often worthless or scams.`,
       );
+    }
+    if (portfolio.pnl) {
+      lines.push("", "ℹ️ Buy prices and profit taken are Coingecko's reading of this wallet's swaps on Solana. Tokens that were sent or airdropped to it have no buy price.");
     }
     if (portfolio.badgesChecked > 0) {
       lines.push("", `🟢 🟡 🔴 Gecko Guard's quick risk rating, for your ${portfolio.badgesChecked === 1 ? "biggest token" : `${portfolio.badgesChecked} biggest tokens`}. Send a token's name for the full check.`);

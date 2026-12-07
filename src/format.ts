@@ -21,6 +21,13 @@ export function formatUsd(value: number | null | undefined): string {
   return `${sign}$${trimZeros(abs.toFixed(decimals))}`;
 }
 
+/** A gain or a loss in dollars: +$12.40, -$3.10. */
+export function formatSignedUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "unknown";
+  const text = formatUsd(Math.abs(value));
+  return value < 0 ? `-${text}` : `+${text}`;
+}
+
 /** Signed change: +12.3%, -5.4%, 0%. */
 export function formatChangePct(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "unknown";

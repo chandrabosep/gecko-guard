@@ -131,6 +131,30 @@
   {
    "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q/top_holders?holders=40",
    "file": "30-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-top-holder.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/holders_chart?days=30",
+   "file": "31-onchain-tokens-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN-holders-chart-days-30.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE/holders_chart?days=30",
+   "file": "32-onchain-tokens-orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE-holders-chart-days-30.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN/holders_chart?days=30",
+   "file": "33-onchain-tokens-6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN-holders-chart-days-30.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir/holders_chart?days=30",
+   "file": "34-onchain-tokens-FapHHLT2Log3nX1RQynuYbTWPx5kwxswaJuYLxiwy8ir-holders-chart-days-30.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump/holders_chart?days=30",
+   "file": "35-onchain-tokens-AwkjRLtSeoJ3mjdxATSpkG2z9oW4JP9L9dheqTp2pump-holders-chart-days-30.json"
+  },
+  {
+   "request": "/onchain/networks/solana/tokens/6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q/holders_chart?days=30",
+   "file": "36-onchain-tokens-6ZnCkq5t8XG4q42b5JiVvU6hV5cZFaNdSBoFq5E7Vf9q-holders-chart-days-30.json"
   }
  ]
 }

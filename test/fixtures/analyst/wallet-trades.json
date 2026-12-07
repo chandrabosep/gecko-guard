@@ -1,0 +1,53 @@
+{
+ "data": [
+  {
+   "id": "solana_478625203_3RMRFypTepdHWC9Lx6tj6fCddsrUJUPVSUfom1j69m2EoC4cXGeXuQsd3uj8VAopD3nzjmW5vp6TSQC5jcuBC54y_10_1796654683",
+   "type": "trade",
+   "attributes": {
+    "pool_address": "CYbD9RaToYMtWKA7QZyoLahnHdWq553Vm62Lh6qWtuxq",
+    "pool_dex": "raydium-clmm",
+    "block_number": 478625203,
+    "block_timestamp": "2026-12-07T14:44:40Z",
+    "tx_hash": "3RMRFypTepdHWC9Lx6tj6fCddsrUJUPVSUfom1j69m2EoC4cXGeXuQsd3uj8VAopD3nzjmW5vp6TSQC5jcuBC54y",
+    "tx_from_address": "MoSteYX9cA88KzDukgxVTcbXcP18bMh6JzVsx3qXr6m",
+    "kind": "sell",
+    "from_token_address": "So11111111111111111111111111111111111111112",
+    "to_token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "from_token_amount": "0.073500293",
+    "to_token_amount": "4.469269",
+    "price_from_in_usd": "60.83393209169592152216381086",
+    "price_to_in_usd": "1.0004570843871232151237082793374277674818618",
+    "price_from_in_currency_token": "1.0",
+    "price_to_in_currency_token": "0.0164457080117576",
+    "volume_in_usd": "4.4713118330817524904447251752473667583618914",
+    "is_anomalous": false
+   }
+  },
+  {
+   "id": "solana_478625199_5qs97tYnuizZpJ34edDbqa3udrzHQHeXnpZdPHfYuvvtFsyLnp9RUDrPGCKTyDMtvWkqaySspK6V1QfE1VWWiacZ_15_1796654683",
+   "type": "trade",
+   "attributes": {
+    "pool_address": "GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV",
+    "pool_dex": "raydium-clmm",
+    "block_number": 478625199,
+    "block_timestamp": "2026-12-07T14:44:39Z",
+    "tx_hash": "5qs97tYnuizZpJ34edDbqa3udrzHQHeXnpZdPHfYuvvtFsyLnp9RUDrPGCKTyDMtvWkqaySspK6V1QfE1VWWiacZ",
+    "tx_from_address": "MoSteYX9cA88KzDukgxVTcbXcP18bMh6JzVsx3qXr6m",
+    "kind": "sell",
+    "from_token_address": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+    "to_token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "from_token_amount": "0.00351911",
+    "to_token_amount": "0.162528",
+    "price_from_in_usd": "46.16691995377295892447597464852978779948232",
+    "price_to_in_usd": "0.9996214171005730784930600760357622902413682",
+    "price_from_in_currency_token": "0.758900803653212",
+    "price_to_in_currency_token": "0.0164319711504729",
+    "volume_in_usd": "0.1624664696785219574807126471453876615430362271352",
+    "is_anomalous": false
+   }
+  }
+ ],
+ "meta": {
+  "next_cursor": null
+ }
+}

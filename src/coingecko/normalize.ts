@@ -1,5 +1,6 @@
 import {
   emptyFacts,
+  type HolderTrend,
   type LaunchpadFacts,
   type NonCirculatingHolders,
   type PoolFacts,
@@ -10,6 +11,7 @@ import {
 import type {
   NumLike,
   RawCoin,
+  RawHoldersChartResponse,
   RawIncluded,
   RawIncludedToken,
   RawLaunchpadDetails,
@@ -332,8 +334,62 @@ export interface FactSources {
   topHolders?: RawTopHoldersResponse | null;
   /** coins/{id}/supply_breakdown */
   supplyBreakdown?: RawSupplyBreakdown | null;
+  /** tokens/{mint}/holders_chart */
+  holdersChart?: RawHoldersChartResponse | null;
   fetchedAt?: Date;
   dataGaps?: string[];
+}
+
+const DAY_MS = 86_400_000;
+const STEP_MIN_CHANGE_PCT = 5;
+const STEP_SHARE = 0.8;
+
+/**
+ * Change in the holder count over the last 7 and 30 days, read off the daily
+ * holder chart. The chart skips days, so "7 days ago" is the point nearest to
+ * it, and only if that point is 5 to 9 days back (25 to 31 for 30 days).
+ * Null when the chart is empty or has neither point.
+ *
+ * The chart is in beta and gets recounted: on 2 Dec 2026 ORCA's count fell
+ * 10.5% from one day to the next and JUP and TRUMP stepped down the same day,
+ * with flat lines on both sides. That is the data being corrected, not people
+ * leaving. So a change of 5% or more that happened almost entirely between two
+ * neighbouring points is treated as unknown instead of reported.
+ */
+
+export function holderTrendOf(res: RawHoldersChartResponse | null | undefined): HolderTrend | null {
+  const points = (res?.data?.attributes?.token_holders_list ?? [])
+    .filter((row): row is [string, number] => Array.isArray(row) && typeof row[0] === "string" && typeof row[1] === "number" && Number.isFinite(row[1]) && row[1] >= 0)
+    .map(([at, count]) => ({ at: Date.parse(at), count }))
+    .filter((p) => Number.isFinite(p.at))
+    .sort((a, b) => a.at - b.at);
+  const latest = points.at(-1);
+  if (!latest) return null;
+  const changeOver = (days: number, minDays: number, maxDays: number): number | null => {
+    const target = latest.at - days * DAY_MS;
+    let best: (typeof points)[number] | null = null;
+    for (const p of points) {
+      const back = (latest.at - p.at) / DAY_MS;
+      if (back < minDays || back > maxDays) continue;
+      if (best === null || Math.abs(p.at - target) < Math.abs(best.at - target)) best = p;
+    }
+    if (best === null || best.count <= 0) return null;
+    const net = latest.count - best.count;
+    const pct = (net / best.count) * 100;
+    if (Math.abs(pct) >= STEP_MIN_CHANGE_PCT) {
+      const window = points.filter((p) => p.at >= best.at);
+      const biggestStep = window.slice(1).reduce((max, p, i) => {
+        const step = p.count - (window[i]?.count ?? p.count);
+        return Math.sign(step) === Math.sign(net) && Math.abs(step) > Math.abs(max) ? step : max;
+      }, 0);
+      if (Math.abs(biggestStep) >= Math.abs(net) * STEP_SHARE) return null;
+    }
+    return pct;
+  };
+  const change7dPct = changeOver(7, 5, 9);
+  const change30dPct = changeOver(30, 25, 31);
+  if (change7dPct === null && change30dPct === null) return null;
+  return { latestCount: latest.count, latestAt: new Date(latest.at).toISOString(), change7dPct, change30dPct };
 }
 
 export function buildTokenFacts(src: FactSources): TokenFacts {
@@ -394,6 +450,8 @@ export function buildTokenFacts(src: FactSources): TokenFacts {
     facts.gtVerified = typeof info.gt_verified === "boolean" ? info.gt_verified : null;
   }
   facts.launchpad = launchpad(info?.launchpad_details ?? token?.launchpad_details);
+  const trend = holderTrendOf(src.holdersChart);
+  if (trend !== null) facts.holderTrend = trend;
 
   // Analyst plan: the top-10 share from the holder list replaces the cruder number.
   // Pool accounts are removed, and so are wallets Coingecko names as non-circulating.

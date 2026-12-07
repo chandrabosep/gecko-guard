@@ -651,7 +651,8 @@ describe("fallback hint", () => {
     const { skill } = await setup();
     const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}));
     expect(reply.text).toContain("Just ask in your own words");
-    expect(reply.text).toContain("what's trending on Solana");
+    // The hint takes the next two things off the suggestion deck: a token check, then a question.
+    expect(reply.text).toContain("are whales buying");
     expect(reply.text).toContain("send the report to my telegram");
     expect(reply.ended).toBe(false);
   });

@@ -1,7 +1,7 @@
 import type { TokenFacts } from "../types.js";
 import { CoinGeckoError, type CoinGeckoClient } from "./client.js";
 import { buildTokenFacts, topPoolsOf } from "./normalize.js";
-import type { RawCoin, RawSupplyBreakdown, RawTopHoldersResponse } from "./types.js";
+import type { RawCoin, RawHoldersChartResponse, RawSupplyBreakdown, RawTopHoldersResponse } from "./types.js";
 
 export class TokenNotFoundError extends Error {
   override readonly name = "TokenNotFoundError";
@@ -25,13 +25,27 @@ function isAccessError(err: unknown): err is CoinGeckoError {
  *                 5. tokens/{mint}/top_holders      only on the Analyst plan
  *                 6. coins/{id}/supply_breakdown    only if listed and on the Analyst plan:
  *                                                   wallets Coingecko counts as non-circulating
+ *                 7. tokens/{mint}/holders_chart    only on the Analyst plan: are holders
+ *                                                   joining or leaving (30 days, one point a day)
  *
  * Call 6 is made alongside 4 and 5 instead of waiting for `has_supply_breakdown`
  * from call 4, so a lookup stays two round trips (the voice path has a deadline).
  * Coins without a breakdown answer with an empty list.
  *
  * A failed optional call becomes a note in `dataGaps`; its values stay null.
+ * Call 7 is the exception: the holder chart is an extra (and in beta), so if it
+ * fails or is slow the check goes ahead without the trend and says nothing.
  */
+const HOLDERS_CHART_BUDGET_MS = 3_000;
+
+function withBudget<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 export async function fetchTokenFacts(client: CoinGeckoClient, mint: string, now: () => Date = () => new Date()): Promise<TokenFacts> {
   const gaps: string[] = [];
   const [infoR, tokenR, poolsR] = await Promise.allSettled([
@@ -59,12 +73,15 @@ export async function fetchTokenFacts(client: CoinGeckoClient, mint: string, now
 
   const coinId = token?.attributes.coingecko_coin_id ?? info?.data?.attributes.coingecko_coin_id ?? null;
 
-  const [coinR, holdersR, supplyR] = await Promise.allSettled([
+  const [coinR, holdersR, supplyR, chartR] = await Promise.allSettled([
     coinId ? client.getCoin(coinId) : Promise.resolve<RawCoin | null>(null),
     client.supportsTopHolders ? client.getTopHolders(mint) : Promise.resolve<RawTopHoldersResponse | null>(null),
     coinId && client.supportsSupplyBreakdown
       ? client.getSupplyBreakdown(coinId)
       : Promise.resolve<RawSupplyBreakdown | null>(null),
+    client.supportsAnalystData
+      ? withBudget(client.getHoldersChart(mint, 30), HOLDERS_CHART_BUDGET_MS)
+      : Promise.resolve<RawHoldersChartResponse | null>(null),
   ]);
   if (coinR.status === "rejected") gaps.push("Coingecko's listing details (notices, rank) could not be loaded.");
   if (holdersR.status === "rejected") gaps.push("The detailed top-holder list could not be loaded.");
@@ -81,6 +98,7 @@ export async function fetchTokenFacts(client: CoinGeckoClient, mint: string, now
     coin: coinR.status === "fulfilled" ? coinR.value : null,
     topHolders: holdersR.status === "fulfilled" ? holdersR.value : null,
     supplyBreakdown: supplyR.status === "fulfilled" ? supplyR.value : null,
+    holdersChart: chartR.status === "fulfilled" ? chartR.value : null,
     fetchedAt: now(),
     dataGaps: gaps,
   });

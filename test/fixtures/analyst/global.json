@@ -1,0 +1,16 @@
+{
+ "data": {
+  "total_market_cap": {
+   "usd": 1737694580429.2466
+  },
+  "market_cap_percentage": {
+   "sol": 2.069402300688897
+  },
+  "market_cap_change_percentage_24h_usd": -2.4257462393434572,
+  "updated_at": 1796654314,
+  "fear_and_greed_index": {
+   "value": 15,
+   "sentiment": "extreme_fear"
+  }
+ }
+}

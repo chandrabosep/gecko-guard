@@ -103,6 +103,21 @@ async function main(): Promise<void> {
     logger,
   });
 
+  // Paid plan: say once how much of the month's Coingecko allowance is left, so running low is seen before checks start failing.
+  if (client.supportsAnalystData && config.coingecko.apiKey) {
+    void client
+      .getKeyUsage()
+      .then((usage) => {
+        if (!usage) return;
+        const left = usage.current_remaining_monthly_calls ?? null;
+        const total = usage.monthly_call_credit ?? null;
+        const info = { plan: usage.plan ?? "unknown", callsPerMinute: usage.rate_limit_request_per_minute ?? null, usedThisMonth: usage.current_total_monthly_calls ?? null, leftThisMonth: left, monthlyAllowance: total };
+        if (left !== null && total !== null && total > 0 && left / total < 0.1) logger.warn("Coingecko API allowance is nearly used up", info);
+        else logger.info("Coingecko API allowance", info);
+      })
+      .catch((err: unknown) => logger.warn("Coingecko API allowance could not be read", { message: err instanceof Error ? err.message : String(err) }));
+  }
+
   // Warm the coin list in the background; the first lookup waits for it if needed.
   void coinIndex.ensureFresh().then((ok) => {
     if (ok) logger.info("Coingecko coin list loaded", { solanaCoins: coinIndex.solanaCoinCount });

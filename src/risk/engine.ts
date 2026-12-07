@@ -105,6 +105,37 @@ function holders(f: TokenFacts): RiskReason[] {
     text: `${n} wallets hold this token.` })];
 }
 
+/** Holders leaving is a warning; holders joining is only worth a mention. Says nothing without the chart. */
+function holderTrend(f: TokenFacts): RiskReason[] {
+  const trend = f.holderTrend ?? null;
+  if (trend === null || trend.latestCount < T.holderTrend.minHolders) return [];
+  const field = "holders_chart: token_holders_list";
+  /** "12.3%": the size of a change, for a sentence that already says fell or grew. */
+  const size = (pct: number) => formatChangePct(Math.abs(pct)).replace("+", "");
+  const d7 = trend.change7dPct;
+  const d30 = trend.change30dPct;
+  if (d7 !== null && d7 <= T.holderTrend.danger7d) {
+    return [reason({ id: "holder_trend", level: "danger", points: T.holderTrend.points.danger, field, value: d7,
+      short: "holders are leaving fast",
+      text: `The number of wallets holding it fell ${size(d7)} in the last week. People are leaving quickly.` })];
+  }
+  if (d7 !== null && d7 <= T.holderTrend.caution7d) {
+    return [reason({ id: "holder_trend", level: "caution", points: T.holderTrend.points.caution, field, value: d7,
+      short: "holders are leaving",
+      text: `The number of wallets holding it fell ${size(d7)} in the last week.` })];
+  }
+  if (d30 !== null && d30 <= T.holderTrend.caution30d) {
+    return [reason({ id: "holder_trend", level: "caution", points: T.holderTrend.points.caution, field, value: d30,
+      short: "holders have been leaving",
+      text: `The number of wallets holding it fell ${size(d30)} over the last 30 days.` })];
+  }
+  if (d7 !== null && d7 >= T.holderTrend.growing7d) {
+    return [reason({ id: "holder_trend", level: "info", field, value: d7, short: "more holders this week",
+      text: `The number of wallets holding it grew ${size(d7)} in the last week. New holders can be real people or bots.` })];
+  }
+  return [];
+}
+
 /**
  * A big, long-running, widely held token, judged only from API data (see
  * `THRESHOLDS.established`). Any missing input means "not established".
@@ -513,6 +544,7 @@ export function assessRisk(facts: TokenFacts, options: AssessOptions = {}): Risk
   const reasons: RiskReason[] = [
     ...liquidity(facts),
     ...holders(facts),
+    ...holderTrend(facts),
     ...top10(facts, now),
     ...nonCirculating(facts),
     ...authority(facts, "mint"),

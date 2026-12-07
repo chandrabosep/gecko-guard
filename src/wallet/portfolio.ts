@@ -1,6 +1,6 @@
 import { CoinGeckoError, type CoinGeckoClient } from "../coingecko/client.js";
 import { num } from "../coingecko/normalize.js";
-import type { RawWalletBalancesResponse } from "../coingecko/types.js";
+import type { RawWalletBalancesResponse, RawWalletPnlResponse } from "../coingecko/types.js";
 import type { Verdict } from "../risk/types.js";
 import type { Assessed } from "../service.js";
 import { COINGECKO_ID, NATIVE_SOL_ADDRESS, SOL_DECIMALS, SOL_MINT } from "../solana/constants.js";
@@ -18,6 +18,13 @@ import { rawToNumber } from "../trade/amounts.js";
  * programs) and priced with Coingecko's tokens/multi and simple/price.
  * Either way every price is Coingecko's and nothing is estimated: a token that
  * cannot be priced is shown as such and left out of the total.
+ *
+ * On the Analyst plan the same request round also asks
+ *   GET /onchain/wallets/{address}/pnl?networks=solana
+ * for what the wallet paid: an average buy price and the gain or loss for each
+ * holding it bought through a swap, and the profit already taken by selling.
+ * Tokens that arrived by transfer or airdrop have no buy price and get no
+ * figure. If that call fails the portfolio is shown without it.
  */
 
 /** Coingecko's picture of SOL. Native SOL is not a token, so no token record carries one. */
@@ -39,6 +46,22 @@ export interface Holding {
   change24hPct: number | null;
   /** Gecko Guard's verdict, for the few biggest tokens only. */
   verdict: Verdict | null;
+  /** Average price paid in the wallet's own swaps (Coingecko wallet profit and loss). Absent when it never bought the token in a swap. */
+  avgBuyPriceUsd?: number | null;
+  /** Gain or loss on what is held now: its value today minus the same amount at that buy price. */
+  unrealizedPnlUsd?: number | null;
+}
+
+/** What the wallet's trading has made or lost, from Coingecko's wallet profit-and-loss data. */
+export interface WalletPnl {
+  /** Profit or loss already taken by selling, over every token the wallet has swapped. */
+  realizedUsd: number | null;
+  /** Gain or loss on the listed holdings that have a buy price, added up. Null when none has one. */
+  unrealizedUsd: number | null;
+  /** How many listed holdings have a buy price. */
+  holdingsWithCost: number;
+  /** How many different tokens the wallet has swapped. */
+  tokensTraded: number;
 }
 
 export interface Portfolio {
@@ -54,6 +77,8 @@ export interface Portfolio {
   unvalued: number;
   /** How many tokens got a risk badge. */
   badgesChecked: number;
+  /** Profit and loss. Absent without the Analyst plan, when the call failed, or when the wallet has never swapped. */
+  pnl?: WalletPnl | null;
   fetchedAt: string;
   /** Things the reader should know (a fallback was used, the list is cut short). */
   notes: string[];
@@ -62,10 +87,12 @@ export interface Portfolio {
 export interface PortfolioOptions {
   /** Risk badges for the biggest tokens. Off for the voice path, where there is no time. */
   badges?: boolean;
+  /** Profit and loss. On unless set to false. */
+  pnl?: boolean;
 }
 
 export interface PortfolioServiceDeps {
-  client: Pick<CoinGeckoClient, "getWalletBalances" | "getTokensMulti" | "getSimplePrice">;
+  client: Pick<CoinGeckoClient, "getWalletBalances" | "getTokensMulti" | "getSimplePrice"> & Partial<Pick<CoinGeckoClient, "getWalletPnl">>;
   rpc: Pick<SolanaRpc, "getBalance" | "getTokenBalances">;
   /** The risk engine, by mint. */
   assess: (mint: string) => Promise<Assessed>;
@@ -84,6 +111,15 @@ export const MAX_RISK_BADGES = 6;
 const MIN_BADGE_VALUE_USD = 1;
 /** RPC fallback: how many of a wallet's tokens are priced (one tokens/multi call on the Demo plan is 30). */
 const MAX_FALLBACK_TOKENS = 60;
+
+/** A holding's gain or loss is worth a line of its own once it is at least this share of the holding's value. Below that it is a stablecoin sitting still. */
+const NOTABLE_PNL_SHARE = 0.01;
+
+/** True when the holding has a buy price and its value has moved away from it enough to mention. */
+export function hasNotablePnl(holding: Holding): holding is Holding & { avgBuyPriceUsd: number; unrealizedPnlUsd: number } {
+  if (typeof holding.avgBuyPriceUsd !== "number" || typeof holding.unrealizedPnlUsd !== "number" || holding.valueUsd === null) return false;
+  return Math.abs(holding.unrealizedPnlUsd) >= Math.abs(holding.valueUsd) * NOTABLE_PNL_SHARE;
+}
 
 function describe(err: unknown): string {
   return err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -113,6 +149,14 @@ export class PortfolioService {
   async get(address: string, options: PortfolioOptions = {}): Promise<Portfolio> {
     let portfolio: Portfolio | null = null;
     let fallbackNote: string | null = null;
+    // Asked alongside the balances, so it adds no waiting. A failure only means no profit-and-loss figures.
+    const pnlRequest: Promise<RawWalletPnlResponse | null> =
+      options.pnl !== false && this.deps.client.getWalletPnl
+        ? this.deps.client.getWalletPnl(address).catch((err: unknown) => {
+            this.deps.onProblem?.("wallet profit and loss", describe(err));
+            return null;
+          })
+        : Promise.resolve(null);
     try {
       const res = await this.deps.client.getWalletBalances(address);
       if (res) portfolio = this.fromCoinGecko(address, res);
@@ -122,6 +166,7 @@ export class PortfolioService {
       fallbackNote = "Coingecko's wallet data was not available just now, so balances were read from the Solana network instead.";
     }
     portfolio ??= await this.fromRpc(address, fallbackNote);
+    this.addPnl(portfolio, await pnlRequest);
     if (options.badges !== false) await this.addBadges(portfolio);
     return portfolio;
   }
@@ -163,6 +208,36 @@ export class PortfolioService {
       fetchedAt: new Date(this.now()).toISOString(),
       notes,
     };
+  }
+
+  /**
+   * Puts a buy price and a gain or loss on each holding the wallet bought in
+   * a swap. The gain is today's value minus what the amount held now cost at
+   * the wallet's average buy price. Coingecko's own `unrealized_pnl_usd` is
+   * not used: it follows the swaps only, so for a wallet that also sends
+   * tokens out it can show a loss many times what the holding ever cost
+   * (seen live on 7 Dec 2026: a $2 holding with a $268 loss).
+   */
+  private addPnl(portfolio: Portfolio, res: RawWalletPnlResponse | null): void {
+    const attributes = res?.data?.attributes;
+    if (!attributes) return;
+    const stats = new Map((attributes.token_stats ?? []).filter((t) => t.address && (!t.network || t.network === "solana")).map((t) => [t.address as string, t]));
+    let unrealized = 0;
+    let withCost = 0;
+    for (const holding of portfolio.holdings) {
+      if (holding.native || holding.valueUsd === null || holding.amount === null) continue;
+      const stat = stats.get(holding.mint);
+      const avgBuy = num(stat?.average_buy_price_usd);
+      if (!stat || (stat.total_buy_count ?? 0) <= 0 || avgBuy === null || avgBuy <= 0) continue;
+      const gain = holding.valueUsd - holding.amount * avgBuy;
+      holding.avgBuyPriceUsd = avgBuy;
+      holding.unrealizedPnlUsd = gain;
+      unrealized += gain;
+      withCost++;
+    }
+    const tokensTraded = Math.max(attributes.total_tokens ?? 0, stats.size);
+    if (tokensTraded === 0) return;
+    portfolio.pnl = { realizedUsd: num(attributes.total_realized_pnl_usd), unrealizedUsd: withCost > 0 ? unrealized : null, holdingsWithCost: withCost, tokensTraded };
   }
 
   private async fromRpc(address: string, fallbackNote: string | null): Promise<Portfolio> {

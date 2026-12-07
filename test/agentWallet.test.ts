@@ -77,7 +77,8 @@ describe("prepare_trade", () => {
   it("the wallet access the tools are given has exactly two abilities: read the portfolio, propose a card", () => {
     const { wallet } = fakeWallet();
     expect(Object.keys(wallet).sort()).toEqual(["portfolioData", "propose"]);
-    expect([...WALLET_TOOLS].sort()).toEqual(["prepare_trade", "wallet_portfolio"]);
+    // The third wallet tool, the trade history, is read-only like the portfolio: it needs the wallet's address and nothing else.
+    expect([...WALLET_TOOLS].sort()).toEqual(["prepare_trade", "wallet_portfolio", "wallet_recent_activity"]);
     const prepare = TOOL_DEFINITIONS.find((t) => t.name === TOOL_NAMES.prepareTrade)!;
     expect(prepare.description).toContain("It executes nothing and cannot");
     expect(prepare.description).toContain("Never call it for a question");

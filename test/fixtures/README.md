@@ -28,6 +28,19 @@ Recorded from the CoinGecko API with the hackathon Pro key. Tokens, and what eac
 
 Bodies are stored as received and nothing is written by hand. Expect to update the numbers in `test/risk.pro.fixtures.test.ts` after re-recording.
 
+Files 31 to 36 are the 30-day holder charts (`tokens/{mint}/holders_chart?days=30`) of the same six tokens. They were added on 7 Dec 2026, three days after the rest, so their last points are later than the set's recording time.
+
+## `analyst/`
+
+Responses from the Analyst-plan endpoints behind the newer agent tools, recorded live on 7 Dec 2026 for `test/analyst.test.ts`. Values are as received; the lists are cut down and unused fields removed:
+
+- `top-traders-wif.json`: `tokens/{mint}/top_traders` for WIF, first 4 traders.
+- `token-trades-jup.json`: `tokens/{mint}/trades` for JUP, trades of $10K or more in 24 hours, first 14.
+- `new-pools.json`: `pools/megafilter` for Solana pools up to a week old, first 8 pools with their base tokens.
+- `news-jup.json`, `insights-jup.json`: `/news` and `/insights` for Jupiter.
+- `global.json`, `fear-greed-30d.json`: `/global` (a few fields) and `/global/fear_and_greed_chart?days=30`.
+- `wallet-trades.json`: `wallets/{address}/trades`, two swaps of a public trading-bot wallet.
+
 ## `top_holders_sample.json`
 
 `top_holders_sample.json` is the exception to "recorded": it was written before a key was available and contains only the two rows quoted in `docs/research/coingecko.md`. It is used to test the liquidity-pool filter and nothing else. Real top-holder responses are in `http-pro/`.

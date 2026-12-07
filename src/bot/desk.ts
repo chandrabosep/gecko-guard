@@ -215,6 +215,11 @@ export class TradeDesk {
     return summarize(quick);
   }
 
+  /** The address of the chat's wallet, for the agent's trade-history tool. Null when no wallet is connected. */
+  async walletAddress(chatId: number): Promise<string | null> {
+    return (await this.deps.wallets.get(chatId))?.address ?? null;
+  }
+
   /** The portfolio as data, for the agent's tool. Null when no wallet is connected. Sends nothing. */
   async portfolioData(chatId: number): Promise<{ portfolio: Portfolio; mode: WalletLink["mode"] } | null> {
     const link = await this.deps.wallets.get(chatId);

@@ -322,3 +322,143 @@ export interface RawWalletBalancesResponse {
     };
   };
 }
+
+/**
+ * GET /onchain/networks/solana/tokens/{mint}/holders_chart?days=30 (Analyst plan and up, beta).
+ * Rows are [ISO time, holder count], oldest first; some days can be missing.
+ */
+export interface RawHoldersChartResponse {
+  data?: {
+    attributes?: {
+      token_holders_list?: Array<[string, number | null]> | null;
+    };
+  };
+}
+
+/** One swap in the token-trades and wallet-trades endpoints. Numbers arrive as strings. */
+export interface RawTrade {
+  id?: string;
+  type?: string;
+  attributes?: {
+    pool_address?: string | null;
+    pool_dex?: string | null;
+    block_timestamp?: string | null;
+    tx_hash?: string | null;
+    tx_from_address?: string | null;
+    /** From the pool's point of view. Read the direction from the two token addresses instead. */
+    kind?: string | null;
+    from_token_address?: string | null;
+    to_token_address?: string | null;
+    from_token_amount?: NumLike;
+    to_token_amount?: NumLike;
+    volume_in_usd?: NumLike;
+    is_anomalous?: boolean | null;
+  };
+}
+
+/**
+ * GET /onchain/networks/solana/tokens/{mint}/trades and
+ * GET /onchain/networks/solana/wallets/{address}/trades (Analyst plan and up). Newest first.
+ */
+export interface RawTradesResponse {
+  data?: RawTrade[] | null;
+  meta?: { next_cursor?: string | null } | null;
+}
+
+export interface RawTopTrader {
+  address?: string | null;
+  name?: string | null;
+  label?: string | null;
+  realized_pnl_usd?: NumLike;
+  /** Null when the wallet no longer holds the token (or it cannot be valued). */
+  unrealized_pnl_usd?: NumLike;
+  token_balance?: NumLike;
+  average_buy_price_usd?: NumLike;
+  average_sell_price_usd?: NumLike;
+  total_buy_count?: number | null;
+  total_sell_count?: number | null;
+  total_buy_usd?: NumLike;
+  total_sell_usd?: NumLike;
+}
+
+/** GET /onchain/networks/solana/tokens/{mint}/top_traders (Analyst plan and up, beta). */
+export interface RawTopTradersResponse {
+  data?: {
+    attributes?: { traders?: RawTopTrader[] | null };
+  };
+}
+
+export interface RawWalletTokenPnl {
+  network?: string | null;
+  /** Mint address. */
+  address?: string | null;
+  name?: string | null;
+  symbol?: string | null;
+  realized_pnl_usd?: NumLike;
+  /** Follows swaps only, so it is wrong for wallets that also send tokens out. Not used. */
+  unrealized_pnl_usd?: NumLike;
+  average_buy_price_usd?: NumLike;
+  average_sell_price_usd?: NumLike;
+  total_buy_count?: number | null;
+  total_sell_count?: number | null;
+  total_buy_usd?: NumLike;
+  total_sell_usd?: NumLike;
+}
+
+/** GET /onchain/wallets/{address}/pnl?networks=solana (Analyst plan and up): profit and loss from the wallet's swaps, per token. */
+export interface RawWalletPnlResponse {
+  data?: {
+    attributes?: {
+      wallet_address?: string | null;
+      total_realized_pnl_usd?: NumLike;
+      total_unrealized_pnl_usd?: NumLike;
+      /** Every token the wallet has traded, including the ones past this page. */
+      total_tokens?: number | null;
+      token_stats?: RawWalletTokenPnl[] | null;
+    };
+  };
+}
+
+/** One article in GET /news (Analyst plan and up). */
+export interface RawNewsItem {
+  title?: string | null;
+  url?: string | null;
+  posted_at?: string | null;
+  type?: string | null;
+  source_name?: string | null;
+  related_coin_ids?: string[] | null;
+}
+
+/** One entry in GET /insights (Analyst plan and up): a short summary of an event, written by Coingecko. */
+export interface RawInsight {
+  title?: string | null;
+  description?: string | null;
+  posted_at?: string | null;
+  related_coin_ids?: string[] | null;
+}
+
+/** GET /global: the whole crypto market in a few numbers. */
+export interface RawGlobalResponse {
+  data?: {
+    total_market_cap?: Partial<Record<string, number | null>> | null;
+    total_volume?: Partial<Record<string, number | null>> | null;
+    market_cap_percentage?: Partial<Record<string, number | null>> | null;
+    market_cap_change_percentage_24h_usd?: number | null;
+    updated_at?: number | null;
+    fear_and_greed_index?: { value?: number | null; sentiment?: string | null } | null;
+  };
+}
+
+/** GET /global/fear_and_greed_chart?days=N (Analyst plan and up). Rows are [unix ms, value 0-100, sentiment], oldest first. */
+export interface RawFearGreedChart {
+  fear_and_greed?: Array<[number, number, string]> | null;
+}
+
+/** GET /key: the plan behind the API key and how much of the month's allowance is used. */
+export interface RawKeyUsage {
+  plan?: string | null;
+  rate_limit_request_per_minute?: number | null;
+  monthly_call_credit?: number | null;
+  current_total_monthly_calls?: number | null;
+  current_remaining_monthly_calls?: number | null;
+}

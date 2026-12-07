@@ -9,9 +9,17 @@
  *
  * The token names are the caller's (src/alexa/example.ts reads them from the
  * Coingecko API). None is written here.
+ *
+ * Two rules for what goes in:
+ * - It fits the opening card. A line longer than about 28 characters is cut
+ *   off there ("Which Solana coins moved the…"), so the phrases are short.
+ * - It answers inside the voice deadline. "Who made the most on …" is left
+ *   out for that reason: Coingecko's top-trader data takes up to five seconds
+ *   the first time a token is asked about (measured 7 Dec 2026), and only
+ *   exists for tokens created after September 2023.
  */
 
-export type SuggestionKind = "SAFETY" | "MARKET" | "COMPARE" | "WALLET" | "LEARN";
+export type SuggestionKind = "SAFETY" | "WHALES" | "MARKET" | "NEWS" | "COMPARE" | "MOOD" | "WALLET" | "NEW" | "LEARN";
 
 export interface Suggestion {
   /** Lower-case, no closing punctuation: "is Bonk safe". */
@@ -32,18 +40,23 @@ export function suggestionDeck(tokens: readonly string[], options: DeckOptions):
   };
   const a = t(0);
   const b = tokens.length > 1 ? t(1) : undefined;
+  /** The whale question names another token than the check before it, when there is one. */
+  const whale = b ?? a;
   const ask = (say: string, kind: SuggestionKind): Suggestion[] => (options.questions ? [{ say, kind }] : []);
 
   return [
     ...check(0, (token) => `is ${token} safe`),
+    ...(whale ? ask(`are whales buying ${whale}`, "WHALES") : []),
     ...ask("what's trending on Solana", "MARKET"),
     ...check(2, (token) => `should I buy ${token}`),
+    ...(a ? ask(`what's the news on ${a}`, "NEWS") : []),
     ...(a && b ? ask(`compare ${a} and ${b}`, "COMPARE") : []),
-    ...(b ? ask(`how has ${b} done this week`, "MARKET") : []),
+    ...ask("how's the market feeling", "MOOD"),
     { say: "what's in my wallet", kind: "WALLET" },
     ...check(3, (token) => `is ${token} a scam`),
+    ...ask("what's new on Solana today", "NEW"),
     ...ask("what is a rug pull", "LEARN"),
     ...check(4, (token) => `tell me about ${token}`),
-    ...ask("which Solana coins moved the most today", "MARKET"),
+    ...(b ? ask(`how has ${b} done this week`, "MARKET") : []),
   ];
 }

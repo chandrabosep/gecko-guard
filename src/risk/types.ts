@@ -12,6 +12,7 @@ export type ReasonId =
   | "liquidity"
   | "pool_mismatch"
   | "holders"
+  | "holder_trend"
   | "top10"
   | "non_circulating"
   | "mint_authority"

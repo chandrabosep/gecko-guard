@@ -6,13 +6,16 @@ export {
   MULTI_TOKEN_LIMIT,
   type CoinGeckoClientOptions,
   type CoinGeckoErrorKind,
+  type NewPoolsFilter,
   type OhlcvTimeframe,
+  type TradesPeriod,
 } from "./client.js";
 export { CoinIndex, type CoinIndexLookup, type ListedCoin } from "./coinIndex.js";
 export {
   baseTokensOfPools,
   buildTokenFacts,
   entriesFromMulti,
+  holderTrendOf,
   nonCirculatingWallets,
   num,
   stripHtml,
