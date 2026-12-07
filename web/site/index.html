@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gecko Guard: ask Alexa if a Solana token is safe</title>
+<title>Gecko Guard: Not sure about a token? Just ask Alexa.</title>
 <meta name="description" content="An Alexa skill and Telegram bot that tells you, in plain English, how risky a Solana token looks. Built on the Coingecko API.">
-<meta property="og:title" content="Gecko Guard: ask Alexa if a Solana token is safe">
-<meta property="og:description" content="Ask out loud. Get a plain-English risk rating on your Echo and the full report in Telegram. Built on the Coingecko API.">
+<meta property="og:title" content="Not sure about a token? Just ask Alexa.">
+<meta property="og:description" content="Your Alexa, now your Solana assistant. Ask out loud, hear a plain-English answer on your Echo, and get the full report in Telegram. Built on the Coingecko API.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gecko-guard.onrender.com/">
 <meta property="og:image" content="https://gecko-guard.onrender.com/site/img/og.jpg">
@@ -81,6 +81,7 @@
   .hero-head { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-lg) clamp(2rem, 6vw, 6rem); align-items: end; }
   .hero h1 { font-size: var(--text-display); font-weight: 700; line-height: 1.06; letter-spacing: -0.035em; }
   .hero h1 span { color: var(--color-alexa); }
+  .hero h1 b { font-weight: inherit; white-space: nowrap; }
   .lede { max-width: 42ch; color: var(--color-ink-2); text-wrap: pretty; }
   .lede strong { font-weight: 600; color: var(--color-ink); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-md); }
@@ -101,10 +102,18 @@
   .turn-label { font-size: var(--text-sm); color: var(--color-ink-3); }
   .turn-text { margin-top: var(--space-2xs); }
   .turn-ask .turn-text { font: 600 var(--text-xl)/1.25 var(--font-display); letter-spacing: -0.02em; }
-  .turn-say .turn-text { font-size: var(--text-lg); line-height: 1.45; min-height: 8.7em; }
+  /* Alexa's answer is a speech bubble, so it reads as something said, with the facts that matter marked. */
+  .say-bubble {
+    padding: var(--space-md); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+    background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+  .turn-say .turn-label { display: flex; align-items: center; gap: var(--space-2xs); font-weight: 600; color: var(--color-alexa); }
+  .turn-say .turn-label::before { content: ""; width: 1rem; height: 1rem; border-radius: 50%; border: 0.175rem solid var(--color-alexa); }
+  .turn-say .turn-text { font-size: var(--text-lg); line-height: 1.5; min-height: 9em; }
+  .turn-say .turn-text b { font-weight: 600; background: linear-gradient(transparent 62%, var(--color-mark) 62%); }
   .turn-say .turn-text span { display: inline-block; white-space: pre; animation: word var(--dur-mid) var(--ease-out) both; animation-delay: calc(var(--i) * 42ms + 280ms); }
   @keyframes word { from { opacity: 0; transform: translateY(0.35em); } }
-  .turn-note { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-3); }
+  .turn-note { margin-top: var(--space-sm); padding-inline: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-3); }
 
   .plinth { position: relative; height: clamp(16rem, 29vw, 23rem); }
   .device {
@@ -359,7 +368,7 @@
 <main>
   <section class="hero wrap">
     <div class="hero-head">
-      <h1>Ask <span>Alexa</span> if a Solana token is safe.</h1>
+      <h1>Not sure about a token? <b>Just ask <span>Alexa</span>.</b></h1>
       <div>
         <p class="lede"><strong>Before you buy a Solana token, ask.</strong> Gecko Guard checks it against live Coingecko data and tells you how risky it looks, in plain English. It never holds your keys.</p>
         <div class="actions">
@@ -374,7 +383,7 @@
         <div class="stage-grid">
           <div class="turn turn-ask">
             <p class="turn-label">You ask</p>
-            <p class="turn-text" id="ask">“Alexa, ask Gecko Guard is Jupiter safe?”</p>
+            <p class="turn-text" id="asked">“Alexa, ask Gecko Guard is Jupiter safe?”</p>
           </div>
 
           <div class="plinth" aria-hidden="true">
@@ -384,9 +393,11 @@
           </div>
 
           <div class="turn turn-say" aria-live="polite">
-            <p class="turn-label">Alexa answers</p>
-            <p class="turn-text" id="say">Jupiter looks low risk. No major warning signs, but note: big wallets hold a large share. About 3.1 million dollars is available to trade, and about 820 thousand wallets hold it.</p>
-            <p class="turn-note" id="note">Any Echo says the answer out loud.</p>
+            <div class="say-bubble">
+              <p class="turn-label">Alexa answers</p>
+              <p class="turn-text" id="say">Jupiter looks <b>low risk</b>. No major warning signs, but note: big wallets hold a large share. About <b>3.1 million dollars</b> is available to trade, and about <b>820 thousand wallets</b> hold it.</p>
+            </div>
+            <p class="turn-note" id="note">Any Echo says the answer out loud. The full report goes to your Telegram.</p>
           </div>
         </div>
 
@@ -579,7 +590,7 @@
         <p>Open the bot in Telegram and send a token's name. The Alexa skill is in beta and works on any Echo.</p>
         <div class="actions">
           <a class="btn btn-main" data-link="telegram" href="https://telegram.me/gecko_guard_bot">Open in Telegram <i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></i></a>
-          <a class="btn btn-quiet btn-plain" data-link="alexa" href="https://github.com/chandrabosep/gecko-guard/blob/main/docs/alexa-setup.md">Get it on your Echo</a>
+          <a class="btn btn-quiet btn-plain" data-link="alexa" href="https://github.com/chandrabosep/gecko-guard/blob/main/docs/alexa-setup.md">Try on Alexa</a>
         </div>
       </div>
     </div>
@@ -613,7 +624,6 @@
     const href = LINKS[a.dataset.link];
     if (href) a.href = href;
   }
-  if (LINKS.alexa) document.querySelector('.closer [data-link="alexa"]').textContent = "Join the Alexa beta";
   if (LINKS.video) {
     const box = document.getElementById("video");
     const frame = document.createElement("iframe");
@@ -626,33 +636,46 @@
   }
 
   // What each device is asked and what the skill answered (its own words, from live data).
-  const JUPITER = "Jupiter looks low risk. No major warning signs, but note: big wallets hold a large share. About 3.1 million dollars is available to trade, and about 820 thousand wallets hold it.";
+  // [Square brackets] mark the part of an answer to highlight; they are not shown.
+  const JUPITER = "Jupiter looks [low risk]. No major warning signs, but note: big wallets hold a large share. About [3.1 million dollars] is available to trade, and about [820 thousand wallets] hold it.";
   const DEVICES = {
     echo: { ask: "“Alexa, ask Gecko Guard is Jupiter safe?”", say: JUPITER, note: "Any Echo says the answer out loud. The full report goes to your Telegram." },
     show: {
       ask: "“Alexa, ask Gecko Guard to link my Telegram.”",
-      say: "Open the Gecko Guard bot in Telegram and send: slash link, then the code 7\u00A03\u00A09\u00A04\u00A02\u00A06. Again, the code is 7\u00A03\u00A09\u00A04\u00A02\u00A06. It works once, for 10 minutes.",
+      say: "Open the Gecko Guard bot in Telegram and send: [slash link], then the code [7\u00A03\u00A09\u00A04\u00A02\u00A06]. Again, the code is 7\u00A03\u00A09\u00A04\u00A02\u00A06. It works once, for [10 minutes].",
       note: "An Echo Show also puts the code and a QR code on its screen. Once linked, you can connect your wallet in Telegram.",
     },
     dot: {
       ask: "“Alexa, ask Gecko Guard to find the top 3 Solana AI tokens.”",
-      say: "The top three Solana artificial intelligence tokens by market value are Render, Grass, and Virtuals Protocol. Size is not safety, so ask me to check any one of them for a risk rating.",
+      say: "The top three Solana artificial intelligence tokens by market value are [Render, Grass, and Virtuals Protocol]. Size is not safety, so ask me to check any one of them for a risk rating.",
       note: "Then say “send that to my Telegram” and the full list lands on your phone.",
     },
   };
 
   const stage = document.getElementById("stage");
-  const ask = document.getElementById("ask");
+  const ask = document.getElementById("asked");
   const say = document.getElementById("say");
   const note = document.getElementById("note");
   const radios = [...document.querySelectorAll(".picker button")];
 
+  // One span per word, so the words can arrive one after another. A marked word keeps its space inside
+  // the highlight when the next word is marked too, so the highlight runs unbroken.
   function speak(text) {
     say.textContent = "";
+    let marked = false;
     text.split(" ").forEach((word, i) => {
       const span = document.createElement("span");
       span.style.setProperty("--i", i);
-      span.textContent = word + " ";
+      if (word.startsWith("[")) { marked = true; word = word.slice(1); }
+      const end = word.indexOf("]");
+      if (marked) {
+        const b = document.createElement("b");
+        b.textContent = end < 0 ? word + " " : word.slice(0, end);
+        span.append(b, end < 0 ? "" : word.slice(end + 1) + " ");
+        if (end >= 0) marked = false;
+      } else {
+        span.textContent = word + " ";
+      }
       say.append(span);
     });
   }

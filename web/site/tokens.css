@@ -24,6 +24,7 @@
   --color-accent-hover: #43B800;
   --color-accent-ink:   #0D1217;
   --color-accent-text:  #19412D;
+  --color-mark:         rgb(75 204 0 / 0.28);
   --color-focus:        #0F172A;
 
   /* Alexa's own light. Used on the devices and on her name, nowhere else. */
