@@ -1,6 +1,6 @@
 # Fly.io deployment: one small always-on machine serving the Telegram bot (long
 # polling) and the Alexa endpoint (https://<app>.fly.dev/alexa) from one process.
-# Steps are in docs/alexa-setup.md. This file has not been deployed yet.
+# Steps are in docs/alexa-reference.md. This file has not been deployed yet.
 #
 # Change `app` to a name that is free on Fly, and `primary_region` to one near you
 # (bom = Mumbai, sin = Singapore, iad = Virginia).
