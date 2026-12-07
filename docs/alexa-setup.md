@@ -4,7 +4,7 @@ How to get "Alexa, open Gecko Guard" working on your own Echo or Alexa app, how 
 
 The skill is a voice front-end on the same process as the Telegram bot. Alexa sends each request to `POST /alexa` on that process, so the process needs a public HTTPS address. Everything else (token lookup, verdict, Telegram delivery) is the code the bot already uses.
 
-**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. The free-form questions under [Asking questions](#asking-questions) are newer still: the handlers were run against the live Claude and CoinGecko APIs with hand-built requests, but the catch-all intents have **not** been built or spoken to in the console, so how Alexa splits real speech between them and the token intents is untested. The token names in the model are now generated from the CoinGecko API, and today's trending tokens are sent to Alexa as dynamic entities (see [Token names](#token-names)): the generator and the directive were run once against the live API on 5 Dec 2026 and are covered by tests, but the regenerated model has **not** been built in the console and the directive has **not** been sent to the real Alexa service yet. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
+**What has and has not been tried.** The handlers, the HTTP endpoint, signature rejection and the interaction-model checks are covered by tests. The skill has been run in the developer console's Alexa Simulator through a tunnel, against the live CoinGecko API: opening it, asking about a token, getting a pairing code and linking with `/link` in Telegram all worked. That run is what led to the conversation behaviour described under [Talking to Gecko Guard](#talking-to-gecko-guard) (staying open after the code, "what's the code", "send the report to my telegram"); those changes are tested but have **not** been re-run in the console yet, and neither have a real device or Fly.io. The free-form questions under [Asking questions](#asking-questions) are newer still: the handlers were run against the live Claude and CoinGecko APIs with hand-built requests, but the catch-all intents have **not** been built or spoken to in the console, so how Alexa splits real speech between them and the token intents is untested. The token names in the model are now generated from the CoinGecko API, and today's trending tokens are sent to Alexa as dynamic entities (see [Token names](#token-names)): the generator and the directive were run once against the live API on 5 Dec 2026 and are covered by tests, but the regenerated model has **not** been built in the console and the directive has **not** been sent to the real Alexa service yet. On 7 Dec 2026 the skill was run in the console's simulator against a copy hosted on Render, with a Hub device profile: opening it, a token check and "what's trending on Solana" all answered, and the cards under [On a screen](#on-a-screen) were drawn. The example token read from the API (see [Token names](#token-names)) is newer than that run and is covered by tests only. Console labels in Part 3 marked *(verified)* were read from Amazon's documentation on 4 Dec 2026; the others are from memory and may be worded slightly differently on screen.
 
 ## What you need
 
@@ -12,7 +12,7 @@ The skill is a voice front-end on the same process as the Telegram bot. Alexa se
 |---|---|
 | `.env` with `COINGECKO_API_KEY` and `TELEGRAM_BOT_TOKEN` | The same file the Telegram bot uses. Without the CoinGecko key Alexa can greet you but cannot check a token. Without the Telegram token the app does not start. |
 | An Amazon developer account | Free, at <https://developer.amazon.com/alexa/console/ask>. **Sign in with the same Amazon account your Echo or Alexa app uses**, or the skill will not appear on your device. |
-| A tunnel (`cloudflared` or `ngrok`) or a host (Fly.io) | Alexa only calls public HTTPS URLs on port 443. |
+| A tunnel (`cloudflared` or `ngrok`) or a host (Render, Fly.io) | Alexa only calls public HTTPS URLs on port 443. |
 
 ## Part 1: run the backend
 
@@ -106,6 +106,7 @@ Whether Alexa accepts `*.trycloudflare.com` and `*.ngrok-free.app` certificates 
    - In the certificate drop-down beside it choose **"My development endpoint is a sub-domain of a domain that has a wildcard certificate from a certificate authority"** *(verified wording)*. This is the right choice for `trycloudflare.com`, `ngrok-free.app` and `fly.dev` addresses.
    - Click **Save** (the button may read **Save Endpoints**).
 10. Copy the skill ID. It is shown on the Endpoint page as **Your Skill ID**, and on the skills list under the skill's name (**Copy Skill ID**). It looks like `amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+11. Turn on the screen cards. Left menu **Interfaces**: switch on **Alexa Presentation Language**, click **Save Interfaces**, then **Build skill** again. Without this a device with a screen never tells the skill it has one, and no card is sent (see [On a screen](#on-a-screen)).
 
 ## Part 4: tell the backend which skill it serves
 
@@ -148,8 +149,10 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `ask gecko guard to buy five dollars of bonk` | "You want to buy $5 of bonk. Should I send it to your phone for approval?" |
 | `yes` | "I've sent it to your Telegram…" and a **Trade request** message arrives in Telegram. Nothing is bought. |
 | `compare bonk and wif` | Either a short spoken comparison, or "That one needs a bit more digging than I have time for here. I'll send the full answer to your Telegram." followed by the written answer in Telegram. Two full token checks do not always fit in Alexa's time limit. |
-| `could you buy five dollars of bonk` | "I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of BONK." Nothing is started. |
-| `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram." The session stays open. |
+| `could you buy five dollars of bonk` | "I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of Bonk." Nothing is started. |
+| `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. Just ask in your own words, like: is Bonk safe, or what's trending on Solana. You can also say: send the report to my telegram." The session stays open. |
+
+The token named in those hints, and in the welcome, is not written in the skill. It is read from the CoinGecko API and may be a different one when you try it: see [Token names](#token-names).
 
 The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard: the `{token}` slot for a token check, or the intent name and `{query}` slot for a question. The first response of a session should also carry a `Dialog.UpdateDynamicEntities` directive under `directives` (see [Token names](#token-names)).
 
@@ -224,6 +227,25 @@ The one thing kept by hand is [`alexa/token-pronunciations.json`](../alexa/token
 - The entities help from the second thing you say in a session: the first sentence was recognised before the directive arrived. Within 30 minutes they also apply to the next "Alexa, ask gecko guard …".
 - Not confirmed: Amazon's documentation shows the directive in responses that keep the session open and does not say whether a one-shot response (which closes the session) may carry it. If the Test tab reports a problem with the response to a one-shot request, set `ALEXA_DYNAMIC_ENTITIES=false` in `.env` and restart: the skill then relies on the model's values alone.
 
+**The token named in the skill's own hints** ("For example: is Bonk safe?", "buy $5 of Bonk", the first line of the opening card) is read from the API as well: `GET /coins/markets?category=solana-meme-coins`, largest market cap first, and the first coin whose name is one plain word that is easy to say (`src/alexa/example.ts`). It is fetched when the app starts and again every six hours, and no response waits for it. Until it has loaded, or if CoinGecko cannot be reached, the hints are worded without a token ("For example: what's trending on Solana?").
+
+### On a screen
+
+On an Echo Show, or with a **Hub** device chosen in the simulator's **Device Display** panel, each of these comes with a card (APL) while Alexa speaks. A voice-only device gets the speech alone.
+
+| You say | The card |
+|---|---|
+| `open gecko guard` | The opening screen: the gecko mark, a few things to say, and the two cubes of the Long Tail hackathon behind them. |
+| `is <token> safe` | The token's picture and name, the verdict as a coloured badge, price (with the 24h change), liquidity and 24h volume as tiles, and the top three reasons, each tagged with its level. |
+| `what's trending on solana` | The trending tokens in order, each with its picture, price and 24h change in green or red. |
+| `what's in my wallet` | The total value, the number of holdings, and the three largest. |
+
+- **The interface must be on** (Part 3, step 11). The skill sends a card only to a device that declares `Alexa.Presentation.APL`; sending one to a device that did not makes Alexa reject the whole response.
+- **Token pictures are CoinGecko's own**: the coin's image for a listed coin, otherwise the image on the onchain token record. A token with none shows a circle with its first letter. In the wallet card only SOL has a picture when the holdings come from CoinGecko's wallet-balances endpoint, which returns no images.
+- **The two pictures on the opening screen are served by the app**, from [`web/alexa`](../web/alexa) at `/assets/alexa`. The skill has to know its own public address to point Alexa at them: `PUBLIC_BASE_URL`, or on Render the `RENDER_EXTERNAL_URL` that Render sets by itself. With neither, the opening screen is drawn without them.
+- The gecko mark and the cubes are CoinGecko's and the hackathon's artwork. The colours of the cards follow CoinGecko's; nothing else of theirs is used.
+- The layout is one APL document for every card, in `src/alexa/apl.ts`. Three things fail without any error on a device and are noted there: the `payload` parameter is the whole `datasources` object, a `Container` has no background colour, and padding in percent is ignored.
+
 ### On a real Echo or the Alexa app
 
 A skill in the Development stage is available on every device signed in to the **same Amazon account** as the developer console. Nothing to install.
@@ -254,7 +276,7 @@ With verification on (the default), the same `curl` returns `400 … Missing Cer
 
 A Development-stage skill only works for your own account. Certification is not needed for a hackathon; a beta test is. Judges can always use the Telegram bot without any of this, so treat the skill as the extra.
 
-1. **Distribution** tab, **Skill Preview**: fill in the public name, one-sentence and full descriptions, three example phrases, and upload the small and large icons. Text for these is in [`alexa/skill-package/skill.json`](../alexa/skill-package/skill.json). Do this for each language.
+1. **Distribution** tab, **Skill Preview**: fill in the public name, one-sentence and full descriptions, three example phrases, and upload the small and large icons. Text for these is in [`alexa/skill-package/skill.json`](../alexa/skill-package/skill.json) (the example phrases name no token, so they stay true whatever the market does), and the icons are [`icon-small-108.png`](../alexa/skill-package/assets/icon-small-108.png) and [`icon-large-512.png`](../alexa/skill-package/assets/icon-large-512.png) in `alexa/skill-package/assets`. Do this for each language.
 2. **Distribution**, **Privacy & Compliance**: answer the questions (no purchases, no personal information collected, not directed at children, no advertising) and tick the export-compliance box.
 3. **Distribution**, **Availability**: leave "Public" and "all countries and regions" selected.
 4. **Certification** tab, **Validation**: click **Run** and fix anything it flags.
@@ -265,7 +287,19 @@ A Development-stage skill only works for your own account. Certification is not 
 
 A beta runs for at most 90 days. The endpoint must stay reachable the whole time, so host it (Part 7) rather than leaving a laptop tunnel up.
 
-## Part 7: host it on Fly.io
+## Part 7: host it
+
+Any host that runs the [`Dockerfile`](../Dockerfile), or Node 22 with `pnpm install && pnpm build` and `node dist/index.js`, will do. Two are described here.
+
+### On Render
+
+1. Create a **Web Service** from the GitHub repository, with Docker as the runtime so that Render builds the `Dockerfile`. With auto-deploy on, every push to `main` is deployed.
+2. Under **Environment**, set what `.env` holds: `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `TELEGRAM_BOT_TOKEN`, `ALEXA_SKILL_ID`, and `ANTHROPIC_API_KEY` for questions. Set `PUBLIC_BASE_URL` to the service's address (`https://<name>.onrender.com`) if you want wallets and trading. The pictures on Alexa's opening screen work without it, from the `RENDER_EXTERNAL_URL` Render sets itself.
+3. Keep it to **one instance**, for the reason given below, and on a plan that does not sleep: Alexa needs an answer within about 8 seconds, and Telegram long polling stops while the service is asleep.
+4. Links between Alexa accounts and Telegram chats are kept in `DATA_DIR`. Render's filesystem is wiped on each deploy unless you add a **Disk** and point `DATA_DIR` at it; without one, everyone links again after a deploy.
+5. Set the skill's endpoint (Part 3, step 9) to `https://<name>.onrender.com/alexa`, with the same wildcard-certificate option.
+
+### On Fly.io
 
 [`fly.toml`](../fly.toml) describes one small always-on machine with a 1 GB volume for the link file. It has not been deployed yet. Install the CLI yourself (<https://fly.io/docs/flyctl/install/>), then from the project folder:
 
@@ -335,6 +369,9 @@ Design points worth knowing when you demo it:
 | Alexa hears the wrong token | Look at the `token` slot in the simulator's JSON input. Run `pnpm alexa:sync-tokens` to refresh the names from the CoinGecko API (`--top=500` reaches smaller coins), paste both model files, and rebuild. If the name is there but is said in a way its spelling does not show, add that way of saying it to `alexa/token-pronunciations.json` and run the command again. Do not edit the `TOKEN` values in the model files: the next run overwrites them. Unknown names still come through as raw text and are looked up as heard. |
 | The first response of a session is rejected, or the Test tab complains about `Dialog.UpdateDynamicEntities` | Set `ALEXA_DYNAMIC_ENTITIES=false` in `.env` and restart. A 403 for the directive means more than 100 entities were sent, which the skill's own cap should prevent. See [Token names](#token-names). |
 | A trending token is still misheard | The directive only goes out when the trending list is already cached, and it helps from the second sentence of a session. Check the first response's JSON for `directives`; if it is missing, look for `could not refresh trending tokens` in the app's log. |
+| A device with a screen shows Alexa's own title page, or nothing, in place of a card | **Alexa Presentation Language** is off for the skill (Part 3, step 11), or the model was not rebuilt after switching it on. The request JSON should list `Alexa.Presentation.APL` under `context.System.device.supportedInterfaces`. |
+| The opening screen has no gecko mark and no artwork | The app does not know its public address. Set `PUBLIC_BASE_URL` (on Render, `RENDER_EXTERNAL_URL` is used when it is not set) and check that `https://<host>/assets/alexa/gecko.png` opens in a browser. |
+| A hint says "what's trending on Solana" where this guide shows a token's name | The example token has not been fetched from CoinGecko yet, or the call failed. Look for `could not refresh the example token` in the log. |
 | `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
 | "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |
 | HTTP server could not start: port 3000 is already in use | Set `PORT=3001` in `.env` and point the tunnel at that port. The Telegram bot keeps working either way. |

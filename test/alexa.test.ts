@@ -94,6 +94,8 @@ async function setup(options: SetupOptions = {}) {
     linker,
     phone: phone.phone,
     botUsername: "gecko_guard_test_bot",
+    // The token named in hints comes from the CoinGecko API when the app runs; a test supplies one.
+    exampleToken: () => "Bonk",
     // TOKEN slot values carry CoinGecko coin ids; the coin list gives the ticker to look up.
     tickerOf: (coinId) => COIN_TICKERS[coinId],
     ...(options.now ? { now: options.now } : {}),
@@ -115,7 +117,7 @@ describe("launch, help and housekeeping", () => {
     const { skill } = await setup();
     const reply = await invoke(skill, launchRequest());
     expect(reply.text).toContain("Welcome to Gecko Guard.");
-    expect(reply.text).toContain("is BONK safe?");
+    expect(reply.text).toContain("is Bonk safe?");
     expect(reply.text).toContain("say: link my telegram");
     expect(reply.ended).toBe(false);
     expect(reply.reprompt).not.toBe("");
@@ -150,7 +152,7 @@ describe("launch, help and housekeeping", () => {
     for (const newSession of [false, true]) {
       const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { newSession }));
       expect(reply.text).toBe(
-        "Sorry, I didn't catch that. Just ask in your own words, like: is BONK safe, or what's trending on Solana. You can also say: send the report to my telegram.",
+        "Sorry, I didn't catch that. Just ask in your own words, like: is Bonk safe, or what's trending on Solana. You can also say: send the report to my telegram.",
       );
       expect(reply.ended).toBe(false);
       expect(reply.reprompt).not.toBe("");
@@ -182,6 +184,25 @@ describe("launch, help and housekeeping", () => {
     const { skill } = await setup({ linked: true });
     const reply = await invoke(skill, intentRequest("PortfolioIntent"));
     expect(reply.text).toContain("Your portfolio is coming soon.");
+  });
+
+  it("names no token in its hints when it has no example from the CoinGecko API, or the provider fails", async () => {
+    const broken = () => {
+      throw new Error("boom");
+    };
+    for (const exampleToken of [null, () => null, broken]) {
+      const { skill } = await setup({ deps: { exampleToken } });
+      const welcome = await invoke(skill, launchRequest({ apl: true }));
+      const help = await invoke(skill, intentRequest("AMAZON.HelpIntent"));
+      const fallback = await invoke(skill, intentRequest("AMAZON.FallbackIntent"));
+      const which = await invoke(skill, intentRequest("AskTokenIntent"));
+      for (const reply of [welcome, help, fallback, which]) {
+        expect(JSON.stringify(reply.envelope.response)).not.toMatch(/bonk|jupiter/i);
+        expect(reply.ended).toBe(false);
+      }
+      expect(welcome.text).toContain("what's trending on Solana?");
+      expect(which.text).toContain("Say its name or its ticker.");
+    }
   });
 
   it("opens on a welcome card of its own on a screen, in place of Alexa's stock title page", async () => {
@@ -721,7 +742,7 @@ describe("repeat", () => {
     const { skill } = await setup();
     for (const attributes of [{}, { lastSpeech: 42 }, { lastSpeech: "" }]) {
       const reply = await invoke(skill, intentRequest("AMAZON.RepeatIntent", {}, { attributes }));
-      expect(reply.text).toBe("There's nothing to repeat yet. You can ask: is BONK safe?");
+      expect(reply.text).toBe("There's nothing to repeat yet. You can ask: is Bonk safe?");
       expect(reply.ended).toBe(false);
     }
   });
@@ -896,7 +917,7 @@ describe("SendReportIntent", () => {
     expect(other.text).toContain("Which token's report should I send?");
     t.advance(11 * MINUTE);
     const late = await invoke(skill, intentRequest("SendReportIntent", {}, { newSession: true }));
-    expect(late.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(late.text).toBe("Which token's report should I send? Say, for example: send the Bonk report to my telegram.");
     expect(late.ended).toBe(false);
     expect(reports).toEqual([]);
   });

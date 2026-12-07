@@ -9,7 +9,7 @@
           "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard is bonk safe",
+            "Alexa, ask gecko guard what's trending on solana",
             "Alexa, ask gecko guard to link my telegram"
           ],
           "keywords": [
@@ -26,7 +26,7 @@
           "description": "Gecko Guard checks a Solana token against CoinGecko API data and tells you in one or two sentences how risky it looks. Many tokens share a name, so it tells you how many do and describes the most established one. Link your Telegram to get the full report on your phone. Buying and selling by voice only sends a request to your phone: nothing happens until you approve it there. The risk rating is Gecko Guard's own analysis and is not financial advice. Data: Powered by CoinGecko API.",
           "examplePhrases": [
             "Alexa, open gecko guard",
-            "Alexa, ask gecko guard is bonk safe",
+            "Alexa, ask gecko guard what's trending on solana",
             "Alexa, ask gecko guard to link my telegram"
           ],
           "keywords": [
@@ -41,7 +41,7 @@
       "isAvailableWorldwide": true,
       "distributionCountries": [],
       "category": "BUSINESS_AND_FINANCE",
-      "testingInstructions": "Say 'Alexa, open gecko guard', then 'is bonk safe'. To test linking, say 'link my telegram' and send the spoken code to the Telegram bot as /link 123456. No account or purchase is needed."
+      "testingInstructions": "Say 'Alexa, open gecko guard'. The skill suggests a question about a token by name; ask it, or say 'what's trending on solana' and then ask whether one of the tokens it names is safe. To test linking, say 'link my telegram' and send the spoken code to the Telegram bot as /link 123456. No account or purchase is needed."
     },
     "apis": {
       "custom": {
@@ -49,7 +49,11 @@
           "uri": "https://YOUR-PUBLIC-HOST/alexa",
           "sslCertificateType": "Wildcard"
         },
-        "interfaces": []
+        "interfaces": [
+          {
+            "type": "ALEXA_PRESENTATION_APL"
+          }
+        ]
       }
     },
     "privacyAndCompliance": {

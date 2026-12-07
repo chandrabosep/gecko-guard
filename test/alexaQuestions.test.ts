@@ -90,7 +90,7 @@ async function setup(options: SetupOptions = {}) {
     sendTradeProposal: async (_chatId, trade) => void trades.push(trade),
   };
   const agent = options.agent === undefined ? fakeAgent() : options.agent;
-  const skill = createAlexaSkill({ guard, linker, phone, agent, botUsername: "gecko_guard_test_bot", ...options.deps });
+  const skill = createAlexaSkill({ guard, linker, phone, agent, botUsername: "gecko_guard_test_bot", exampleToken: () => "Bonk", ...options.deps });
   return { skill, agent, queries, answers, reports, trades, linker };
 }
 
@@ -298,7 +298,7 @@ describe("QuestionIntent and the catch-all carriers", () => {
   it("without an Anthropic key, says it can only check tokens, and still runs a plain check", async () => {
     const { skill, queries } = await setup({ agent: null });
     const reply = await invoke(skill, question("QuestionWhyIntent", "did grass pump"));
-    expect(reply.text).toBe("I can only check tokens right now. Ask me, for example: is BONK safe?");
+    expect(reply.text).toBe("I can only check tokens right now. Ask me, for example: is Bonk safe?");
     expect(reply.ended).toBe(false);
 
     const check = await invoke(skill, question("QuestionIsIntent", "bonk safe"));
@@ -341,7 +341,7 @@ describe("the fixed intents still win", () => {
   it("a trade phrased as a question is not passed to the agent and starts nothing", async () => {
     const { skill, agent, trades } = await setup({ linked: true });
     const reply = await invoke(skill, question("QuestionCouldIntent", "you buy 500 dollars of bonk"));
-    expect(reply.text).toBe("I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of BONK.");
+    expect(reply.text).toBe("I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of Bonk.");
     expect(reply.attributes).not.toHaveProperty("pendingTrade");
     expect(reply.ended).toBe(false);
     expect(agent?.asked).toEqual([]);
@@ -532,7 +532,7 @@ describe("question rate limit by voice", () => {
     const { skill, agent, queries } = await setup({ deps: { agentCallsPerHour: 2 } });
     for (let i = 0; i < 2; i++) expect((await invoke(skill, question("QuestionWhyIntent", "is the market down"))).text).toContain("Here is an answer.");
     const refused = await invoke(skill, question("QuestionWhyIntent", "is the market down"));
-    expect(refused.text).toBe("You've asked a lot of questions this hour, so I need a short break. I can still check a token: is BONK safe?");
+    expect(refused.text).toBe("You've asked a lot of questions this hour, so I need a short break. I can still check a token: is Bonk safe?");
     expect(refused.ended).toBe(false);
     expect(agent?.asked).toHaveLength(2);
 
@@ -750,7 +750,7 @@ describe("'send the report' after a question", () => {
     expect(other.text).toContain("Your Telegram isn't linked yet.");
     now += 11 * 60_000;
     const late = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { newSession: true }));
-    expect(late.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(late.text).toBe("Which token's report should I send? Say, for example: send the Bonk report to my telegram.");
     expect(answers).toHaveLength(1);
     expect(queries).toEqual([]);
   });
@@ -771,7 +771,7 @@ describe("'send the report' after a question", () => {
   it("with nothing remembered, 'the report' gets the which-report question and no lookup", async () => {
     const { skill, queries, reports, answers } = await setup({ linked: true });
     const reply = await invoke(skill, intentRequest("SendReportIntent", { token: unmatched("the report") }, { newSession: true }));
-    expect(reply.text).toBe("Which token's report should I send? Say, for example: send the BONK report to my telegram.");
+    expect(reply.text).toBe("Which token's report should I send? Say, for example: send the Bonk report to my telegram.");
     expect(reply.ended).toBe(false);
     expect([queries, reports, answers]).toEqual([[], [], []]);
   });

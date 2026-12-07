@@ -204,23 +204,25 @@ const ASSETS_PATH = "/assets/alexa";
 
 /**
  * What the screen shows when the skill opens, in place of Alexa's stock title
- * screen: things to say, one of each kind. With `assetBaseUrl` (this server's
+ * screen: things to say, one of each kind, naming today's example token. With `assetBaseUrl` (this server's
  * public origin) it carries the gecko mark and, behind everything, the
  * hackathon's two cubes; without, a letter stands in for the mark.
  */
-export function welcomeCard(options: { linked: boolean; assetBaseUrl?: string | undefined }): CardData {
+export function welcomeCard(options: { linked: boolean; assetBaseUrl?: string | undefined; example?: string | null | undefined }): CardData {
   const say = (label: string, kind: string): CardRow => ({ label: `“${label}”`, tag: tag(kind, THEME.green) });
   const base = options.assetBaseUrl?.replace(/\/+$/, "");
+  const eg = options.example?.trim() || null;
   return {
     title: "Gecko Guard",
     subtitle: "Safety checks for Solana tokens. Try saying:",
     initial: "G",
     ...(base ? { icon: `${base}${ASSETS_PATH}/gecko.png`, art: `${base}${ASSETS_PATH}/hero.jpg` } : {}),
+    // `example` is a token name read from the CoinGecko API. Without one, only phrases that name no token are shown.
     rows: [
-      say("Is Bonk safe?", "SAFETY"),
+      ...(eg ? [say(`Is ${eg} safe?`, "SAFETY")] : []),
       say("What's trending on Solana?", "MARKET"),
       say("What's in my wallet?", "WALLET"),
-      options.linked ? say("Buy ten dollars of Bonk", "TRADE") : say("Link my Telegram", "PHONE"),
+      options.linked && eg ? say(`Buy five dollars of ${eg}`, "TRADE") : say(options.linked ? "Send the report to my phone" : "Link my Telegram", "PHONE"),
     ],
   };
 }

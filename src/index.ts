@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
 import { createAgent, createAgentTools } from "./agent/index.js";
+import { EXAMPLE_CANDIDATES, EXAMPLE_CATEGORY, ExampleToken } from "./alexa/example.js";
 import { createAlexaSkill } from "./alexa/skill.js";
 import { TrendingEntities } from "./alexa/trending.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
@@ -134,6 +135,10 @@ async function main(): Promise<void> {
     : null;
   void trending?.refresh();
 
+  // The token named in the skill's hints ("for example: is … safe?") comes from CoinGecko too, never from the code.
+  const exampleToken = new ExampleToken({ fetchCoins: () => client.getCoinsMarkets(EXAMPLE_CATEGORY, EXAMPLE_CANDIDATES), logger });
+  void exampleToken.refresh();
+
   // Alexa voice front-end: same service, same process. It reaches the phone through the bot.
   const skill = createAlexaSkill({
     guard,
@@ -146,6 +151,7 @@ async function main(): Promise<void> {
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,
     assetBaseUrl: config.http.assetBaseUrl,
+    exampleToken: () => exampleToken.name(),
   });
   const walletPages =
     connector && trades

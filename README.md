@@ -167,6 +167,9 @@ How the voice path is kept honest and fast:
 - **Linking** is a pairing code spoken by Alexa and typed into Telegram. The link is kept in `DATA_DIR/links.json` (git-ignored; a Docker volume in `docker-compose.yml`).
 - **The token names Alexa listens for come from the CoinGecko API, not from a typed list.** `pnpm alexa:sync-tokens` regenerates the model's `TOKEN` slot values from the 250 largest Solana-ecosystem coins and the tokens in the trending pools: each value's id is the CoinGecko coin id (or the mint address), and the ways of saying its name and ticker are derived by rule ("jito", "j. t. o.", "pump dot fun", "ai sixteen z."). Re-run it weekly and rebuild the skill. In between, the first response of every session hands Alexa today's trending tokens as dynamic entities (`Dialog.UpdateDynamicEntities`), so a token that started trending this morning is recognised without a rebuild and is checked by its mint address. These are recognition hints only; every lookup is live. Details in [docs/alexa-setup.md](docs/alexa-setup.md#token-names).
 
+- **The token named in the skill's own hints comes from the API too.** "For example: is … safe?" names the largest coin in CoinGecko's Solana meme category whose name is one plain word (`GET /coins/markets?category=solana-meme-coins`, refreshed every six hours). No token name is written in the skill's code; with no example to hand, a hint is worded without one.
+- **On a screen, a card.** An Echo Show gets an APL card with each answer: an opening screen, the verdict with the token's picture and its key numbers, the trending list, the wallet. Token pictures are CoinGecko's own image URLs. See [On a screen](docs/alexa-setup.md#on-a-screen).
+
 Setup is written out click by click in **[docs/alexa-setup.md](docs/alexa-setup.md)**: run the app, expose it with `cloudflared tunnel --url http://localhost:3000`, create a Custom skill, paste [`alexa/skill-package/interactionModels/custom/en-US.json`](alexa/skill-package/interactionModels/custom/en-US.json) into the JSON Editor, and point the endpoint at `https://<your-address>/alexa`. The same guide covers beta-test invites for people on other Amazon accounts and hosting on Fly.io ([`fly.toml`](fly.toml)).
 
 A skill in development only works for the Amazon account that owns it, so the Telegram bot is the way to try Gecko Guard without any setup.
@@ -174,7 +177,7 @@ A skill in development only works for the Amazon account that owns it, so the Te
 | Variable | Purpose | Default |
 |---|---|---|
 | `PORT` | Port for `POST /alexa` and `GET /healthz` | `3000` |
-| `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa`; the wallet pages are this plus `/w` | none |
+| `PUBLIC_BASE_URL` | Public https address of this server (tunnel or host). The skill endpoint is this plus `/alexa`; the wallet pages are this plus `/w`; the pictures on Alexa's opening screen are this plus `/assets/alexa` (on Render, `RENDER_EXTERNAL_URL` serves for the pictures when this is not set) | none |
 | `ALEXA_SKILL_ID` | Your skill's ID; requests for other skills are refused | none |
 | `ALEXA_VERIFY_SIGNATURE` | Signature and timestamp checks. Leave on | `true` |
 | `ALEXA_DYNAMIC_ENTITIES` | Send today's trending tokens to Alexa at the start of each session | `true` |
@@ -197,6 +200,7 @@ All token data in the bot and the skill comes from the CoinGecko API. Nothing is
 | Analyst plan, listed coins only | `GET /coins/{id}/supply_breakdown` | wallets CoinGecko itself lists as non-circulating (team, treasury, vesting), with its labels. Matched by address against the top holders |
 | Ask anything: what is trending | `GET /onchain/networks/solana/trending_pools` | the tokens in the trending pools: price, 24h change, 24h volume, trades, pool size and age |
 | Ask anything: price history | `GET /onchain/networks/solana/tokens/{mint}/ohlcv/{timeframe}` (Analyst plan), else `GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | daily or hourly candles, reduced to start and end price, change, high, low, volume, best and worst day |
+| Alexa: the token named in hints | `GET /coins/markets?category=solana-meme-coins` | the name of the largest coin that is one plain, sayable word ("for example: is … safe?") |
 | Ask anything: biggest movers | `GET /coins/markets?category=solana-ecosystem` | 24h and 7d change of the 250 largest listed Solana-ecosystem coins, sorted into gainers and losers |
 | Portfolio | `GET /onchain/wallets/{address}/balances?networks=solana` (Analyst plan) | the wallet's 50 largest holdings with amount, price, value and 24h change, the total value, and how many tokens it holds. On the Demo plan: balances from a Solana RPC node, priced with `tokens/multi` |
 | Trades: turning money into SOL | `GET /simple/price?ids=solana,usd-coin&vs_currencies=usd` (kept for 30 seconds) | the price of SOL and USDC in dollars and in the currency the user named. "$5" becomes an exact amount of SOL at this rate, and the trade card states the rate |
@@ -254,18 +258,22 @@ src/
   bot/         grammY bot: handlers, routing between card and agent, message texts, callback data, pushes to a linked chat,
                and the trade desk that turns wallets, portfolios and trades into Telegram cards
   alexa/       Alexa skill: intent handlers, catch-all questions, spoken wording, slot reading, the voice deadline,
-               token names generated from API data, trending tokens as dynamic entities
+               token names generated from API data, trending tokens as dynamic entities, the example token
+               named in hints, and the APL cards for devices with a screen
   linking/     pairing codes and the Alexa-to-Telegram link store (JSON file behind a small interface)
   solana/      base58, Ed25519 verification, a transaction reader, the JSON-RPC client, the Jupiter client. No signing code
   wallet/      wallet store (addresses only), one-time link tokens, connect by signed message, wallet deep links, portfolio
   trade/       amount arithmetic, the trade service (prepare, fresh order, submit with fallback), the words for cards and refusals
   web/         routes, security headers and JSON API of the wallet pages
-  server.ts    Express app: POST /alexa (signature-verified), GET /healthz, and the wallet pages under /w
+  server.ts    Express app: POST /alexa (signature-verified), GET /healthz, the card pictures under /assets/alexa,
+               and the wallet pages under /w
   service.ts   front-end independent core used by both Telegram and Alexa
   index.ts     entrypoint: one process runs the bot and the HTTP server
-web/           the connect and sign pages a wallet app opens: HTML, CSS, plain scripts, and the vendored @solana/web3.js bundle
+web/           the connect and sign pages a wallet app opens: HTML, CSS, plain scripts, and the vendored @solana/web3.js bundle;
+               web/alexa holds the two pictures on Alexa's opening screen
 alexa/
-  skill-package/   interaction models (en-US, en-IN; the TOKEN values are generated) and a skill manifest template
+  skill-package/   interaction models (en-US, en-IN; the TOKEN values are generated), a skill manifest template,
+                   and the two store icons in assets/
   sample-requests/ hand-made requests for local curl tests
   token-pronunciations.json  the few spoken forms no rule can derive; pronunciation only, not token data
 scripts/

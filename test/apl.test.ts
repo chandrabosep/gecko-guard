@@ -135,14 +135,20 @@ describe("trendingCard", () => {
 });
 
 describe("welcomeCard", () => {
-  it("lists things to say, and suggests linking Telegram only until the account is linked", () => {
-    const unlinked = welcomeCard({ linked: false });
-    const linked = welcomeCard({ linked: true });
-    expect(unlinked.rows).toHaveLength(4);
-    expect(unlinked.rows.some((r) => r.label.includes("Link my Telegram"))).toBe(true);
-    expect(linked.rows.some((r) => r.label.includes("Link my Telegram"))).toBe(false);
-    expect(linked.rows.some((r) => r.label.includes("Buy ten dollars"))).toBe(true);
+  it("lists things to say around the example token, and suggests linking Telegram only until the account is linked", () => {
+    const unlinked = welcomeCard({ linked: false, example: "Bonk" });
+    const linked = welcomeCard({ linked: true, example: "Bonk" });
+    expect(unlinked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“What's in my wallet?”", "“Link my Telegram”"]);
+    expect(linked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“What's in my wallet?”", "“Buy five dollars of Bonk”"]);
     expect(hasContent(linked)).toBe(true);
+  });
+
+  it("names no token when it has no example from the API", () => {
+    for (const linked of [true, false]) {
+      const card = welcomeCard({ linked });
+      expect(card.rows.length).toBeGreaterThanOrEqual(3);
+      expect(JSON.stringify(card)).not.toMatch(/bonk|safe\?/i);
+    }
   });
 
   it("shows this server's own pictures when it knows its public address, and a letter otherwise", () => {
