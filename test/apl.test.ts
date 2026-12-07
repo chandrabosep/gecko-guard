@@ -135,18 +135,27 @@ describe("trendingCard", () => {
 });
 
 describe("welcomeCard", () => {
-  it("lists things to say around the example token, and suggests linking Telegram only until the account is linked", () => {
-    const unlinked = welcomeCard({ linked: false, example: "Bonk" });
-    const linked = welcomeCard({ linked: true, example: "Bonk" });
-    expect(unlinked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“What's in my wallet?”", "“Link my Telegram”"]);
-    expect(linked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“What's in my wallet?”", "“Buy five dollars of Bonk”"]);
+  const examples = [
+    { say: "is Bonk safe", kind: "SAFETY" },
+    { say: "what's trending on Solana", kind: "MARKET" },
+    { say: "compare Bonk and Jupiter", kind: "COMPARE" },
+    { say: "tell me about Popcat", kind: "SAFETY" },
+    { say: "a fifth that does not fit", kind: "LEARN" },
+  ];
+
+  it("shows the things to say it is given, as sentences, and suggests linking Telegram only until the account is linked", () => {
+    const unlinked = welcomeCard({ linked: false, examples: examples.slice(0, 3) });
+    const linked = welcomeCard({ linked: true, examples });
+    expect(unlinked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“Compare Bonk and Jupiter”", "“Link my Telegram”"]);
+    expect(unlinked.rows.map((r) => r.tag?.text)).toEqual(["SAFETY", "MARKET", "COMPARE", "PHONE"]);
+    expect(linked.rows.map((r) => r.label)).toEqual(["“Is Bonk safe?”", "“What's trending on Solana?”", "“Compare Bonk and Jupiter”", "“Tell me about Popcat”"]);
     expect(hasContent(linked)).toBe(true);
   });
 
   it("names no token when it has no example from the API", () => {
     for (const linked of [true, false]) {
       const card = welcomeCard({ linked });
-      expect(card.rows.length).toBeGreaterThanOrEqual(3);
+      expect(card.rows.length).toBeGreaterThanOrEqual(1);
       expect(JSON.stringify(card)).not.toMatch(/bonk|safe\?/i);
     }
   });

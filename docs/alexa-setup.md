@@ -152,7 +152,7 @@ From then on the endpoint refuses requests addressed to any other skill. Leave `
 | `could you buy five dollars of bonk` | "I never trade by myself. To send a buy request to your phone, say it as an order with an amount, like: buy $5 of Bonk." Nothing is started. |
 | `blah blah blah` (inside an open session) | "Sorry, I didn't catch that. Just ask in your own words, like: is Bonk safe, or what's trending on Solana. You can also say: send the report to my telegram." The session stays open. |
 
-The token named in those hints, and in the welcome, is not written in the skill. It is read from the CoinGecko API and may be a different one when you try it: see [Token names](#token-names).
+The tokens named in those hints, and in the welcome, are not written in the skill. They are read from the CoinGecko API, and the examples take turns, so expect a different token and a different example each time: see [Token names](#token-names).
 
 The simulator shows the request and response JSON for each turn, which is the quickest way to see what Alexa heard: the `{token}` slot for a token check, or the intent name and `{query}` slot for a question. The first response of a session should also carry a `Dialog.UpdateDynamicEntities` directive under `directives` (see [Token names](#token-names)).
 
@@ -227,7 +227,9 @@ The one thing kept by hand is [`alexa/token-pronunciations.json`](../alexa/token
 - The entities help from the second thing you say in a session: the first sentence was recognised before the directive arrived. Within 30 minutes they also apply to the next "Alexa, ask gecko guard …".
 - Not confirmed: Amazon's documentation shows the directive in responses that keep the session open and does not say whether a one-shot response (which closes the session) may carry it. If the Test tab reports a problem with the response to a one-shot request, set `ALEXA_DYNAMIC_ENTITIES=false` in `.env` and restart: the skill then relies on the model's values alone.
 
-**The token named in the skill's own hints** ("For example: is Bonk safe?", "buy $5 of Bonk", the first line of the opening card) is read from the API as well: `GET /coins/markets?category=solana-meme-coins`, largest market cap first, and the first coin whose name is one plain word that is easy to say (`src/alexa/example.ts`). It is fetched when the app starts and again every six hours, and no response waits for it. Until it has loaded, or if CoinGecko cannot be reached, the hints are worded without a token ("For example: what's trending on Solana?").
+**The tokens named in the skill's own hints** ("For example: is Bonk safe?", "buy $5 of Bonk", the rows of the opening card) are read from the API as well: `GET /coins/markets?category=solana-meme-coins`, largest market cap first, keeping up to eight coins whose name is one plain word that is easy to say (`src/alexa/example.ts`). They are fetched when the app starts and again every six hours, and no response waits for them. Until they have loaded, or if CoinGecko cannot be reached, the hints are worded without a token.
+
+**Hints do not repeat.** The skill keeps a short deck of things to say, one of each kind (a safety check, what is trending, a comparison, a week's price change, the wallet, an explanation), built around those names (`src/alexa/suggest.ts`). Every hint in a session takes the next one, each session starts at a different place, a second "didn't catch that" is one short sentence, and "say: link my telegram" is said once per session.
 
 ### On a screen
 
@@ -371,7 +373,7 @@ Design points worth knowing when you demo it:
 | A trending token is still misheard | The directive only goes out when the trending list is already cached, and it helps from the second sentence of a session. Check the first response's JSON for `directives`; if it is missing, look for `could not refresh trending tokens` in the app's log. |
 | A device with a screen shows Alexa's own title page, or nothing, in place of a card | **Alexa Presentation Language** is off for the skill (Part 3, step 11), or the model was not rebuilt after switching it on. The request JSON should list `Alexa.Presentation.APL` under `context.System.device.supportedInterfaces`. |
 | The opening screen has no gecko mark and no artwork | The app does not know its public address. Set `PUBLIC_BASE_URL` (on Render, `RENDER_EXTERNAL_URL` is used when it is not set) and check that `https://<host>/assets/alexa/gecko.png` opens in a browser. |
-| A hint says "what's trending on Solana" where this guide shows a token's name | The example token has not been fetched from CoinGecko yet, or the call failed. Look for `could not refresh the example token` in the log. |
+| Hints never name a token | The example tokens have not been fetched from CoinGecko yet, or the call failed. Look for `could not refresh the example tokens` in the log. |
 | `/link` says the code isn't valid | Codes last 10 minutes, work once, and are forgotten if the app restarts. Ask Alexa for a new one. |
 | "Checking bonk is taking longer than usual" every time | CoinGecko calls are slow or being rate-limited (one lookup makes around ten calls). Check the log for `CoinGecko retry`. |
 | HTTP server could not start: port 3000 is already in use | Set `PORT=3001` in `.env` and point the tunnel at that port. The Telegram bot keeps working either way. |

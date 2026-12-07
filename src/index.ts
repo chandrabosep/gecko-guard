@@ -151,7 +151,7 @@ async function main(): Promise<void> {
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,
     assetBaseUrl: config.http.assetBaseUrl,
-    exampleToken: () => exampleToken.name(),
+    exampleTokens: () => exampleToken.names(),
   });
   const walletPages =
     connector && trades

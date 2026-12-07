@@ -17,6 +17,7 @@ import type { AccountLinker } from "../linking/index.js";
 import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
+import { suggestionDeck, type Suggestion } from "./suggest.js";
 import { cardDirective, hasContent, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
@@ -105,10 +106,12 @@ export interface AlexaSkillDeps {
   /** Telegram bot username without the @, for the pairing card. */
   botUsername?: string | undefined;
   /**
-   * The token named in hints such as "for example: is Bonk safe?", read from the
-   * CoinGecko API (src/alexa/example.ts). Absent or null, hints name no token.
+   * The tokens named in hints such as "for example: is Bonk safe?", read from the
+   * CoinGecko API (src/alexa/example.ts). They take turns. Absent or empty, hints name no token.
    */
-  exampleToken?: (() => string | null) | null;
+  exampleTokens?: (() => readonly string[]) | null;
+  /** Where a session starts in the rotation of examples. Default: Math.random. */
+  random?: () => number;
   /** Public https origin of this server. With it the opening card shows the pictures served at /assets/alexa. */
   assetBaseUrl?: string | undefined;
   deadlineMs?: number;
@@ -148,6 +151,10 @@ interface SessionState {
   lastWasCode?: boolean;
   /** The last few questions and spoken answers, for follow-ups. */
   turns?: AgentTurn[];
+  /** Where this session is in the rotation of examples, so no two hints give the same one. */
+  hintAt?: number;
+  /** "Say: link my telegram" has been said in this session. Once is enough. */
+  linkHinted?: boolean;
 }
 
 /** "buy $5 of Bonk"; with no example token, the same order with the name left to the user. */
@@ -159,25 +166,28 @@ function tradeExample(side: "buy" | "sell", eg: string | null): string {
 type Memo = "remember" | "code" | "skip";
 
 /**
- * `eg` is today's example token (src/alexa/example.ts), read from the CoinGecko
- * API. No token name is written here: with no example to hand, a hint is
- * worded without one.
+ * No token name is written here. `eg` is one of today's example tokens
+ * (src/alexa/example.ts, read from the CoinGecko API); with none to hand, a
+ * hint is worded without one. `s` is a whole thing to say, dealt from the
+ * deck in src/alexa/suggest.ts. Both change from one hint to the next, so the
+ * skill does not repeat the same example all session.
  */
 type Example = string | null;
 
 const SAY = {
-  welcome: (eg: Example) => `Welcome to Gecko Guard. Ask me about any Solana token, or anything about crypto. For example: ${eg ? `is ${eg} safe?` : "what's trending on Solana?"}`,
+  welcome: (s: string) => `Welcome to Gecko Guard. Ask me about any Solana token, or anything about crypto. For example: ${s}?`,
   welcomeUnlinked: "To get full reports on your phone, say: link my telegram.",
   whichToken: (eg: Example) => `Which token should I check? ${eg ? `For example, say: is ${eg} safe?` : "Say its name or its ticker."}`,
   whichTokenReprompt: (eg: Example) => (eg ? `Tell me a token name, like ${eg}.` : "Tell me a token's name or its ticker."),
-  help: (eg: Example) =>
+  help: (s: string, other: string) =>
     "I check how risky a Solana token looks, and answer questions about crypto, using data from the CoinGecko API. " +
-    `Just ask in your own words, like: ${eg ? `is ${eg} safe? Or: ` : ""}what's trending on Solana? ` +
+    `Just ask in your own words, like: ${s}? Or: ${other}? ` +
     "Say link my telegram to get full reports on your phone. " +
     "The rating is my own analysis, not financial advice. Which token should I check?",
-  fallback: (eg: Example) =>
-    `Sorry, I didn't catch that. Just ask in your own words, like: ${eg ? `is ${eg} safe, or ` : ""}what's trending on Solana. You can also say: send the report to my telegram.`,
-  fallbackReprompt: (eg: Example) => `Ask me anything about crypto, like: ${eg ? `is ${eg} safe` : "what's trending on Solana"}. Or say stop.`,
+  fallback: (s: string, other: string) => `Sorry, I didn't catch that. Just ask in your own words, like: ${s}, or ${other}. You can also say: send the report to my telegram.`,
+  /** Once the long hint has been heard in a session, a short one with a fresh example. */
+  fallbackAgain: (s: string) => `Sorry, I didn't catch that. You could ask: ${s}.`,
+  fallbackReprompt: (s: string) => `Ask me anything about crypto, like: ${s}. Or say stop.`,
   whatQuestion: "What would you like to know? For example: what's trending on Solana?",
   whatQuestionReprompt: "Ask me about a token, or anything about crypto.",
   questionsOff: (eg: Example) => `I can only check tokens right now. ${eg ? `Ask me, for example: is ${eg} safe?` : "Name a token and ask whether it's safe."}`,
@@ -189,7 +199,7 @@ const SAY = {
   tradeHow: (side: "buy" | "sell", eg: Example) =>
     `I never trade by myself. To send a ${side} request to your phone, say it as an order with an amount, like: ${tradeExample(side, eg)}.`,
   tradeHowReprompt: (eg: Example) => `Say, for example: ${tradeExample("buy", eg)}. Or ask me about a token.`,
-  nothingToRepeat: (eg: Example) => `There's nothing to repeat yet. You can ask: ${eg ? `is ${eg} safe?` : "what's trending on Solana?"}`,
+  nothingToRepeat: (s: string) => `There's nothing to repeat yet. You can ask: ${s}?`,
   goodbye: "Goodbye.",
   anythingElse: "Anything else?",
   anythingElseReprompt: "You can ask about another token, or say stop.",
@@ -212,7 +222,7 @@ const SAY = {
   codeNotNeeded: "Your Telegram is already linked, so you don't need a code.",
   codeExpired: "That code has run out. Here is a new one. ",
   confirmReprompt: "Say yes to send it to your phone, or no to cancel.",
-  nothingToConfirm: (eg: Example) => `There's nothing waiting for a yes or no. You can ask: ${eg ? `is ${eg} safe?` : "what's trending on Solana?"}`,
+  nothingToConfirm: (s: string) => `There's nothing waiting for a yes or no. You can ask: ${s}?`,
   cancelled: "Okay, cancelled. Nothing was sent.",
   error: "Sorry, something went wrong on my side. Please try again.",
   reportSent: "I've sent the full report to your Telegram.",
@@ -384,13 +394,48 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const deadlineMs = deps.deadlineMs ?? VOICE_DEADLINE_MS;
   const graceMs = deps.deliveryGraceMs ?? DELIVERY_GRACE_MS;
   const trending = deps.trending ?? null;
-  /** Today's example token. A hint must never fail a response, so a provider that throws counts as none. */
-  const eg = (): string | null => {
+  const random = deps.random ?? Math.random;
+  /** Today's example tokens. A hint must never fail a response, so a provider that throws counts as none. */
+  const exampleTokens = (): readonly string[] => {
     try {
-      return deps.exampleToken?.() ?? null;
+      return deps.exampleTokens?.() ?? [];
     } catch {
-      return null;
+      return [];
     }
+  };
+  /** This session's place in the rotation, moved on by `count`. A new session starts at a random place. */
+  const turn = (input: HandlerInput, count = 1): number => {
+    const current = state(input);
+    const at = current.hintAt ?? Math.floor(random() * 1_000);
+    setState(input, { ...current, hintAt: at + count });
+    return at;
+  };
+  /** The next example token, or null when the API has given none. */
+  const tok = (input: HandlerInput): string | null => {
+    const tokens = exampleTokens();
+    return tokens.length > 0 ? (tokens[turn(input) % tokens.length] ?? null) : null;
+  };
+  /** The next `count` things to say, each of a different kind from the one before. */
+  const hints = (input: HandlerInput, count: number): Suggestion[] => {
+    const deck = suggestionDeck(exampleTokens(), { questions: agent !== null });
+    const take = Math.min(count, deck.length);
+    const at = turn(input, take);
+    return Array.from({ length: take }, (_, i) => deck[(at + i) % deck.length]).filter((item): item is Suggestion => item !== undefined);
+  };
+  const hint = (input: HandlerInput): string => hints(input, 1)[0]?.say ?? "what's in my wallet";
+  /** The long hint the first time in a session, a short one after. */
+  const fallback = (input: HandlerInput): Response => {
+    if (state(input).hintAt !== undefined) return ask(input, SAY.fallbackAgain(hint(input)), SAY.fallbackReprompt(hint(input)), "skip");
+    const [first, second] = hints(input, 2);
+    const one = first?.say ?? "what's in my wallet";
+    return ask(input, second ? SAY.fallback(one, second.say) : SAY.fallbackAgain(one), SAY.fallbackReprompt(hint(input)), "skip");
+  };
+  /** "Say: link my telegram", the first time it comes up in a session; nothing after. */
+  const linkHint = (input: HandlerInput, text: string): string => {
+    const current = state(input);
+    if (current.linkHinted) return "";
+    setState(input, { ...current, linkHinted: true });
+    return ` ${text}`;
   };
   const lookups: TokenLookups = { tickerOf: deps.tickerOf, trendingToken: trending ? (mint) => trending.token(mint) : undefined };
 
@@ -578,7 +623,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       noteToken(input, topic.token, true);
       return ask(input, SAY.sendUnlinkedToken(topic.token.spoken), SAY.linkFirstReprompt);
     }
-    if (!topic) return ask(input, SAY.whichReport(eg()), SAY.whichTokenReprompt(eg()));
+    if (!topic) return ask(input, SAY.whichReport(tok(input)), SAY.whichTokenReprompt(tok(input)));
     if (topic.kind === "answer") return sendAnswer(input, chatId, topic, deadline);
     const { token } = topic;
     noteToken(input, token);
@@ -654,9 +699,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     canHandle: (input) => getRequestType(input.requestEnvelope) === "LaunchRequest",
     handle: async (input) => {
       const linked = (await chatFor(input)) !== null;
-      const text = linked ? SAY.welcome(eg()) : `${SAY.welcome(eg())} ${SAY.welcomeUnlinked}`;
-      // Without a card of our own, a screen shows Alexa's stock title page.
-      return ask(input, text, SAY.whichTokenReprompt(eg()), "remember", welcomeCard({ linked, assetBaseUrl: deps.assetBaseUrl, example: eg() }));
+      // The first of these is spoken; all of them are on the card. Without a card of our own, a screen shows Alexa's stock title page.
+      const examples = hints(input, linked ? 4 : 3);
+      const text = `${SAY.welcome(examples[0]?.say ?? "what's in my wallet")}${linked ? "" : linkHint(input, SAY.welcomeUnlinked)}`;
+      return ask(input, text, SAY.whichTokenReprompt(tok(input)), "remember", welcomeCard({ linked, assetBaseUrl: deps.assetBaseUrl, examples }));
     },
   };
 
@@ -682,7 +728,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     }
 
     const found = looked.value;
-    if (found.kind === "empty") return ask(input, SAY.whichToken(eg()), SAY.whichTokenReprompt(eg()));
+    if (found.kind === "empty") return ask(input, SAY.whichToken(tok(input)), SAY.whichTokenReprompt(tok(input)));
     if (found.kind === "not_found") {
       // It read like "is X safe" but X is no token ("how risky is the bonk ecosystem"): let the agent take the question.
       if (question !== undefined && agent) return askAgent(input, question, deadline);
@@ -694,7 +740,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const card = verdictCard(found.assessed, found.ranked.length);
     // Unlinked: the report waits a few minutes, and goes out by itself if the user links in that time.
     noteToken(input, token, chatId === null);
-    if (chatId === null) return answer(input, `${verdict} ${SAY.reportUnlinked}`, card);
+    if (chatId === null) return answer(input, `${verdict}${linkHint(input, SAY.reportUnlinked)}`, card);
 
     // The card goes out in the background (it may wait for Claude). Say "sent" only if it really was.
     const delivery = await settleWithin(deliverReport(chatId, found), Math.min(graceMs, deadline - clock()));
@@ -728,9 +774,9 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
    * answer in Telegram.
    */
   const askAgent = async (input: HandlerInput, question: string, deadline: number): Promise<Response> => {
-    if (!agent) return ask(input, SAY.questionsOff(eg()), SAY.whichTokenReprompt(eg()));
+    if (!agent) return ask(input, SAY.questionsOff(tok(input)), SAY.whichTokenReprompt(tok(input)));
     const userId = userIdOf(input);
-    if (userId && !agentLimit.take(userId).ok) return ask(input, SAY.questionsBusy(eg()), SAY.whichTokenReprompt(eg()));
+    if (userId && !agentLimit.take(userId).ok) return ask(input, SAY.questionsBusy(tok(input)), SAY.whichTokenReprompt(tok(input)));
 
     const chatId = await chatFor(input);
     const history = voiceTurns(state(input).turns);
@@ -768,7 +814,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const timedOut = settled.status === "timeout" || (settled.status === "error" && settled.error instanceof AgentError && settled.error.kind === "timeout");
     if (!timedOut) {
       logger.warn("alexa: agent failed", { error: settled.status === "error" ? describeError(settled.error) : "empty answer" });
-      return ask(input, SAY.questionFailed, SAY.whichTokenReprompt(eg()));
+      return ask(input, SAY.questionFailed, SAY.whichTokenReprompt(tok(input)));
     }
     // Stop the voice-sized attempt. The tool data it fetched stays cached for the next one.
     controller.abort();
@@ -793,7 +839,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       // A whole question in the slot ("trending on solana today") is the agent's to answer, not a token to look up.
       if (heard && unmatched && agent && slotLooksLikeQuestion(heard)) return askAgent(input, heard, deadline);
       const token = tokenSlot(input, lookups);
-      if (!token) return ask(input, SAY.whichToken(eg()), SAY.whichTokenReprompt(eg()));
+      if (!token) return ask(input, SAY.whichToken(tok(input)), SAY.whichTokenReprompt(tok(input)));
       return checkToken(input, token, deadline);
     },
   };
@@ -801,7 +847,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   /** Reads the trade slots. Returns the trade, or the question to ask when something is missing. */
   const readTrade = (input: HandlerInput, side: "buy" | "sell"): { trade: VoiceTrade } | { question: string } => {
     const token = tokenSlot(input, lookups);
-    const example = tradeExample(side, eg());
+    const example = tradeExample(side, tok(input));
     if (!token) return { question: `Which token do you want to ${side}? Say, for example: ${example}.` };
 
     const base = { side, tokenSpoken: token.spoken, tokenDisplay: token.display, tokenQuery: token.queries[0] ?? token.spoken };
@@ -844,7 +890,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     handle: async (input) => {
       const deadline = clock() + deadlineMs;
       const { pendingTrade: trade, ...rest } = state(input);
-      if (!trade) return ask(input, SAY.nothingToConfirm(eg()), SAY.whichTokenReprompt(eg()));
+      if (!trade) return ask(input, SAY.nothingToConfirm(hint(input)), SAY.whichTokenReprompt(tok(input)));
       setState(input, rest);
 
       const chatId = await chatFor(input);
@@ -889,7 +935,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   /** "What's in my wallet": the total and the three biggest holdings aloud, the full list on the phone. */
   const portfolio = async (input: HandlerInput): Promise<Response> => {
     const deadline = clock() + deadlineMs;
-    if (!phone.sendPortfolio) return answer(input, SAY.portfolio(eg()));
+    if (!phone.sendPortfolio) return answer(input, SAY.portfolio(tok(input)));
     const chatId = await chatFor(input);
     if (chatId === null) return ask(input, SAY.portfolioLinkFirst, SAY.linkFirstReprompt);
     const loaded = await settleWithin(phone.sendPortfolio(chatId), deadline - clock());
@@ -918,7 +964,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   /** "Connect my wallet": the link goes to the phone, because a wallet can only be connected from the wallet app. */
   const connectWallet = async (input: HandlerInput): Promise<Response> => {
     const deadline = clock() + deadlineMs;
-    if (!phone.sendWalletConnect) return answer(input, SAY.portfolio(eg()));
+    if (!phone.sendWalletConnect) return answer(input, SAY.portfolio(tok(input)));
     const chatId = await chatFor(input);
     if (chatId === null) return ask(input, SAY.walletLinkFirst, SAY.linkFirstReprompt);
     const sent = await settleWithin(phone.sendWalletConnect(chatId), deadline - clock());
@@ -964,7 +1010,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const repeat = (input: HandlerInput): Response | Promise<Response> => {
     const { lastSpeech, lastReprompt, lastWasCode } = state(input);
     if (lastWasCode) return repeatCode(input);
-    if (typeof lastSpeech !== "string" || lastSpeech === "") return ask(input, SAY.nothingToRepeat(eg()), SAY.whichTokenReprompt(eg()), "skip");
+    if (typeof lastSpeech !== "string" || lastSpeech === "") return ask(input, SAY.nothingToRepeat(hint(input)), SAY.whichTokenReprompt(tok(input)), "skip");
     const reprompt = typeof lastReprompt === "string" && lastReprompt !== "" ? lastReprompt : ssml(SAY.anythingElseReprompt);
     return converse(input, lastSpeech, reprompt, "skip");
   };
@@ -1002,11 +1048,11 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
           return portfolio(input);
         case "trade":
           // Trades need the amount and token slots and a spoken yes: only BuyIntent and SellIntent can start one.
-          return ask(input, SAY.tradeHow(route.side, eg()), SAY.tradeHowReprompt(eg()));
+          return ask(input, SAY.tradeHow(route.side, tok(input)), SAY.tradeHowReprompt(tok(input)));
         case "repeat":
           return repeat(input);
         case "help":
-          return ask(input, SAY.help(eg()), SAY.whichTokenReprompt(eg()));
+          return ask(input, SAY.help(hint(input), hint(input)), SAY.whichTokenReprompt(tok(input)));
         case "check":
           return checkToken(input, route.token, deadline, question);
         case "agent":
@@ -1017,7 +1063,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
 
   const Help: RequestHandler = {
     canHandle: (input) => isIntent(input, "AMAZON.HelpIntent"),
-    handle: (input) => ask(input, SAY.help(eg()), SAY.whichTokenReprompt(eg())),
+    handle: (input) => ask(input, SAY.help(hint(input), hint(input)), SAY.whichTokenReprompt(tok(input))),
   };
 
   const Stop: RequestHandler = {
@@ -1031,7 +1077,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   /** Not understood: a short hint, and the session stays open. "Repeat" afterwards still means the last real answer. */
   const Fallback: RequestHandler = {
     canHandle: (input) => isIntent(input, "AMAZON.FallbackIntent"),
-    handle: (input) => ask(input, SAY.fallback(eg()), SAY.fallbackReprompt(eg()), "skip"),
+    handle: (input) => fallback(input),
   };
 
   const SessionEnded: RequestHandler = {
@@ -1049,7 +1095,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     canHandle: () => true,
     handle: (input) =>
       getRequestType(input.requestEnvelope) === "IntentRequest"
-        ? ask(input, SAY.fallback(eg()), SAY.fallbackReprompt(eg()), "skip")
+        ? fallback(input)
         : input.responseBuilder.getResponse(),
   };
 

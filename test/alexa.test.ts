@@ -95,7 +95,7 @@ async function setup(options: SetupOptions = {}) {
     phone: phone.phone,
     botUsername: "gecko_guard_test_bot",
     // The token named in hints comes from the CoinGecko API when the app runs; a test supplies one.
-    exampleToken: () => "Bonk",
+    exampleTokens: () => ["Bonk", "Jupiter", "Popcat"], random: () => 0,
     // TOKEN slot values carry CoinGecko coin ids; the coin list gives the ticker to look up.
     tickerOf: (coinId) => COIN_TICKERS[coinId],
     ...(options.now ? { now: options.now } : {}),
@@ -147,23 +147,59 @@ describe("launch, help and housekeeping", () => {
     expect(reply.attributes).toEqual({});
   });
 
-  it("fallback gives a short hint and keeps listening, in a conversation and on a first request", async () => {
+  it("fallback gives a hint and keeps listening, in a conversation and on a first request", async () => {
     const { skill } = await setup();
     for (const newSession of [false, true]) {
       const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { newSession }));
+      // No agent in this setup, so only token checks and the wallet are suggested.
       expect(reply.text).toBe(
-        "Sorry, I didn't catch that. Just ask in your own words, like: is Bonk safe, or what's trending on Solana. You can also say: send the report to my telegram.",
+        "Sorry, I didn't catch that. Just ask in your own words, like: is Bonk safe, or should I buy Popcat. You can also say: send the report to my telegram.",
       );
       expect(reply.ended).toBe(false);
       expect(reply.reprompt).not.toBe("");
     }
   });
 
-  it("fallback leaves what the session remembers alone", async () => {
+  it("does not give the same example twice in a session: each hint takes the next one, and a repeated fallback gets shorter", async () => {
+    const { skill } = await setup();
+    const welcome = await invoke(skill, launchRequest());
+    expect(welcome.text).toContain("For example: is Bonk safe?");
+
+    const first = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { attributes: welcome.attributes }));
+    const second = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { attributes: first.attributes }));
+    const said = [first.text, second.text];
+    for (const text of said) {
+      expect(text).toMatch(/^Sorry, I didn't catch that\. You could ask: .+\.$/);
+      expect(text).not.toContain("is Bonk safe");
+      expect(text).not.toContain("send the report");
+    }
+    expect(first.text).not.toBe(second.text);
+  });
+
+  it("starts each session somewhere else in the rotation", async () => {
+    const starts = [0, 0.001, 0.002].map((value) => () => value);
+    const welcomes: string[] = [];
+    for (const random of starts) {
+      const { skill } = await setup({ deps: { random } });
+      welcomes.push((await invoke(skill, launchRequest())).text);
+    }
+    expect(new Set(welcomes).size).toBe(3);
+  });
+
+  it("says 'link my telegram' once in a session, not after every answer", async () => {
+    const { skill } = await setup();
+    const first = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { newSession: false }));
+    expect(first.text).toContain("say: link my telegram.");
+    const second = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }, { attributes: first.attributes }));
+    expect(second.text).not.toContain("link my telegram");
+    expect(second.text).toMatch(/Anything else\?$/);
+  });
+
+  it("fallback leaves what the session remembers alone, and only notes how far the examples have got", async () => {
     const { skill } = await setup({ linked: true });
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: BONK }));
     const reply = await invoke(skill, intentRequest("AMAZON.FallbackIntent", {}, { attributes: asked.attributes }));
-    expect(reply.attributes).toEqual(asked.attributes);
+    expect(reply.attributes).toEqual({ ...asked.attributes, hintAt: expect.any(Number) });
   });
 
   it("an intent with no handler gets the same guidance instead of an error", async () => {
@@ -190,8 +226,8 @@ describe("launch, help and housekeeping", () => {
     const broken = () => {
       throw new Error("boom");
     };
-    for (const exampleToken of [null, () => null, broken]) {
-      const { skill } = await setup({ deps: { exampleToken } });
+    for (const exampleTokens of [null, () => [], broken]) {
+      const { skill } = await setup({ deps: { exampleTokens } });
       const welcome = await invoke(skill, launchRequest({ apl: true }));
       const help = await invoke(skill, intentRequest("AMAZON.HelpIntent"));
       const fallback = await invoke(skill, intentRequest("AMAZON.FallbackIntent"));
@@ -200,7 +236,7 @@ describe("launch, help and housekeeping", () => {
         expect(JSON.stringify(reply.envelope.response)).not.toMatch(/bonk|jupiter/i);
         expect(reply.ended).toBe(false);
       }
-      expect(welcome.text).toContain("what's trending on Solana?");
+      expect(welcome.text).toContain("For example: what's in my wallet?");
       expect(which.text).toContain("Say its name or its ticker.");
     }
   });
@@ -683,7 +719,10 @@ describe("staying in the conversation", () => {
 
     const asked = await invoke(skill, intentRequest("AskTokenIntent", { token: unmatched("grass token") }, { attributes: welcome.attributes }));
     expect(asked.text).toMatch(/^Grass looks low risk\./);
-    expect(asked.text).toMatch(/say: link my telegram\. Anything else\?$/);
+    // The welcome already said how to link; it is not said again after every answer.
+    expect(welcome.text).toContain("say: link my telegram.");
+    expect(asked.text).not.toContain("link my telegram");
+    expect(asked.text).toMatch(/Anything else\?$/);
     expect(asked.ended).toBe(false);
 
     const code = await invoke(skill, intentRequest("LinkAccountIntent", {}, { attributes: asked.attributes }));

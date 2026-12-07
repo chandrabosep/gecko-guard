@@ -204,28 +204,34 @@ const ASSETS_PATH = "/assets/alexa";
 
 /**
  * What the screen shows when the skill opens, in place of Alexa's stock title
- * screen: things to say, one of each kind, naming today's example token. With `assetBaseUrl` (this server's
- * public origin) it carries the gecko mark and, behind everything, the
- * hackathon's two cubes; without, a letter stands in for the mark.
+ * screen: a few things to say, which the skill deals from its deck so they
+ * differ from one opening to the next (src/alexa/suggest.ts). With
+ * `assetBaseUrl` (this server's public origin) it carries the gecko mark and,
+ * behind everything, the hackathon's two cubes; without, a letter stands in
+ * for the mark.
  */
-export function welcomeCard(options: { linked: boolean; assetBaseUrl?: string | undefined; example?: string | null | undefined }): CardData {
+export function welcomeCard(options: {
+  linked: boolean;
+  assetBaseUrl?: string | undefined;
+  /** Things to say, lower-case with no closing punctuation, each with its kind. */
+  examples?: ReadonlyArray<{ say: string; kind: string }> | undefined;
+}): CardData {
   const say = (label: string, kind: string): CardRow => ({ label: `“${label}”`, tag: tag(kind, THEME.green) });
   const base = options.assetBaseUrl?.replace(/\/+$/, "");
-  const eg = options.example?.trim() || null;
+  const asked = (text: string): string => `${sentenceCase(text)}${QUESTION_START_RE.test(text) ? "?" : ""}`;
+  // The wallet is always there to ask about, whatever the API has or has not given.
+  const examples = options.examples?.length ? options.examples : [{ say: "what's in my wallet", kind: "WALLET" }];
   return {
     title: "Gecko Guard",
     subtitle: "Safety checks for Solana tokens. Try saying:",
     initial: "G",
     ...(base ? { icon: `${base}${ASSETS_PATH}/gecko.png`, art: `${base}${ASSETS_PATH}/hero.jpg` } : {}),
-    // `example` is a token name read from the CoinGecko API. Without one, only phrases that name no token are shown.
-    rows: [
-      ...(eg ? [say(`Is ${eg} safe?`, "SAFETY")] : []),
-      say("What's trending on Solana?", "MARKET"),
-      say("What's in my wallet?", "WALLET"),
-      options.linked && eg ? say(`Buy five dollars of ${eg}`, "TRADE") : say(options.linked ? "Send the report to my phone" : "Link my Telegram", "PHONE"),
-    ],
+    rows: [...examples.slice(0, 4).map((example) => say(asked(example.say), example.kind)), ...(options.linked ? [] : [say("Link my Telegram", "PHONE")])],
   };
 }
+
+/** A sentence that opens with one of these is written with a question mark. */
+const QUESTION_START_RE = /^(is|are|what|what's|how|should|which|why|who|when|where|can|does|do|will)\b/i;
 
 /**
  * A round token picture. The image sits over a circle carrying the token's

@@ -90,7 +90,7 @@ async function setup(options: SetupOptions = {}) {
     sendTradeProposal: async (_chatId, trade) => void trades.push(trade),
   };
   const agent = options.agent === undefined ? fakeAgent() : options.agent;
-  const skill = createAlexaSkill({ guard, linker, phone, agent, botUsername: "gecko_guard_test_bot", exampleToken: () => "Bonk", ...options.deps });
+  const skill = createAlexaSkill({ guard, linker, phone, agent, botUsername: "gecko_guard_test_bot", exampleTokens: () => ["Bonk", "Jupiter", "Popcat"], random: () => 0, ...options.deps });
   return { skill, agent, queries, answers, reports, trades, linker };
 }
 

@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { EXAMPLE_TTL_MS, ExampleToken, pickExample } from "../src/alexa/example.js";
+import { EXAMPLE_TTL_MS, ExampleToken, pickExamples } from "../src/alexa/example.js";
 
-describe("pickExample", () => {
-  it("takes the first coin whose name is one plain, sayable word, as CoinGecko writes it", () => {
+describe("pickExamples", () => {
+  it("keeps the coins whose name is one plain, sayable word, in CoinGecko's order and as CoinGecko writes them", () => {
     // The order CoinGecko gave for its Solana meme category on 7 Dec 2026.
-    const coins = [{ name: "Official Trump" }, { name: "Pudgy Penguins" }, { name: "Bonk" }, { name: "dogwifhat" }, { name: "Fartcoin" }];
-    expect(pickExample(coins)).toBe("Bonk");
-    expect(pickExample(coins.slice(3))).toBe("dogwifhat");
+    const coins = [{ name: "Official Trump" }, { name: "Pudgy Penguins" }, { name: "Bonk" }, { name: "dogwifhat" }, { name: "Useless Coin" }, { name: "Comedian" }];
+    expect(pickExamples(coins)).toEqual(["Bonk", "dogwifhat", "Comedian"]);
+    expect(pickExamples(coins, 1)).toEqual(["Bonk"]);
   });
 
-  it("passes over names with digits or symbols, names too short or too long, letters that do not read as a word, and the skill's own commands", () => {
-    expect(pickExample([{ name: "ai16z" }, { name: "Dog (Bitcoin)" }, { name: "WLFI" }, { name: "io" }, { name: "Supercalifragilistic" }, { name: "Send" }, { name: "Token" }, { name: "Jupiter" }])).toBe("Jupiter");
+  it("passes over names with digits or symbols, names too short or too long, letters that do not read as a word, the skill's own commands, and repeats", () => {
+    const coins = [{ name: "ai16z" }, { name: "Dog (Bitcoin)" }, { name: "WLFI" }, { name: "io" }, { name: "Supercalifragilistic" }, { name: "Send" }, { name: "Token" }, { name: "Jupiter" }, { name: "JUPITER" }];
+    expect(pickExamples(coins)).toEqual(["Jupiter"]);
   });
 
   it("gives nothing when no name will do, or the list is empty", () => {
-    expect(pickExample([])).toBeNull();
-    expect(pickExample([{ name: null }, {}, { name: "  " }, { name: "USD Coin" }])).toBeNull();
+    expect(pickExamples([])).toEqual([]);
+    expect(pickExamples([{ name: null }, {}, { name: "  " }, { name: "USD Coin" }])).toEqual([]);
   });
 });
 
@@ -28,10 +29,10 @@ describe("ExampleToken", () => {
         return [{ name: "Bonk" }];
       },
     });
-    expect(example.name()).toBeNull();
+    expect(example.names()).toEqual([]);
     expect(calls).toBe(1);
     await example.refresh();
-    expect(example.name()).toBe("Bonk");
+    expect(example.names()).toEqual(["Bonk"]);
     expect(calls).toBe(1);
   });
 
@@ -43,9 +44,9 @@ describe("ExampleToken", () => {
 
     top = "Jupiter";
     now = EXAMPLE_TTL_MS + 1;
-    expect(example.name()).toBe("Bonk");
+    expect(example.names()).toEqual(["Bonk"]);
     await example.refresh();
-    expect(example.name()).toBe("Jupiter");
+    expect(example.names()).toEqual(["Jupiter"]);
   });
 
   it("keeps the last example when CoinGecko cannot be reached, and does not retry on every request", async () => {
@@ -64,11 +65,11 @@ describe("ExampleToken", () => {
 
     fail = true;
     now = EXAMPLE_TTL_MS + 1;
-    expect(example.name()).toBe("Bonk");
+    expect(example.names()).toEqual(["Bonk"]);
     await expect(example.refresh()).resolves.toBe(false);
     const after = calls;
-    expect(example.name()).toBe("Bonk");
-    expect(example.name()).toBe("Bonk");
+    expect(example.names()).toEqual(["Bonk"]);
+    expect(example.names()).toEqual(["Bonk"]);
     expect(calls).toBe(after);
   });
 });
