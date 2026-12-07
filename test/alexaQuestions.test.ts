@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentError, type AgentAnswer, type AskOptions } from "../src/agent/agent.js";
 import type { PhoneAnswer, PhoneNotifier } from "../src/alexa/phone.js";
 import { buildQuestion, QUESTION_CARRIERS, reportTokenFromSpeech, routeQuestion, slotLooksLikeQuestion, SPOKEN_ANSWER_MAX_WORDS, toSpeech } from "../src/alexa/questions.js";
-import { createAlexaSkill, type AlexaSkillDeps } from "../src/alexa/skill.js";
+import { createAlexaSkill, QUESTION_CONTINUE_MS, type AlexaSkillDeps } from "../src/alexa/skill.js";
 import { isGenericReportPhrase } from "../src/alexa/slots.js";
 import { wordCount } from "../src/alexa/voice.js";
 import { createTelegramNotifier } from "../src/bot/notifier.js";
@@ -230,7 +230,7 @@ describe("QuestionIntent and the catch-all carriers", () => {
     expect(agent?.asked).toHaveLength(1);
     expect(agent?.asked[0]).toMatchObject({ text: "why did grass pump", profile: "voice", history: [] });
     expect(agent?.asked[0]?.timeoutMs).toBeGreaterThan(5_000);
-    expect(agent?.asked[0]?.timeoutMs).toBeLessThanOrEqual(6_500);
+    expect(agent?.asked[0]?.timeoutMs).toBeLessThanOrEqual(7_000);
     expect(agent?.asked[0]?.signal).toBeInstanceOf(AbortSignal);
     expect(reply.text).toBe("Grass rose with the wider market. I can't say why for certain. Anything else?");
   });
@@ -414,13 +414,21 @@ describe("AskTokenIntent", () => {
 });
 
 describe("questions and the voice deadline", () => {
-  const slowVoice = (late: AgentAnswer | Error) =>
+  /**
+   * The first voice attempt never finishes in time and settles only when the
+   * skill cancels it. The second, started with more time, gives `continued`
+   * (never settling when none is given). The chat profile gives `late`.
+   */
+  const slowVoice = (late: AgentAnswer | Error, continued?: AgentAnswer | Error | Promise<AgentAnswer>) =>
     fakeAgent((options) => {
       if (options.profile === "voice") {
-        // Never finishes in time; settles only when the skill cancels it.
-        return new Promise<AgentAnswer>((_resolve, reject) => {
-          options.signal?.addEventListener("abort", () => reject(new AgentError("the request was cancelled", "aborted")));
-        });
+        if (options.signal) {
+          return new Promise<AgentAnswer>((_resolve, reject) => {
+            options.signal?.addEventListener("abort", () => reject(new AgentError("the request was cancelled", "aborted")));
+          });
+        }
+        if (continued === undefined) return new Promise<AgentAnswer>(() => undefined);
+        return continued instanceof Error ? Promise.reject(continued) : Promise.resolve(continued);
       }
       return late instanceof Error ? Promise.reject(late) : Promise.resolve(late);
     });
@@ -433,17 +441,18 @@ describe("questions and the voice deadline", () => {
     const started = Date.now();
     const reply = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
     expect(Date.now() - started).toBeLessThan(400);
-    expect(reply.text).toBe("That one needs a bit more digging than I have time for here. I'll send the full answer to your Telegram.");
+    expect(reply.text).toBe("That one needs a few more seconds. Say yes to hear the answer. I'm also sending it to your Telegram.");
     expect(reply.ended).toBe(false);
-    expect(reply.reprompt).not.toBe("");
+    expect(reply.reprompt).toBe("Say yes to hear the answer, or ask me something else.");
 
     await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
     expect(answers[0]).toMatchObject({ chatId: CHAT_ID, question: "why did grass pump" });
     expect(answers[0]?.answer?.text).toBe(full.text);
-    // The voice attempt was cancelled, and the written one ran on the chat profile with no voice budget.
-    expect(agent.asked.map((a) => a.profile)).toEqual(["voice", "chat"]);
+    // The voice attempt was cancelled, a second one started with more time, and the written one ran on the chat profile with no voice budget.
+    expect(agent.asked.map((a) => a.profile)).toEqual(["voice", "voice", "chat"]);
     expect(agent.asked[0]?.signal?.aborted).toBe(true);
-    expect(agent.asked[1]?.timeoutMs).toBeUndefined();
+    expect(agent.asked[1]?.timeoutMs).toBe(QUESTION_CONTINUE_MS);
+    expect(agent.asked[2]?.timeoutMs).toBeUndefined();
   });
 
   it("the late answer arrives as a Telegram message with the question, the attribution and a report button", async () => {
@@ -465,16 +474,104 @@ describe("questions and the voice deadline", () => {
     expect(sent[1]?.text).toContain("I couldn't finish answering that.");
   });
 
-  it("unlinked: says so honestly and sends nothing anywhere", async () => {
+  it("unlinked: offers the answer, keeps working on it, and sends nothing anywhere", async () => {
     const agent = slowVoice(answerOf("never sent"));
     const { skill, answers } = await setup({ agent, deps: { deadlineMs: 40 } });
     const reply = await invoke(skill, question("QuestionWhyIntent", "did grass pump"));
-    expect(reply.text).toBe("That one is taking longer than I have time for here. Ask me again in a moment, or say link my telegram to get full answers on your phone.");
+    expect(reply.text).toBe("That one needs a few more seconds. Say yes to hear the answer.");
     expect(reply.ended).toBe(false);
     await sleep(80);
     expect(answers).toEqual([]);
-    expect(agent.asked.map((a) => a.profile)).toEqual(["voice"]);
+    expect(agent.asked.map((a) => a.profile)).toEqual(["voice", "voice"]);
     expect(agent.asked[0]?.signal?.aborted).toBe(true);
+  });
+
+  it("yes: speaks the answer that was finished in the meantime, and remembers it like any other", async () => {
+    const agent = slowVoice(answerOf("unused"), answerOf("Grass is up 12 percent this week."));
+    const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+    const slow = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
+    const reply = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: slow.attributes }));
+    expect(reply.text).toBe("Grass is up 12 percent this week. Anything else?");
+    expect((reply.attributes["turns"] as Array<{ user: string }>).at(-1)?.user).toBe("why did grass pump");
+    // Said once: a second yes has nothing waiting.
+    const again = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: reply.attributes }));
+    expect(again.text).toContain("There's nothing waiting for a yes or no.");
+  });
+
+  it("yes, too early: asks for a moment and keeps the answer for the next yes", async () => {
+    let finish: (answer: AgentAnswer) => void = () => undefined;
+    const agent = slowVoice(answerOf("unused"), new Promise<AgentAnswer>((resolve) => (finish = resolve)));
+    const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+    const slow = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
+    const early = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: slow.attributes }));
+    expect(early.text).toBe("Still working on it. Give me a moment, then say yes again.");
+    expect(early.ended).toBe(false);
+    finish(answerOf("Grass is up 12 percent this week."));
+    const reply = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: early.attributes }));
+    expect(reply.text).toBe("Grass is up 12 percent this week. Anything else?");
+  });
+
+  it("yes, but the second attempt failed: apologises", async () => {
+    const agent = slowVoice(answerOf("unused"), new AgentError("the answer ran out of time", "timeout"));
+    const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+    const slow = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
+    const reply = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: slow.attributes }));
+    expect(reply.text).toContain("Sorry, I couldn't answer that just now.");
+  });
+
+  it("no: skips the answer and keeps the session open", async () => {
+    const agent = slowVoice(answerOf("unused"), answerOf("Grass is up 12 percent this week."));
+    const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+    const slow = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
+    const reply = await invoke(skill, intentRequest("AMAZON.NoIntent", {}, { attributes: slow.attributes }));
+    expect(reply.text).toBe("Okay, I'll skip that one. What else would you like to know?");
+    expect(reply.ended).toBe(false);
+    const yes = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: reply.attributes }));
+    expect(yes.text).toContain("There's nothing waiting for a yes or no.");
+  });
+
+  it("a new question replaces the one that was waiting", async () => {
+    let calls = 0;
+    const agent = fakeAgent((options) => {
+      calls++;
+      if (calls === 1) return new Promise<AgentAnswer>((_resolve, reject) => options.signal?.addEventListener("abort", () => reject(new AgentError("cancelled", "aborted"))));
+      if (calls === 2) return Promise.resolve(answerOf("The old answer."));
+      return Promise.resolve(answerOf("A rug pull is when the makers take the money."));
+    });
+    const { skill } = await setup({ agent, deps: { deadlineMs: 40 } });
+    const slow = await invoke(skill, question("QuestionWhyIntent", "did grass pump", { newSession: true }));
+    const next = await invoke(skill, question("QuestionWhatIntent", "is a rug pull", { attributes: slow.attributes }));
+    expect(next.text).toBe("A rug pull is when the makers take the money. Anything else?");
+    const yes = await invoke(skill, intentRequest("AMAZON.YesIntent", {}, { attributes: next.attributes }));
+    expect(yes.text).toContain("There's nothing waiting for a yes or no.");
+  });
+
+  it("says it is on it when the answer takes a while, once, and still gives the answer", async () => {
+    const said: string[] = [];
+    const agent = fakeAgent(async () => {
+      await sleep(120);
+      return answerOf("Grass is up 12 percent this week.");
+    });
+    const { skill } = await setup({ agent, deps: { deadlineMs: 2_000, progressAfterMs: 30, random: () => 0, progress: async (_input, speech) => void said.push(speech) } });
+    const reply = await invoke(skill, question("QuestionWhyIntent", "did grass pump"));
+    expect(said).toEqual(["I'm on it. One moment."]);
+    expect(reply.text).toBe("Grass is up 12 percent this week. Anything else?");
+  });
+
+  it("says nothing extra when the answer is quick, and a failure to say it changes nothing", async () => {
+    const said: string[] = [];
+    const quick = await setup({ agent: fakeAgent(), deps: { progressAfterMs: 30, progress: async (_input, speech) => void said.push(speech) } });
+    await invoke(quick.skill, question("QuestionWhatIntent", "is a rug pull"));
+    await sleep(60);
+    expect(said).toEqual([]);
+
+    const slow = fakeAgent(async () => {
+      await sleep(100);
+      return answerOf("Here is an answer.");
+    });
+    const broken = await setup({ agent: slow, deps: { deadlineMs: 2_000, progressAfterMs: 20, progress: async () => Promise.reject(new Error("no route")) } });
+    const reply = await invoke(broken.skill, question("QuestionWhatIntent", "is a rug pull"));
+    expect(reply.text).toBe("Here is an answer. Anything else?");
   });
 
   it("the agent running out of its own budget is the same as the deadline passing", async () => {
@@ -484,7 +581,7 @@ describe("questions and the voice deadline", () => {
     });
     const { skill, answers } = await setup({ linked: true, agent });
     const reply = await invoke(skill, question("QuestionHowIntent", "has jup done this week"));
-    expect(reply.text).toContain("I'll send the full answer to your Telegram.");
+    expect(reply.text).toContain("I'm also sending it to your Telegram.");
     await vi.waitFor(() => expect(answers).toHaveLength(1), { timeout: 2_000 });
     expect(answers[0]?.answer?.text).toBe("The written answer.");
   });

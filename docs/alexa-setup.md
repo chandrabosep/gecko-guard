@@ -349,7 +349,8 @@ With Docker instead: `docker compose up --build` publishes port 3000 and keeps l
 
 Design points worth knowing when you demo it:
 
-- **Time limit.** Alexa drops a response after about 8 seconds. The skill answers by 6.5 seconds no matter what: if the lookup is still running it says so and finishes the report on Telegram.
+- **Time limit.** Alexa drops a response after about 8 seconds. The skill answers by 7 seconds no matter what: if a token lookup is still running it says so and finishes the report on Telegram.
+- **Slow answers.** After 2 seconds without an answer Alexa says "I'm on it. One moment." (a progressive response, `src/alexa/progress.ts`); that fills the silence and buys no extra time. A question still unanswered at 7 seconds is worked on again in the background for up to 20 seconds while Alexa says "say yes to hear the answer". "Yes" speaks it, "no" drops it, and a new question replaces it.
 - **No model writes a spoken verdict.** For a token check the answer is assembled from the risk engine's own phrases and numbers taken from CoinGecko API data, rounded and written as words ("130 thousand dollars"). Claude, when configured, writes the longer explanation on the Telegram card, where the number guard applies.
 - **Questions are answered by the agent, under a guard.** Its spoken answer may only contain numbers that are in the CoinGecko data it fetched for that question, a verdict only as the risk engine reported it, and no advice. An answer that fails the check twice is replaced by a fixed sentence. Symbols and emoji are turned into words or dropped before Alexa speaks.
 - **Voice is not authority.** Anyone in the room can talk to a speaker, so voice can only *ask* for a trade card to be sent to the linked phone. The card is approved, or ignored, in the wallet app by the wallet's owner. Buying, selling and the portfolio need `PUBLIC_BASE_URL` and a connected wallet: [docs/trading.md](trading.md).

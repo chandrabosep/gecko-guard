@@ -498,9 +498,9 @@ describe("voice deadline", () => {
     expect(problems[0]).toMatchObject({ chatId: CHAT_ID, token: "BONK" });
   });
 
-  it("uses a 6.5 second deadline unless told otherwise", async () => {
+  it("uses a 7 second deadline unless told otherwise", async () => {
     const { VOICE_DEADLINE_MS } = await import("../src/alexa/skill.js");
-    expect(VOICE_DEADLINE_MS).toBe(6_500);
+    expect(VOICE_DEADLINE_MS).toBe(7_000);
     expect(VOICE_DEADLINE_MS).toBeLessThan(8_000);
   });
 });

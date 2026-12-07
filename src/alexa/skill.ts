@@ -10,7 +10,7 @@ import {
   type Skill,
 } from "ask-sdk-core";
 import type { Response, SessionEndedRequest } from "ask-sdk-model";
-import { AgentError, type CryptoAgent } from "../agent/agent.js";
+import { AgentError, type AgentAnswer, type CryptoAgent } from "../agent/agent.js";
 import { AGENT_CALLS_PER_HOUR, RateLimiter, type AgentTurn } from "../agent/memory.js";
 import { TOOL_NAMES } from "../agent/tools.js";
 import type { AccountLinker } from "../linking/index.js";
@@ -18,6 +18,7 @@ import { silentLogger, type Logger } from "../logger.js";
 import { isMintAddress } from "../resolve/classify.js";
 import type { GeckoGuard, LookupResult } from "../service.js";
 import { suggestionDeck, type Suggestion } from "./suggest.js";
+import type { ProgressSender } from "./progress.js";
 import { cardDirective, hasContent, pairCard, portfolioCard, supportsApl, trendingCard, verdictCard, welcomeCard, type CardData } from "./apl.js";
 import { settleWithin } from "./deadline.js";
 import type { PhoneAnswer, PhoneNotifier } from "./phone.js";
@@ -36,8 +37,20 @@ import { tradeReadback, voiceError, voiceNotFound, voicePortfolio, voiceVerdict,
  * in their own wallet app.
  */
 
-/** Alexa allows about eight seconds. We answer by this point no matter what. */
-export const VOICE_DEADLINE_MS = 6_500;
+/** Alexa allows about eight seconds. We answer by this point no matter what; the rest is for the trip back. */
+export const VOICE_DEADLINE_MS = 7_000;
+/**
+ * A question that could not be answered by the deadline is worked on again in
+ * the background, with this much time, while Alexa asks whether to go on.
+ */
+export const QUESTION_CONTINUE_MS = 20_000;
+/** After this long without an answer, Alexa says it is working on it (src/alexa/progress.ts). */
+export const PROGRESS_AFTER_MS = 2_000;
+/** What it says. They take turns at random. */
+export const ON_IT = ["I'm on it. One moment.", "Let me look that up. Hang on.", "Checking the live data. One moment."] as const;
+/** How long that answer waits for a "yes" before it is forgotten. */
+export const PENDING_ANSWER_MS = 2 * 60_000;
+const MAX_PENDING_ANSWERS = 500;
 /** How long a finished answer waits for Telegram to confirm delivery before saying "on its way" instead of "sent". */
 export const DELIVERY_GRACE_MS = 1_200;
 /**
@@ -112,6 +125,13 @@ export interface AlexaSkillDeps {
   exampleTokens?: (() => readonly string[]) | null;
   /** Where a session starts in the rotation of examples. Default: Math.random. */
   random?: () => number;
+  /**
+   * Says a short line while a slow answer is still being worked on (src/alexa/progress.ts).
+   * Without it a slow answer is preceded by silence.
+   */
+  progress?: ProgressSender | null;
+  /** How long an answer may take before that line is said. Default PROGRESS_AFTER_MS. */
+  progressAfterMs?: number;
   /** Public https origin of this server. With it the opening card shows the pictures served at /assets/alexa. */
   assetBaseUrl?: string | undefined;
   deadlineMs?: number;
@@ -193,8 +213,11 @@ const SAY = {
   questionsOff: (eg: Example) => `I can only check tokens right now. ${eg ? `Ask me, for example: is ${eg} safe?` : "Name a token and ask whether it's safe."}`,
   questionsBusy: (eg: Example) =>
     `You've asked a lot of questions this hour, so I need a short break. I can still check a token: ${eg ? `is ${eg} safe?` : "name one and ask whether it's safe."}`,
-  questionSlowLinked: "That one needs a bit more digging than I have time for here. I'll send the full answer to your Telegram.",
-  questionSlowUnlinked: "That one is taking longer than I have time for here. Ask me again in a moment, or say link my telegram to get full answers on your phone.",
+  questionSlowLinked: "That one needs a few more seconds. Say yes to hear the answer. I'm also sending it to your Telegram.",
+  questionSlowUnlinked: "That one needs a few more seconds. Say yes to hear the answer.",
+  questionSlowReprompt: "Say yes to hear the answer, or ask me something else.",
+  questionStillWorking: "Still working on it. Give me a moment, then say yes again.",
+  questionSkipped: "Okay, I'll skip that one. What else would you like to know?",
   questionFailed: "Sorry, I couldn't answer that just now. Please try again, or ask me about a token.",
   tradeHow: (side: "buy" | "sell", eg: Example) =>
     `I never trade by myself. To send a ${side} request to your phone, say it as an order with an amount, like: ${tradeExample(side, eg)}.`,
@@ -368,6 +391,20 @@ function setState(input: HandlerInput, next: SessionState): void {
   }
 }
 
+/** A question the agent is still answering, kept until the user says whether to hear it. */
+interface PendingAnswer {
+  question: string;
+  history: AgentTurn[];
+  work: Promise<AgentAnswer>;
+  /** When the extra time started. */
+  at: number;
+}
+
+function sessionIdOf(input: HandlerInput): string | null {
+  const id = input.requestEnvelope.session?.sessionId;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
 function userIdOf(input: HandlerInput): string | null {
   try {
     return getUserId(input.requestEnvelope) || null;
@@ -395,6 +432,21 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const graceMs = deps.deliveryGraceMs ?? DELIVERY_GRACE_MS;
   const trending = deps.trending ?? null;
   const random = deps.random ?? Math.random;
+  const progress = deps.progress ?? null;
+  const progressAfterMs = deps.progressAfterMs ?? PROGRESS_AFTER_MS;
+  /**
+   * "I'm on it": said once if `work` is still going after a couple of seconds,
+   * so a slow lookup is not met with silence. It never fails or delays the answer.
+   */
+  const onIt = (input: HandlerInput, work: Promise<unknown>): void => {
+    if (!progress) return;
+    const timer = setTimeout(() => {
+      const line = ON_IT[Math.floor(random() * ON_IT.length) % ON_IT.length] ?? ON_IT[0];
+      progress(input, line).catch((err: unknown) => logger.debug("alexa: could not say it is working on it", { error: describeError(err) }));
+    }, progressAfterMs);
+    const done = () => clearTimeout(timer);
+    work.then(done, done);
+  };
   /** Today's example tokens. A hint must never fail a response, so a provider that throws counts as none. */
   const exampleTokens = (): readonly string[] => {
     try {
@@ -629,6 +681,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     noteToken(input, token);
 
     const work = lookupSpoken(token);
+    onIt(input, work);
     const looked = await settleWithin(work, deadline - clock());
     if (looked.status === "timeout") {
       logger.warn("alexa: report lookup passed the voice deadline", { deadlineMs });
@@ -710,6 +763,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const checkToken = async (input: HandlerInput, token: SpokenToken, deadline: number, question?: string): Promise<Response> => {
     const chatId = await chatFor(input);
     const work = lookupSpoken(token);
+    onIt(input, work);
     const looked = await settleWithin(work, deadline - clock());
 
     if (looked.status === "timeout") {
@@ -755,6 +809,69 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     return answer(input, `${verdict} ${tail}`, card);
   };
 
+  /**
+   * Speaks an agent answer and remembers it, so a follow-up and "send the
+   * report" have something to refer to. Null when there is nothing to say.
+   */
+  const sayAnswer = (input: HandlerInput, question: string, history: AgentTurn[], reply: AgentAnswer): Response | null => {
+    const spoken = toSpeech(reply.text);
+    if (spoken === "") return null;
+    // What "send the report" means next. An answer about one token ("how has bonk done this week"): that token's
+    // report. Anything wider (what is trending, a comparison, how something works): the answer itself, even if a
+    // token was checked along the way.
+    const [checked] = reply.checked;
+    const aboutOneToken = checked !== undefined && reply.checked.length === 1 && reply.toolsUsed.every((tool) => ONE_TOKEN_TOOLS.has(tool));
+    const said = aboutOneToken ? tokenFromSpeech(checked.query ?? checked.assessed.facts.symbol ?? checked.assessed.facts.name ?? "") : null;
+    if (said) noteToken(input, said);
+    else if (reply.source === "agent") {
+      const tokens = reply.checked.slice(0, MAX_ANSWER_TOKENS).map(({ assessed: { facts } }) => ({ mint: facts.mint, symbol: facts.symbol, name: facts.name }));
+      noteAnswer(
+        input,
+        { question: question.slice(0, MAX_VOICE_TURN_CHARS), text: reply.text.trim().slice(0, MAX_ANSWER_CHARS), toolsUsed: reply.toolsUsed.slice(0, 8), checked: tokens },
+        history,
+      );
+    }
+    setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
+    logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
+    const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens, (mint) => trending?.token(mint)?.imageUrl) : undefined;
+    return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", trendingData);
+  };
+
+  /** Questions still being answered after Alexa had to reply, by session. Memory only: a promise cannot go in the session. */
+  const pendingAnswers = new Map<string, PendingAnswer>();
+
+  const keepPending = (sessionId: string, pending: PendingAnswer): void => {
+    for (const [id, old] of pendingAnswers) if (clock() - old.at > PENDING_ANSWER_MS) pendingAnswers.delete(id);
+    if (pendingAnswers.size >= MAX_PENDING_ANSWERS) pendingAnswers.clear();
+    pendingAnswers.set(sessionId, pending);
+  };
+
+  /** The answer this session is waiting on, if it is still fresh. */
+  const pendingFor = (input: HandlerInput): PendingAnswer | null => {
+    const sessionId = sessionIdOf(input);
+    const pending = sessionId ? pendingAnswers.get(sessionId) : undefined;
+    if (!pending) return null;
+    if (clock() - pending.at <= PENDING_ANSWER_MS) return pending;
+    pendingAnswers.delete(sessionId!);
+    return null;
+  };
+
+  const dropPending = (input: HandlerInput): void => {
+    const sessionId = sessionIdOf(input);
+    if (sessionId) pendingAnswers.delete(sessionId);
+  };
+
+  /** "Yes" after "say yes to hear the answer": the answer if it is ready, a short wait if it nearly is. */
+  const sayPending = async (input: HandlerInput, pending: PendingAnswer, deadline: number): Promise<Response> => {
+    const settled = await settleWithin(pending.work, deadline - clock());
+    if (settled.status === "timeout") return ask(input, SAY.questionStillWorking, SAY.questionSlowReprompt);
+    dropPending(input);
+    const said = settled.status === "done" ? sayAnswer(input, pending.question, pending.history, settled.value) : null;
+    if (said) return said;
+    logger.warn("alexa: the continued answer failed", { error: settled.status === "error" ? describeError(settled.error) : "empty answer" });
+    return ask(input, SAY.questionFailed, SAY.whichTokenReprompt(tok(input)));
+  };
+
   /** A question that outlived the voice deadline: answer it in full, in writing, on the phone. */
   const answerOnPhone = (chatId: number, question: string, history: AgentTurn[]): void => {
     if (!agent) return;
@@ -778,37 +895,19 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     const userId = userIdOf(input);
     if (userId && !agentLimit.take(userId).ok) return ask(input, SAY.questionsBusy(tok(input)), SAY.whichTokenReprompt(tok(input)));
 
+    // A new question replaces one that was still being worked on.
+    dropPending(input);
     const chatId = await chatFor(input);
     const history = voiceTurns(state(input).turns);
     const controller = new AbortController();
     const budget = deadline - clock() - AGENT_VOICE_MARGIN_MS;
     const work = agent.ask({ text: question, history, profile: "voice", timeoutMs: budget, signal: controller.signal });
+    onIt(input, work);
     const settled = await settleWithin(work, deadline - clock());
 
     if (settled.status === "done") {
-      const reply = settled.value;
-      const spoken = toSpeech(reply.text);
-      if (spoken !== "") {
-        // What "send the report" means next. An answer about one token ("how has bonk done this week"): that token's
-        // report. Anything wider (what is trending, a comparison, how something works): the answer itself, even if a
-        // token was checked along the way.
-        const [checked] = reply.checked;
-        const aboutOneToken = checked !== undefined && reply.checked.length === 1 && reply.toolsUsed.every((tool) => ONE_TOKEN_TOOLS.has(tool));
-        const said = aboutOneToken ? tokenFromSpeech(checked.query ?? checked.assessed.facts.symbol ?? checked.assessed.facts.name ?? "") : null;
-        if (said) noteToken(input, said);
-        else if (reply.source === "agent") {
-          const tokens = reply.checked.slice(0, MAX_ANSWER_TOKENS).map(({ assessed: { facts } }) => ({ mint: facts.mint, symbol: facts.symbol, name: facts.name }));
-          noteAnswer(
-            input,
-            { question: question.slice(0, MAX_VOICE_TURN_CHARS), text: reply.text.trim().slice(0, MAX_ANSWER_CHARS), toolsUsed: reply.toolsUsed.slice(0, 8), checked: tokens },
-            history,
-          );
-        }
-        setState(input, { ...state(input), turns: [...history, { user: question, assistant: spoken }].slice(-MAX_VOICE_TURNS) });
-        logger.debug("alexa: agent answer", { source: reply.source, tools: reply.toolsUsed, ms: reply.ms });
-        const trendingData = reply.trendingTokens ? trendingCard(reply.trendingTokens, (mint) => trending?.token(mint)?.imageUrl) : undefined;
-        return converse(input, ssml(`${spoken} ${SAY.anythingElse}`), ssml(SAY.anythingElseReprompt), "remember", trendingData);
-      }
+      const said = sayAnswer(input, question, history, settled.value);
+      if (said) return said;
     }
 
     const timedOut = settled.status === "timeout" || (settled.status === "error" && settled.error instanceof AgentError && settled.error.kind === "timeout");
@@ -820,9 +919,18 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     controller.abort();
     work.catch(() => undefined);
     logger.warn("alexa: question passed the voice deadline", { deadlineMs, linked: chatId !== null });
-    if (chatId === null) return ask(input, SAY.questionSlowUnlinked, SAY.whatQuestionReprompt);
-    answerOnPhone(chatId, question, history);
-    return ask(input, SAY.questionSlowLinked, SAY.anythingElseReprompt);
+    // Keep going in the background with more time, and offer the answer: by the time "yes" is heard it is usually ready.
+    const sessionId = sessionIdOf(input);
+    if (sessionId) {
+      const later = agent.ask({ text: question, history, profile: "voice", timeoutMs: QUESTION_CONTINUE_MS });
+      later.catch(() => undefined);
+      keepPending(sessionId, { question, history, work: later, at: clock() });
+      // "Yes" now means this answer, not a trade asked about earlier.
+      const { pendingTrade: _dropped, ...rest } = state(input);
+      setState(input, rest);
+    }
+    if (chatId !== null) answerOnPhone(chatId, question, history);
+    return ask(input, chatId === null ? SAY.questionSlowUnlinked : SAY.questionSlowLinked, SAY.questionSlowReprompt);
   };
 
   const AskToken: RequestHandler = {
@@ -880,6 +988,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       if ("question" in read) return ask(input, read.question, read.question);
 
       // Voice only proposes. The order waits here for a yes, and even then it only goes to the phone.
+      // "Yes" now means this trade, not an answer that was still on its way.
+      dropPending(input);
       setState(input, { ...state(input), pendingTrade: read.trade });
       return ask(input, tradeReadback(read.trade), SAY.confirmReprompt);
     },
@@ -889,6 +999,8 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
     canHandle: (input) => isIntent(input, "AMAZON.YesIntent"),
     handle: async (input) => {
       const deadline = clock() + deadlineMs;
+      const pending = pendingFor(input);
+      if (pending) return sayPending(input, pending, deadline);
       const { pendingTrade: trade, ...rest } = state(input);
       if (!trade) return ask(input, SAY.nothingToConfirm(hint(input)), SAY.whichTokenReprompt(tok(input)));
       setState(input, rest);
@@ -925,6 +1037,10 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
   const No: RequestHandler = {
     canHandle: (input) => isIntent(input, "AMAZON.NoIntent"),
     handle: (input) => {
+      if (pendingFor(input)) {
+        dropPending(input);
+        return ask(input, SAY.questionSkipped, SAY.whatQuestionReprompt);
+      }
       const { pendingTrade, ...rest } = state(input);
       setState(input, rest);
       if (pendingTrade) return answer(input, SAY.cancelled);

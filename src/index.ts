@@ -4,6 +4,7 @@ import { run } from "@grammyjs/runner";
 import { GrammyError } from "grammy";
 import { createAgent, createAgentTools } from "./agent/index.js";
 import { EXAMPLE_CANDIDATES, EXAMPLE_CATEGORY, ExampleToken } from "./alexa/example.js";
+import { createProgressSender } from "./alexa/progress.js";
 import { createAlexaSkill } from "./alexa/skill.js";
 import { TrendingEntities } from "./alexa/trending.js";
 import { BOT_COMMANDS, createBot } from "./bot/bot.js";
@@ -151,6 +152,7 @@ async function main(): Promise<void> {
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,
     assetBaseUrl: config.http.assetBaseUrl,
+    progress: createProgressSender(),
     exampleTokens: () => exampleToken.names(),
   });
   const walletPages =
