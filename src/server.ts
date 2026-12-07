@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders, Server } from "node:http";
+import { fileURLToPath } from "node:url";
 import type { Skill } from "ask-sdk-core";
 import { ExpressAdapter } from "ask-sdk-express-adapter";
 import express, { type Express, type Router } from "express";
@@ -6,10 +7,15 @@ import { silentLogger, type Logger } from "./logger.js";
 
 /**
  * The HTTP side of the process: `POST /alexa` for the Alexa skill,
- * `GET /healthz` for the host, and, when wallets are switched on, the connect
- * and sign pages under `/w` that a wallet app opens. Telegram does not come
- * through here; the bot uses long polling.
+ * `GET /healthz` for the host, the pictures the Alexa cards show under
+ * `/assets/alexa`, and, when wallets are switched on, the connect and sign
+ * pages under `/w` that a wallet app opens. Telegram does not come through
+ * here; the bot uses long polling.
  */
+
+/** Pictures an Alexa device loads for a card (src/alexa/apl.ts). */
+export const ALEXA_ASSETS_DIR = fileURLToPath(new URL("../web/alexa/", import.meta.url));
+export const ALEXA_ASSETS_PATH = "/assets/alexa";
 
 export interface HttpAppOptions {
   skill: Skill;
@@ -23,6 +29,8 @@ export interface HttpAppOptions {
   skillId?: string | undefined;
   /** The wallet connect and sign pages with their API (src/web/walletPages.ts), mounted at /w. */
   walletPages?: Router | null;
+  /** Folder served at /assets/alexa. Defaults to web/alexa. */
+  alexaAssetsDir?: string;
   logger?: Logger;
 }
 
@@ -50,6 +58,16 @@ export function createHttpApp(options: HttpAppOptions): Express {
   app.get("/healthz", (_req, res) => {
     res.json({ ok: true });
   });
+
+  // A device with a screen fetches these itself, and the simulator fetches them from a browser.
+  app.use(
+    ALEXA_ASSETS_PATH,
+    express.static(options.alexaAssetsDir ?? ALEXA_ASSETS_DIR, {
+      index: false,
+      maxAge: "1d",
+      setHeaders: (res) => res.setHeader("Access-Control-Allow-Origin", "*"),
+    }),
+  );
 
   // Mounted on its own path with its own JSON parser, so nothing here touches the body of an Alexa request.
   if (options.walletPages) app.use("/w", options.walletPages);

@@ -104,6 +104,8 @@ export interface AlexaSkillDeps {
   skillId?: string | undefined;
   /** Telegram bot username without the @, for the pairing card. */
   botUsername?: string | undefined;
+  /** Public https origin of this server. With it the opening card shows the pictures served at /assets/alexa. */
+  assetBaseUrl?: string | undefined;
   deadlineMs?: number;
   deliveryGraceMs?: number;
   now?: () => number;
@@ -627,7 +629,7 @@ export function createAlexaSkill(deps: AlexaSkillDeps): Skill {
       const linked = (await chatFor(input)) !== null;
       const text = linked ? SAY.welcome : `${SAY.welcome} ${SAY.welcomeUnlinked}`;
       // Without a card of our own, a screen shows Alexa's stock title page.
-      return ask(input, text, SAY.whichTokenReprompt, "remember", welcomeCard({ linked }));
+      return ask(input, text, SAY.whichTokenReprompt, "remember", welcomeCard({ linked, assetBaseUrl: deps.assetBaseUrl }));
     },
   };
 

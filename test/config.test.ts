@@ -51,9 +51,21 @@ describe("config", () => {
 
   it("defaults for the HTTP server, Alexa and the data folder", () => {
     const config = loadConfig(base);
-    expect(config.http).toEqual({ port: 3000, publicBaseUrl: undefined });
+    expect(config.http).toEqual({ port: 3000, publicBaseUrl: undefined, assetBaseUrl: undefined });
     expect(config.alexa).toEqual({ skillId: undefined, verifySignature: true, dynamicEntities: true });
     expect(config.dataDir).toBe("./data");
+  });
+
+  it("finds the address for its own pictures from Render when PUBLIC_BASE_URL is not set, and never turns wallets on with it", () => {
+    const onRender = loadConfig({ ...base, RENDER_EXTERNAL_URL: "https://gecko-guard.onrender.com" });
+    expect(onRender.http.assetBaseUrl).toBe("https://gecko-guard.onrender.com");
+    expect(onRender.http.publicBaseUrl).toBeUndefined();
+
+    const both = loadConfig({ ...base, PUBLIC_BASE_URL: "https://guard.example", RENDER_EXTERNAL_URL: "https://gecko-guard.onrender.com" });
+    expect(both.http.assetBaseUrl).toBe("https://guard.example");
+
+    expect(loadConfig({ ...base, RENDER_EXTERNAL_URL: "http://plain.example" }).http.assetBaseUrl).toBeUndefined();
+    expect(loadConfig({ ...base, RENDER_EXTERNAL_URL: "not a url" }).http.assetBaseUrl).toBeUndefined();
   });
 
   it("reads PORT, DATA_DIR, ALEXA_SKILL_ID and PUBLIC_BASE_URL", () => {
@@ -64,7 +76,7 @@ describe("config", () => {
       ALEXA_SKILL_ID: "amzn1.ask.skill.00000000-0000-4000-8000-000000000000",
       PUBLIC_BASE_URL: "https://gecko-guard.fly.dev/",
     });
-    expect(config.http).toEqual({ port: 8080, publicBaseUrl: "https://gecko-guard.fly.dev" });
+    expect(config.http).toEqual({ port: 8080, publicBaseUrl: "https://gecko-guard.fly.dev", assetBaseUrl: "https://gecko-guard.fly.dev" });
     expect(config.alexa.skillId).toBe("amzn1.ask.skill.00000000-0000-4000-8000-000000000000");
     expect(config.dataDir).toBe("/data");
     expect(describeConfig(config)["alexaEndpoint"]).toBe("https://gecko-guard.fly.dev/alexa");

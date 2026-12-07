@@ -14,6 +14,17 @@ function clean(value: string | undefined): string | undefined {
   return v;
 }
 
+/** The origin of an https URL, or nothing for anything else. For values the host sets, which are not worth failing the start over. */
+function httpsOrigin(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const EnvSchema = z.object({
   COINGECKO_API_KEY: z.string().optional(),
   COINGECKO_PLAN: z.string().optional(),
@@ -33,6 +44,7 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.string().optional(),
   PORT: z.string().optional(),
   PUBLIC_BASE_URL: z.string().optional(),
+  RENDER_EXTERNAL_URL: z.string().optional(),
   DATA_DIR: z.string().optional(),
   ALEXA_SKILL_ID: z.string().optional(),
   ALEXA_VERIFY_SIGNATURE: z.string().optional(),
@@ -57,6 +69,12 @@ export interface AppConfig {
     port: number;
     /** Public https origin of this server, no trailing slash (e.g. https://gecko-guard.fly.dev). */
     publicBaseUrl: string | undefined;
+    /**
+     * Where this server's own pictures (web/alexa, at /assets/alexa) are reached from outside:
+     * PUBLIC_BASE_URL, else the address Render gives its services (RENDER_EXTERNAL_URL).
+     * Unset means the Alexa cards go without those pictures; nothing else depends on it.
+     */
+    assetBaseUrl: string | undefined;
   };
   alexa: {
     /** amzn1.ask.skill.… When set, requests for any other skill are refused. */
@@ -157,6 +175,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (url.protocol !== "https:") throw new ConfigError("PUBLIC_BASE_URL must start with https:// (Alexa only calls HTTPS endpoints).");
     publicBaseUrl = url.origin;
   }
+  const assetBaseUrl = publicBaseUrl ?? httpsOrigin(clean(raw.RENDER_EXTERNAL_URL));
 
   const skillId = clean(raw.ALEXA_SKILL_ID);
   if (skillId !== undefined && !skillId.startsWith("amzn1.ask.skill.")) {
@@ -205,7 +224,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       agentModel: clean(raw.AGENT_MODEL) ?? DEFAULT_AGENT_MODEL,
       agentVoiceModel: clean(raw.AGENT_VOICE_MODEL) ?? DEFAULT_AGENT_VOICE_MODEL,
     },
-    http: { port, publicBaseUrl },
+    http: { port, publicBaseUrl, assetBaseUrl },
     alexa: { skillId, verifySignature, dynamicEntities: dynamicRaw === "true" },
     dataDir: clean(raw.DATA_DIR) ?? DEFAULT_DATA_DIR,
     solana: { rpcUrl },

@@ -135,10 +135,25 @@ describe("trendingCard", () => {
 });
 
 describe("welcomeCard", () => {
-  it("suggests linking Telegram until the account is linked, then the wallet", () => {
-    expect(welcomeCard({ linked: false }).rows.some((r) => r.label.includes("Link my Telegram"))).toBe(true);
-    expect(welcomeCard({ linked: true }).rows.some((r) => r.label.includes("wallet"))).toBe(true);
-    expect(hasContent(welcomeCard({ linked: true }))).toBe(true);
+  it("lists things to say, and suggests linking Telegram only until the account is linked", () => {
+    const unlinked = welcomeCard({ linked: false });
+    const linked = welcomeCard({ linked: true });
+    expect(unlinked.rows).toHaveLength(4);
+    expect(unlinked.rows.some((r) => r.label.includes("Link my Telegram"))).toBe(true);
+    expect(linked.rows.some((r) => r.label.includes("Link my Telegram"))).toBe(false);
+    expect(linked.rows.some((r) => r.label.includes("Buy ten dollars"))).toBe(true);
+    expect(hasContent(linked)).toBe(true);
+  });
+
+  it("shows this server's own pictures when it knows its public address, and a letter otherwise", () => {
+    const withPictures = welcomeCard({ linked: true, assetBaseUrl: "https://gecko-guard.example/" });
+    expect(withPictures.icon).toBe("https://gecko-guard.example/assets/alexa/gecko.png");
+    expect(withPictures.art).toBe("https://gecko-guard.example/assets/alexa/hero.jpg");
+
+    const without = welcomeCard({ linked: true });
+    expect(without.icon).toBeUndefined();
+    expect(without.art).toBeUndefined();
+    expect(without.initial).toBe("G");
   });
 });
 

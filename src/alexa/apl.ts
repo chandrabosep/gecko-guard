@@ -54,6 +54,8 @@ export interface CardData {
   badge?: CardTag;
   stats?: CardStat[];
   rows: CardRow[];
+  /** Artwork (https URL) behind the whole card, its subject on the right. The text then keeps to the left. */
+  art?: string;
 }
 
 /**
@@ -197,16 +199,28 @@ export function trendingCard(tokens: readonly TrendingRow[], imageOfMint?: (mint
   return { title: "Trending on Solana", subtitle: "Attention, not safety — not a verdict", rows };
 }
 
-/** What the screen shows when the skill opens, in place of Alexa's stock title screen. */
-export function welcomeCard(options: { linked: boolean }): CardData {
+/** Where src/server.ts serves the pictures in web/alexa. */
+const ASSETS_PATH = "/assets/alexa";
+
+/**
+ * What the screen shows when the skill opens, in place of Alexa's stock title
+ * screen: things to say, one of each kind. With `assetBaseUrl` (this server's
+ * public origin) it carries the gecko mark and, behind everything, the
+ * hackathon's two cubes; without, a letter stands in for the mark.
+ */
+export function welcomeCard(options: { linked: boolean; assetBaseUrl?: string | undefined }): CardData {
+  const say = (label: string, kind: string): CardRow => ({ label: `“${label}”`, tag: tag(kind, THEME.green) });
+  const base = options.assetBaseUrl?.replace(/\/+$/, "");
   return {
     title: "Gecko Guard",
     subtitle: "Safety checks for Solana tokens. Try saying:",
     initial: "G",
+    ...(base ? { icon: `${base}${ASSETS_PATH}/gecko.png`, art: `${base}${ASSETS_PATH}/hero.jpg` } : {}),
     rows: [
-      { label: "“Is Bonk safe?”" },
-      { label: "“What's trending on Solana?”" },
-      { label: options.linked ? "“How is my wallet doing?”" : "“Link my Telegram”" },
+      say("Is Bonk safe?", "SAFETY"),
+      say("What's trending on Solana?", "MARKET"),
+      say("What's in my wallet?", "WALLET"),
+      options.linked ? say("Buy ten dollars of Bonk", "TRADE") : say("Link my Telegram", "PHONE"),
     ],
   };
 }
@@ -299,15 +313,29 @@ function document(): Record<string, unknown> {
           width: "100vw",
           height: "100vh",
           items: [
+            {
+              type: "Image",
+              when: "${payload.card.art}",
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: "100vw",
+              height: "100vh",
+              source: "${payload.card.art}",
+              scale: "best-fill",
+              // The subject is on the right; a narrower screen loses the empty left.
+              align: "right",
+            },
             // A gecko-green line across the top.
             { type: "Frame", width: "100vw", height: 4, backgroundColor: THEME.green },
             {
               type: "Container",
-              width: "100vw",
+              // With an illustration, the text keeps the left of the screen.
+              width: "${payload.card.art ? '58vw' : '100vw'}",
               grow: 1,
               shrink: 1,
               paddingLeft: "5vw",
-              paddingRight: "5vw",
+              paddingRight: "${payload.card.art ? '0vw' : '5vw'}",
               paddingTop: "4vh",
               paddingBottom: "4vh",
               items: [
@@ -407,14 +435,17 @@ function document(): Record<string, unknown> {
                   width: "100%",
                   grow: 1,
                   shrink: 1,
-                  spacing: 10,
+                  spacing: "${payload.card.art ? 18 : 10}",
                   scrollDirection: "vertical",
                   data: "${payload.card.rows}",
                   items: [
                     {
                       type: "Container",
                       width: "100%",
+                      // Over artwork each row is a glass chip; on the plain card, a ruled line.
+                      paddingBottom: "${payload.card.art ? 10 : 0}",
                       items: [
+                        { type: "Frame", when: "${payload.card.art}", position: "absolute", left: 0, top: 0, right: 0, bottom: 10, backgroundColor: "#FFFFFF12", borderColor: "#FFFFFF24", borderWidth: 1, borderRadius: 16 },
                         {
                           type: "Container",
                           width: "100%",
@@ -422,6 +453,8 @@ function document(): Record<string, unknown> {
                           alignItems: "center",
                           paddingTop: 11,
                           paddingBottom: 11,
+                          paddingLeft: "${payload.card.art ? 20 : 0}",
+                          paddingRight: "${payload.card.art ? 14 : 0}",
                           items: [
                             { type: "Text", when: "${data.lead}", text: "${data.lead}", width: 26, fontSize: 19, fontWeight: "700", color: THEME.muted },
                             {
@@ -445,7 +478,7 @@ function document(): Record<string, unknown> {
                             },
                           ],
                         },
-                        { type: "Frame", width: "100%", height: 1, backgroundColor: THEME.line },
+                        { type: "Frame", when: "${!payload.card.art}", width: "100%", height: 1, backgroundColor: THEME.line },
                       ],
                     },
                   ],

@@ -61,6 +61,19 @@ describe("HTTP server", () => {
     expect(res.headers.get("x-powered-by")).toBeNull();
   });
 
+  it("serves the pictures the Alexa cards show, to any origin", async () => {
+    const base = await start({ verifySignature: true });
+    for (const [file, type] of [["gecko.png", "image/png"], ["hero.jpg", "image/jpeg"]] as const) {
+      const res = await fetch(`${base}/assets/alexa/${file}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe(type);
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(1_000);
+    }
+    expect((await fetch(`${base}/assets/alexa/nope.png`)).status).toBe(404);
+    expect((await fetch(`${base}/assets/alexa/..%2f..%2fpackage.json`)).status).not.toBe(200);
+  });
+
   it("POST /alexa runs the skill and returns a response envelope (verification off)", async () => {
     const base = await start({ verifySignature: false });
     const res = await post(base, launchRequest());

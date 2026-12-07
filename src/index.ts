@@ -145,6 +145,7 @@ async function main(): Promise<void> {
     logger,
     skillId: config.alexa.skillId,
     botUsername: bot.botInfo.username,
+    assetBaseUrl: config.http.assetBaseUrl,
   });
   const walletPages =
     connector && trades
